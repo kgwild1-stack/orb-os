@@ -96,6 +96,7 @@ namespace app_shell {
 #if !APPS_LAUNCH_ONE
         APP_TICKER,
 #endif
+        APP_ALARM,      // this fork: the alarm clock (alarm_view.h), just before Settings
         APP_SETTINGS,
         APP_COUNT,
     };

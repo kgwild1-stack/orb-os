@@ -50,6 +50,8 @@
 #include "native_http.h"
 #include <ArduinoJson.h>
 #include <string>
+#include "alarm.h"          // this fork: the alarm clock
+#include "alarm_view.h"
 
 // ---- host_* stubs (sim only): Settings reads these at render time; the real
 // definitions live in main.cpp, which isn't part of the native build. Fake,
@@ -684,6 +686,9 @@ static void sim_register_apps(lv_obj_t *radarScreen) {
     // After the Ticker, matching main.cpp. The selftests below address apps by index, so the
     // two lineups have to stay in the same order or the simulator stops standing in for the
     // device at exactly the moment someone is using it to check one.
+    // This fork: the alarm clock, just before Settings, matching main.cpp.
+    app_shell::addLazy("Alarm", alarm_view::build, alarm_view::destroy, alarm_view::onPress,
+                       alarm_view::onTurn, true, alarm_view::onEnter, alarm_view::onExit);
     app_shell::add(settingsview::screen(), theme_style::names().settings,
                    settingsview::onPress, settingsview::onTurn, true, settingsview::onEnter, settingsview::onExit, false);
     app_shell::verifySlots(settingsview::screen());   // same check the device runs, same reason
@@ -1872,6 +1877,7 @@ int main(int argc, char **argv) {
             bool pressed = knob::takePress();
             input_router::dispatch((int)kd, pressed);
             input_router::tick();
+            orb_alarm::tick();                   // this fork: time to ring?
             poll_updating_overlay(now);
         }
         if (now - lastData >= 1000) {       // simulate a 1 Hz ADS-B poll

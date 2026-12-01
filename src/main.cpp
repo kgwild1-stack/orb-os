@@ -86,6 +86,8 @@
 #include <esp_heap_caps.h>          // largest-free-block metric (heap health)
 #include <esp_wifi.h>               // WiFi driver control (reset must survive the reboot)
 #include <nvs.h>                    // erase the driver's "nvs.net80211" namespace (WiFi reset)
+#include "alarm.h"                  // this fork: the alarm clock
+#include "alarm_view.h"
 
 // ---- shared state ----
 static std::vector<Aircraft> g_aircraft;      // latest snapshot: g_acTable, flattened, every poll
@@ -2940,6 +2942,9 @@ void setup() {
                    tickerview::onPress, tickerview::onTurn, false,
                    tickerview::onEnter, tickerview::onExit, !theme_style::apps().ticker);  // turn steps the watchlist; onEnter takes the strip canvas only when the design curves it
 #endif
+    // This fork: the alarm clock, just before Settings (app_shell::APP_ALARM).
+    app_shell::addLazy("Alarm", alarm_view::build, alarm_view::destroy, alarm_view::onPress,
+                       alarm_view::onTurn, true, alarm_view::onEnter, alarm_view::onExit);
     // Settings is built the first time somebody opens it, not here. It was the single
     // largest holder of internal RAM on the device — 909 LVGL allocations and ~24 KB,
     // measured 2026-10-06 — for the screen reached least often, and internal RAM is the
@@ -3667,6 +3672,7 @@ void loop() {
         input_router::dispatch((int)kd, pressed);           // same 3-mode routing the sim uses
     }
     input_router::tick();                                    // a settling rock, resolved without new input
+    orb_alarm::tick();                                       // this fork: time to ring?
 
     lpT[1] = micros();
     display::loop();                // drive LVGL (render dirty areas + run timers)

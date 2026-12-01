@@ -8,6 +8,7 @@
 #endif
 #include "app_shell.h"
 #include "knob.h"
+#include "alarm.h"      // this fork: a ringing alarm takes the knob first
 
 // What the knob does, in one place, shared by the device (main.cpp) and the simulator
 // (sim_main.cpp) so "it behaved right in the sim" means "it behaves right on the Orb".
@@ -74,6 +75,10 @@ void input_router::tick() {
 }
 
 void input_router::dispatch(int delta, bool pressed) {
+    // This fork: while the alarm rings, a press stops it and a turn snoozes it, and nothing
+    // else gets the knob. A rock made while ringing is used up here so it cannot open the
+    // menu afterwards.
+    if (orb_alarm::ringing()) { take_rock(); orb_alarm::input(delta, pressed); return; }
     // The "Ready" notice owns the knob until it is acknowledged, and ANY input clears it:
     // a turn either way or a press. It used to demand a press specifically, which made a
     // notice that exists to say "the knob is yours again" the one screen where most of the
