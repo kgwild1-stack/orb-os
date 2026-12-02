@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Orb: owner's manual (gift insert)</title>
+<!--
+  The printed sheet that goes in each gift Orb's box (docs/gift-orb-release.md, step 5).
+  Letter size, front and back of one sheet. To print: open the-orb-owners-manual.pdf.
+  Front: the Aviator look. Back: the Steam Punk look. Both looks are Zion Brock's, released
+  CC0, and their artwork in ./img comes straight from theme-backups/*.orb.
+  Print from Chrome: Paper "Letter", Margins "None", Background graphics ON, two-sided.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Special+Elite&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Cinzel+Decorative:wght@700;900&family=Big+Shoulders+Display:wght@600;800&display=block" rel="stylesheet">
+<style>
+  @page { size: letter; margin: 0; }
+  :root {
+    --paper: #f2e8d2; --paper-deep: #e2d1ac; --ink: #2d2416; --ink-soft: #5a4a33;
+    --brass: #b08d57; --brass-hi: #e3c98f; --brass-lo: #6e5530; --rust: #833e21;
+    --copper: #b4632a; --teal: #2b4a63;
+  }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { margin: 0; padding: 0; background: #555; }
+  body { font: 500 12pt/1.32 "Cormorant Garamond", Georgia, serif; color: var(--ink); }
+
+  .page {
+    position: relative; width: 8.5in; height: 11in; margin: 0 auto 24px; overflow: clip;
+    background:
+      radial-gradient(ellipse at 50% 45%, rgba(255,250,235,.55) 0%, rgba(255,250,235,0) 60%),
+      radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 62%, rgba(120,90,40,.22) 100%),
+      var(--paper);
+    page-break-after: always; break-after: page;
+  }
+  @media print { html, body { background: none; } .page { margin: 0; } }
+  /* paper grain */
+  .page::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .38;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .35  0 0 0 0 .2  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  .page::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='900'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='4' seed='7'/><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .42  0 0 0 0 .2  0 0 0 .35 -.05'/></filter><rect width='100%' height='100%' filter='url(%23m)'/></svg>"); }
+
+  /* the brass frame */
+  .frame { position: absolute; inset: .32in; border: 2.5px solid var(--brass-lo); z-index: 1; }
+  .frame::before { content: ""; position: absolute; inset: 5px; border: 1px solid var(--brass); }
+  .frame::after { content: ""; position: absolute; inset: 9px; border: .6px dashed rgba(110,85,48,.55); }
+  .rivet { position: absolute; width: 13px; height: 13px; border-radius: 50%; z-index: 3;
+    background: radial-gradient(circle at 35% 30%, #fff2cf 0%, var(--brass-hi) 22%, var(--brass) 55%, var(--brass-lo) 100%);
+    box-shadow: 0 0 0 .8px rgba(60,40,10,.7); }
+  .gear { position: absolute; z-index: 0; }
+  .gear path { fill: none; stroke: var(--brass-lo); }
+
+  .content { position: absolute; inset: .6in .7in .7in; z-index: 2; display: flex; flex-direction: column; }
+
+  /* type */
+  .kicker { font: 11pt "Special Elite", "Courier New", monospace; letter-spacing: .08em; color: var(--ink-soft); }
+  .stencil { font-family: "Saira Stencil One", Impact, sans-serif; font-weight: 400; color: var(--ink); }
+  .sc { font: 800 9.5pt "Big Shoulders Display", sans-serif; letter-spacing: .22em; text-transform: uppercase; }
+  b, strong { font-weight: 700; }
+  p { margin: 0 0 6px; }
+
+  /* header */
+  .masthead { text-align: center; }
+  .masthead .wings { width: 1.5in; display: block; margin: 0 auto 6px; border-radius: 50%;
+    box-shadow: 0 0 0 1.5px var(--brass-lo), 0 0 0 4px var(--paper), 0 0 0 5px var(--brass); }
+  .masthead h1 { font-size: 46pt; line-height: .95; margin: 0; letter-spacing: .02em; }
+  .masthead .kicker { margin-top: 4px; }
+  .rule { display: flex; align-items: center; gap: 10px; margin: 6px 0 8px; color: var(--brass-lo); }
+  .rule::before, .rule::after { content: ""; flex: 1; height: 0; border-top: 1.5px solid var(--brass-lo); border-bottom: 1px solid var(--brass); padding-top: 2px; }
+  .rule span { font: 10pt "Special Elite", monospace; letter-spacing: .25em; }
+
+  /* intro row with the dial */
+  .intro { display: grid; grid-template-columns: 1fr 1.6in; gap: 22px; align-items: center; margin-bottom: 6px; }
+  .intro p { font-size: 12.6pt; line-height: 1.3; margin: 0 0 6px; }
+  .intro p.lead::first-letter { font: 400 37pt/0.8 "Saira Stencil One", sans-serif; float: left; padding: 6px 7px 0 0; color: var(--rust); }
+  .dial { width: 1.6in; height: 1.6in; border-radius: 50%; position: relative;
+    box-shadow: 0 0 0 3px var(--brass-lo), 0 0 0 6px var(--brass-hi), 0 0 0 8px var(--brass-lo), 0 0 0 11px rgba(110,85,48,.18); }
+  .dial img { width: 100%; height: 100%; border-radius: 50%; display: block; }
+  .dial .tag { position: absolute; left: 50%; bottom: -22px; transform: translateX(-50%); white-space: nowrap;
+    font: 9pt "Special Elite", monospace; color: var(--ink-soft); letter-spacing: .06em; }
+
+  /* section placard: a brass plate with stencilled words */
+  .placard { display: flex; align-items: center; gap: 12px; margin: 10px 0 6px; }
+  .plate { position: relative; padding: 5px 18px 4px 16px; border-radius: 3px;
+    background: linear-gradient(180deg, #e9d29c 0%, #c9a768 38%, #a98546 62%, #d7bc7e 100%);
+    box-shadow: inset 0 1px 0 rgba(255,245,215,.8), inset 0 -1px 0 rgba(80,55,20,.6), 0 0 0 1px var(--brass-lo);
+    font: 400 15pt "Saira Stencil One", sans-serif; color: #2a1f0e; letter-spacing: .06em; }
+  .plate::before, .plate::after { content: ""; position: absolute; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff1c8, #6e5530); }
+  .plate::before { left: 5px; } .plate::after { right: 6px; }
+  .placard .no { font: 700 15pt "Cormorant Garamond", serif; letter-spacing: .04em; color: var(--rust); }
+  .placard .aside { font: 10.5pt "Special Elite", monospace; color: var(--ink-soft); }
+  .placard .line { flex: 1; border-top: 1px dashed var(--brass-lo); opacity: .7; }
+
+  /* numbered steps */
+  ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 1px 0 0 38px; margin: 0 0 4px; min-height: 25px; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 25px; height: 25px; border-radius: 50%;
+    display: grid; place-items: center; font: 400 12pt "Saira Stencil One", sans-serif; color: #2a1f0e;
+    background: radial-gradient(circle at 35% 30%, #fbe9bd 0%, #d6b778 45%, #8d6c38 100%);
+    box-shadow: 0 0 0 1.2px var(--brass-lo); }
+  .say { font: 11.3pt "Special Elite", monospace; color: var(--rust); white-space: nowrap; }
+
+  .note { border-left: 3px solid var(--brass); background: rgba(176,141,87,.13); padding: 5px 12px; margin: 5px 0 0; font-size: 11.8pt; }
+  .note .sc { color: var(--rust); margin-right: 6px; }
+
+  /* the app's four tabs, as little instrument tiles */
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; }
+  .tab { display: grid; grid-template-columns: 38px 1fr; gap: 10px; align-items: start; }
+  .tab .ico { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(circle at 40% 35%, #fbf3dc 0%, #eadbb6 70%, #cdb582 100%);
+    box-shadow: 0 0 0 2px var(--brass-lo), 0 0 0 3.5px var(--brass-hi), 0 0 0 4.5px var(--brass-lo); }
+  .tab .ico svg { width: 21px; height: 21px; stroke: var(--ink); fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .tab h3 { margin: 0; font: 400 12.5pt "Saira Stencil One", sans-serif; letter-spacing: .05em; }
+  .tab p { margin: 0; font-size: 11.6pt; line-height: 1.24; }
+
+  /* the closing stamp */
+  .cleared { display: grid; grid-template-columns: 1fr auto; gap: 30px; align-items: center; margin: 10px 0 8px; }
+  .cleared p { font-size: 13pt; margin: 0; }
+  .stamp { transform: rotate(-7deg); margin-right: 30px; border: 3px double var(--rust); color: var(--rust); border-radius: 6px;
+    padding: 5px 13px 7px; text-align: center; opacity: .86; font: 400 12.5pt "Saira Stencil One", sans-serif; letter-spacing: .12em; line-height: 1.05; }
+  .stamp small { display: block; margin-top: 3px; font: 7.5pt "Special Elite", monospace; letter-spacing: .12em; }
+
+  .foot { margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end; font: 9.5pt "Special Elite", monospace; color: var(--ink-soft); }
+  .foot .over { font: 400 12pt "Saira Stencil One", sans-serif; color: var(--ink); letter-spacing: .06em; }
+
+  /* ---------- the back: Steam Punk ---------- */
+  .back .masthead h1 { font: 900 31pt/1.05 "Cinzel Decorative", serif; letter-spacing: .02em; color: var(--ink); }
+  .back .masthead .kicker { font-size: 12pt; }
+  .back .plate { font: 700 12.5pt "Cinzel Decorative", serif; letter-spacing: .04em; padding-top: 6px;
+    background: linear-gradient(180deg, #e7b98a 0%, #c27c45 40%, #9a5426 62%, #d29a68 100%); color: #26150a; }
+  .back ol.steps li::before { background: radial-gradient(circle at 35% 30%, #f8d9b6 0%, #c98a55 45%, #7c421b 100%); font-family: "Cinzel Decorative", serif; font-weight: 900; font-size: 11pt; }
+  .back .intro { grid-template-columns: 1fr 1.3in; }
+  .back .intro p { font-size: 12.2pt; }
+  .back .dial { width: 1.3in; height: 1.3in; box-shadow: 0 0 0 3px #5a3417, 0 0 0 6px #d29a68, 0 0 0 8px #5a3417, 0 0 0 11px rgba(90,52,23,.16); }
+
+  .twin { display: grid; grid-template-columns: 1fr 1.3fr; gap: 14px; margin-top: 2px; }
+  .card { border: 1px solid var(--brass-lo); border-radius: 4px; padding: 9px 12px 8px; background: rgba(255,250,235,.38);
+    box-shadow: inset 0 0 0 3px rgba(242,232,210,.8), inset 0 0 0 4px rgba(176,141,87,.6); }
+  .card h3 { margin: 0 0 4px; font: 700 13pt "Cormorant Garamond", serif; color: var(--rust); }
+  .card p { font-size: 11.6pt; line-height: 1.26; margin: 0 0 4px; }
+  ul.x { margin: 2px 0 4px; padding: 0; list-style: none; font-size: 11.6pt; line-height: 1.22; columns: 2; column-gap: 10px; }
+  ul.x li { padding-left: 16px; position: relative; }
+  ul.x li::before { content: "\00d7"; position: absolute; left: 1px; color: var(--rust); font-weight: 700; }
+  .warn { font-size: 11.5pt; font-style: italic; color: var(--ink-soft); }
+
+  .banner { margin: 8px 0 0; text-align: center; font-size: 13pt; padding: 4px 10px;
+    border-top: 1.5px solid var(--brass-lo); border-bottom: 1.5px solid var(--brass-lo); }
+  .banner b { color: var(--rust); }
+
+  .address { display: block; margin: 4px 0 2px; padding: 6px 12px; text-align: center; border-radius: 3px;
+    font: 600 14.5pt Menlo, "DejaVu Sans Mono", Consolas, monospace; letter-spacing: .01em; color: #1f160a; /* a 1 that cannot pass for an l */
+    background: linear-gradient(180deg, #efdcae, #d9bd82); box-shadow: inset 0 0 0 1px var(--brass-lo); }
+
+  .makers { margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--brass-lo); }
+  .makers .kicker { display: block; text-align: center; font-size: 9.5pt; margin-bottom: 4px; }
+  .makers ul { list-style: none; margin: 0; padding: 0; columns: 3; column-gap: 16px; font-size: 9.2pt; line-height: 1.16; }
+  .makers li { break-inside: avoid; margin: 0 0 1px; }
+  .makers li b { color: var(--rust); font-weight: 700; }
+  .credit { font-size: 10pt; font-style: italic; color: var(--ink-soft); text-align: center; margin-top: 8px; }
+  .noel { font: 900 16pt "Cinzel Decorative", serif; color: var(--rust); text-align: center; letter-spacing: .04em; }
+  .web { font: 600 10.5pt Menlo, "DejaVu Sans Mono", Consolas, monospace; white-space: nowrap; }
+  .todo { background: rgba(131,62,33,.12); outline: 1px dashed var(--rust); padding: 0 3px; }
+</style>
+</head>
+<body>
+
+<!-- ============================ FRONT: Aviator ============================ -->
+<section class="page front">
+  <svg class="gear" data-gear="22,118,104,30" style="left:-118px;top:-118px" width="236" height="236"></svg>
+  <svg class="gear" data-gear="14,62,53,18" style="left:92px;top:-40px" width="124" height="124"></svg>
+  <svg class="gear" data-gear="22,118,104,30" style="right:-118px;bottom:-118px" width="236" height="236"></svg>
+  <svg class="gear" data-gear="14,62,53,18" style="right:34px;bottom:-78px" width="124" height="124"></svg>
+  <div class="frame"></div>
+  <i class="rivet" style="left:.27in;top:.27in"></i><i class="rivet" style="right:.27in;top:.27in"></i>
+  <i class="rivet" style="left:.27in;bottom:.27in"></i><i class="rivet" style="right:.27in;bottom:.27in"></i>
+
+  <div class="content">
+    <header class="masthead">
+      <img class="wings" src="img/wings.png" alt="">
+      <h1 class="stencil">The Orb</h1>
+      <div class="kicker">OWNER'S MANUAL &nbsp;·&nbsp; GIFT EDITION &nbsp;·&nbsp; CHRISTMAS 2026</div>
+    </header>
+    <div class="rule"><span>✦ ✦ ✦</span></div>
+
+    <div class="intro">
+      <div>
+        <p class="lead">A little clock for your shelf that also shows the <b>weather</b>, the
+          <b>planes flying overhead</b>, the <b>news</b>, an <b>alarm</b> and a
+          <b>kitchen timer</b>.</p>
+        <p>You control it from your phone, or by turning the knob on the Orb itself.
+          It comes with 32 different looks to choose from. This one is called
+          <i>Aviator</i>.</p>
+      </div>
+      <div class="dial"><img src="img/aviator-face.png" alt="The Aviator clock face"><span class="tag">The “Aviator” look</span></div>
+    </div>
+
+    <div class="placard"><span class="no">I</span><span class="plate">SET IT UP</span><span class="aside">about 5 minutes</span><span class="line"></span></div>
+    <ol class="steps">
+      <li><b>Plug the Orb in</b> with its USB cable. Any phone charger will do.</li>
+      <li>The Orb shows a square code. <b>Point your phone's camera at it</b> and tap the
+        message that pops up. A setup page opens by itself.</li>
+      <li><b>Pick your home Wi-Fi</b>, type its password, and tap <b>Save</b>.</li>
+      <li>The Orb restarts and says <span class="say">Connected!</span> Wait a few seconds
+        for a <b>new code</b> to appear, and scan that one too. It opens the Orb's app on your phone.</li>
+      <li>The app shows you how to <b>put it on your Home Screen</b>. After that, just tap
+        the Orb icon whenever you like, as with any other app.</li>
+    </ol>
+    <div class="note"><span class="sc">Lost the app?</span> On the Orb, turn the knob to
+      <b>Settings</b>, choose <b>Phone app</b>, and scan the code again.</div>
+
+    <div class="placard"><span class="no">II</span><span class="plate">THE PHONE APP</span><span class="line"></span></div>
+    <div class="tabs">
+      <div class="tab"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/></svg></span>
+        <div><h3>HOME</h3><p>Show the clock, weather, planes, news or alarm on the Orb, and set how bright it is.</p></div></div>
+      <div class="tab"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/><path d="M12 2.5v1.5M12 20v1.5M2.5 12H4M20 12h1.5"/></svg></span>
+        <div><h3>LOOKS</h3><p>Pick one of 32 clock faces and styles. Changing takes about 15 seconds.</p></div></div>
+      <div class="tab"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/><path d="M3 6.5 6 4M21 6.5 18 4"/></svg></span>
+        <div><h3>ALARM</h3><p>Set a wake-up alarm, and the kitchen timer.</p></div></div>
+      <div class="tab"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/></svg></span>
+        <div><h3>SETTINGS</h3><p>Your town for the weather, sounds and the hourly chime, and which screens to show.</p></div></div>
+    </div>
+
+    <div class="cleared">
+      <p><b>And that's all there is.</b> You don't need a computer, an account, or any other
+        website. Enjoy it.</p>
+      <div class="stamp">CLEARED<br>FOR TAKEOFF<small>NO COMPUTER NEEDED</small></div>
+    </div>
+
+    <div class="foot">
+      <span>Gift edition · 2.18.01-gift1</span>
+      <span class="over">Please turn over for later ⟶</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ BACK: Steam Punk ============================ -->
+<section class="page back">
+  <svg class="gear" data-gear="26,130,115,34" style="right:-130px;top:-130px" width="260" height="260"></svg>
+  <svg class="gear" data-gear="12,52,44,14" style="right:110px;top:-26px" width="104" height="104"></svg>
+  <svg class="gear" data-gear="26,130,115,34" style="left:-130px;bottom:-130px" width="260" height="260"></svg>
+  <svg class="gear" data-gear="12,52,44,14" style="left:112px;bottom:-30px" width="104" height="104"></svg>
+  <div class="frame" style="border-color:#5a3417"></div>
+  <i class="rivet" style="left:.27in;top:.27in"></i><i class="rivet" style="right:.27in;top:.27in"></i>
+  <i class="rivet" style="left:.27in;bottom:.27in"></i><i class="rivet" style="right:.27in;bottom:.27in"></i>
+
+  <div class="content">
+    <header class="masthead">
+      <div class="kicker">THE ORB &nbsp;·&nbsp; FOR LATER</div>
+      <h1>Only If You Want To</h1>
+    </header>
+    <div class="rule"><span>⚙ ⚙ ⚙</span></div>
+
+    <div class="intro">
+      <div>
+        <p class="lead">Nothing on this side is needed to enjoy your Orb. It's here in case
+          you ever get curious.</p>
+        <p>The Orb was designed by <b>Zion Brock</b>. His website, <b>Orb Studio</b>, is
+          where people design looks of their own.</p>
+      </div>
+      <div class="dial"><img src="img/steampunk-face.png" alt="The Steam Punk clock face"><span class="tag">The “Steam Punk” look</span></div>
+    </div>
+
+    <div class="placard"><span class="no">III</span><span class="plate">ABOUT ORB STUDIO</span><span class="line"></span></div>
+    <p>Orb Studio runs on a computer, at <span class="web">buildtheorb.zionbrock.workers.dev/studio</span>. You only need it for two things:</p>
+    <div class="twin">
+      <div class="card">
+        <h3>Designing a look of your own</h3>
+        <p>Takes a computer and some patience: it's a hobby in itself.</p>
+        <p class="warn">Linking your Orb to Orb Studio may remove the 32 looks it came with.</p>
+      </div>
+      <div class="card">
+        <h3>Switching to Zion's original</h3>
+        <p>Orb Studio will say <span class="say">An update is available</span>. Pressing
+          Install swaps your Orb's software for Zion's original, which has none of these:</p>
+        <ul class="x"><li>the phone app</li><li>the alarm and the timer</li><li>the weather screen</li><li>the hourly chime</li></ul>
+        <p>Your Wi-Fi and looks stay on the Orb.</p>
+      </div>
+    </div>
+    <div class="banner">To change how your Orb looks, use <b>the phone app</b>, not Orb Studio.</div>
+
+    <div class="placard"><span class="no">IV</span><span class="plate">CHANGED YOUR MIND?</span><span class="aside">getting this version back</span><span class="line"></span></div>
+    <p>If you switched to Zion's original and want the phone app back:</p>
+    <ol class="steps">
+      <li><b>Plug the Orb into a computer</b> (Windows, Mac or Chromebook) with its USB cable.</li>
+      <li>Open <b>Chrome</b> or <b>Edge</b>. Not Safari, and not a phone or iPad.</li>
+      <li>Go to this address:<span class="address">kgwild1-stack.github.io/orb-os</span></li>
+      <li>Click <b>Install</b>, pick the Orb from the list, and wait about two minutes.</li>
+    </ol>
+    <p>Your Wi-Fi, looks and settings stay just as they were.</p>
+
+    <div class="makers">
+      <span class="kicker">THE 32 LOOKS, AND THE PEOPLE WHO DESIGNED THEM</span>
+      <ul>
+        <li><b>Zion Brock:</b> Aviator, Steam Punk</li>
+        <li><b>Drewzy:</b> Blueprint, Iron Sphere, Orb Master, Sunken Treasure, The Watcher</li>
+        <li><b>JPS:</b> Greg Takacs Machine, Le Roi Soleil, MUSEUM Watch (gold), RLX Day-Date, RLX Day-Date (Cyclopped), Tempus Fugit</li>
+        <li><b>Biker_Trash_1340:</b> Clock 1, End Days, Silly Walks</li>
+        <li><b>Baer_Tiger_Werker:</b> Pip-Orb 2000</li>
+        <li><b>Ben Lawrence:</b> Trench</li>
+        <li><b>BigCheese:</b> Magical</li>
+        <li><b>Brad Kathrins:</b> Rolex1</li>
+        <li><b>El Duderino:</b> The Rebel Alliance</li>
+        <li><b>Henri V.:</b> Little Ben</li>
+        <li><b>hotbrass:</b> Bridge Watch</li>
+        <li><b>Hummer:</b> Rusty</li>
+        <li><b>Kevin Wild:</b> Steampunk Kight</li>
+        <li><b>Lee Chiddention:</b> TAG wanna be</li>
+        <li><b>Lerxtwood:</b> Steam Punk Animated</li>
+        <li><b>NicMie:</b> The ORB luxury watch</li>
+        <li><b>Nicola Mierse:</b> Top Gun</li>
+        <li><b>Pindoctor:</b> Leonardorb</li>
+        <li><b>gorb-os:</b> Skeleton</li>
+        <li><b>Unsigned:</b> Star Trek</li>
+      </ul>
+    </div>
+
+    <div class="foot" style="margin-top:auto;flex-direction:column;align-items:center;gap:2px">
+      <div class="noel">Merry Christmas</div>
+      <div class="credit">Each look belongs to the designer named above.</div>
+    </div>
+  </div>
+</section>
+
+<script>
+// Brass gears for the corners, drawn rather than pictured so they stay sharp in print.
+// data-gear = "teeth, outer radius, root radius, hub radius" in px.
+for (const svg of document.querySelectorAll("svg[data-gear]")) {
+  const [n, ro, ri, hub] = svg.dataset.gear.split(",").map(Number);
+  const c = ro, pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * 2 * Math.PI, w = Math.PI / n;
+    const at = (r, t) => [c + r * Math.cos(t), c + r * Math.sin(t)];
+    pts.push(at(ri, a - w * .55), at(ro, a - w * .32), at(ro, a + w * .32), at(ri, a + w * .55));
+  }
+  const d = "M" + pts.map((p) => p.map((v) => v.toFixed(1)).join(",")).join("L") + "Z";
+  const spokes = [0, 1, 2, 3, 4, 5].map((k) => {
+    const t = k * Math.PI / 3, r1 = hub, r2 = ri - 8;
+    return `M${c + r1 * Math.cos(t)},${c + r1 * Math.sin(t)}L${c + r2 * Math.cos(t)},${c + r2 * Math.sin(t)}`;
+  }).join("");
+  svg.innerHTML =
+    `<path d="${d}" stroke-width="2.2" opacity=".55"/>` +
+    `<circle cx="${c}" cy="${c}" r="${ri - 8}" stroke="#6e5530" stroke-width="1.4" fill="none" opacity=".5"/>` +
+    `<circle cx="${c}" cy="${c}" r="${hub}" stroke="#6e5530" stroke-width="1.8" fill="none" opacity=".55"/>` +
+    `<path d="${spokes}" stroke-width="3" opacity=".35"/>`;
+}
+// Each side must fit inside its frame whatever typefaces it ends up with: the web fonts
+// above, or wider stand-ins when a viewer is offline (the Browser pane, 2026-12-02, ran the
+// front 58 px past the frame). So once the fonts have settled, any side whose last line sits
+// below its frame is shrunk a step at a time until it fits. Zoom goes on the children, not
+// the box, so they still span the full width. data-fit records the result for proofing:
+// "side:zoom", where 1 means it fitted as designed.
+// #front or #back shows one side alone.
+if (location.hash === "#front") document.querySelector(".back").remove();
+if (location.hash === "#back") document.querySelector(".front").remove();
+function overrun(c) {
+  return c.lastElementChild.getBoundingClientRect().bottom - c.getBoundingClientRect().bottom;
+}
+function fit() {
+  const out = [];
+  for (const c of document.querySelectorAll(".content")) {
+    let z = 1;
+    for (const k of c.children) k.style.zoom = "";
+    while (overrun(c) > 0.5 && z > 0.8) {
+      z = Math.round((z - 0.01) * 100) / 100;
+      for (const k of c.children) k.style.zoom = z;
+    }
+    out.push(c.parentElement.classList.contains("front") ? "front:" + z : "back:" + z);
+  }
+  document.body.dataset.fit = out.join(",");
+}
+fit();
+document.fonts.ready.then(fit);
+</script>
+</body>
+</html>
