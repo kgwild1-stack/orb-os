@@ -27,8 +27,10 @@ constexpr int    RATE           = 16000;
 constexpr size_t BYTES_PER_SEC  = RATE * 2 * 2;
 constexpr uint32_t BELL_PERIOD_MS = 1500;   // one ring-ring every second and a half
 constexpr uint32_t CHIME_GAP_MS   = 1500;   // pause between repeats of a theme chime
-constexpr int    START_LEVEL    = 10;       // percent: soft, but there
-constexpr uint32_t RISE_MS      = 60000;    // reaches full volume after a minute
+// Louder than first built (2026-12-02, Kevin: "could be louder"): it started at 10% and took a
+// minute to arrive, so a test ring, or a short one, never got past quiet.
+constexpr int    START_LEVEL    = 40;       // percent: clearly there from the first ring
+constexpr uint32_t RISE_MS      = 20000;    // reaches full volume after twenty seconds
 
 int16_t *s_bell      = nullptr;   // one bell period, silence at the end included
 size_t   s_bellBytes = 0;
@@ -101,11 +103,13 @@ bool ensure_bell() {
         for (size_t i = 0; i < n && f0 + i < frames; ++i) {
             const float t = (float)i / RATE;
             const float attack = t < 0.004f ? t / 0.004f : 1.0f;     // no click at the start
-            const float env = attack * expf(-t / 0.11f);
+            const float env = attack * expf(-t / 0.16f);              // a little longer ring: more sound from a small speaker
             const float v = 0.62f * sinf(PI2 * 1046.5f * t)          // C6
                           + 0.25f * sinf(PI2 * 2093.0f * t) * expf(-t / 0.05f)
                           + 0.13f * sinf(PI2 * 3139.5f * t) * expf(-t / 0.03f);
-            const int16_t s = (int16_t)(v * env * 17000.0f);         // Zion's beep level
+            // Near full scale: this waveform peaks at about 0.72, so 42000 lands at -0.7 dBFS.
+            // Zion's beeps use 17000, which was too quiet to wake anyone.
+            const int16_t s = (int16_t)(v * env * 42000.0f);
             const size_t k = (f0 + i) * 2;
             s_bell[k] = s; s_bell[k + 1] = s;
         }
