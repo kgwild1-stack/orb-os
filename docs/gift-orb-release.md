@@ -87,26 +87,37 @@ The firmware only shows the version and checks it for an exact match, so a suffi
 
 ## Step 4. The loading script: `tools/make_gift_orb.py`
 
-To be written once the test sitting has passed. One Orb at a time, plugged in by USB:
+Written 2026-12-02. One Orb at a time, plugged in by USB:
 
-1. **Flash** the saved release with esptool, checking the files against `SHA256SUMS` first.
-2. **Join Kevin's Wi-Fi for loading.** Looks go over Wi-Fi: the cable moves about 17 KB/s, so
-   61 MB would take an hour per Orb by USB, and a few minutes by Wi-Fi.
-3. **Load all looks** the way `tools/load_looks.py` does, then remove Default.
-4. **Set the starting state:** starting look, screens on (Clock, Weather, Flights, News,
-   Alarm, Timer; Settings always), Bell tower chime, alarm off.
-5. **Clean handover:** factory reset (Settings > Reset's path). That clears Kevin's Wi-Fi,
-   town and settings and keeps the looks on the SD card, so the recipient starts at the phone
-   setup code. Reset does **not** clear the Orb Studio account link (`orbpull` in NVS), so
-   the script also checks the Orb is not linked to Kevin's Studio account. A gift Orb that
-   never visits Studio has no link; if one does, it is cleared.
-6. **Check and report**, over USB: version is `2.18.01-gift1`, caps 57, 21 looks and no
-   Default, the screen list, internal memory healthy, Wi-Fi empty, not linked. One line per
-   check, pass or fail, saved to `releases/gift-v1/log/<Orb MAC>.txt`.
+```
+.venv-gift/bin/python tools/make_gift_orb.py --wifi "Network name" [--look Aviator]
+```
 
-What the script needs from the firmware, to be confirmed while writing it: a way to set the
-starting look and screens over USB or Wi-Fi without the phone (the phone app's `/api/set`
-routes may already do it), and a factory reset that can be triggered from the script.
+(`.venv-gift` holds esptool, pyserial and Espressif's NVS image generator; the script's top
+says how to make it.) It asks for the Wi-Fi password and never prints or saves it.
+
+1. **Flash** the saved release, checking the files against `SHA256SUMS` first. The whole
+   chip is erased first, so nothing the Orb carried before survives: another firmware's
+   settings, a network, an Orb Studio link, an alarm. (Only the loading script erases. The
+   install page never does: a recipient keeps their settings.)
+2. **Join the loading Wi-Fi** over USB. Looks go over Wi-Fi: the cable moves about 17 KB/s,
+   so 61 MB would take an hour per Orb by USB.
+3. **Looks:** send the gift set, wear the starting look, delete everything on the card that
+   is not in the set (Default included). Of two files that are the same look, the one
+   without a "(1)" wins: `Steam Punk (1).orb` sorts first and is the copy.
+4. **Starting state:** the settings memory (nvs) is overwritten whole with a prepared image:
+   starting look, hourly chime on (Bell tower is the default pick), all six screens on.
+   Not Settings > Reset, which was the plan until the code was read: Reset keeps the alarm,
+   the Studio link, the home location and a backup copy of the Wi-Fi password, so a reset
+   Orb would carry the loading network's password to the recipient. With no network saved,
+   the Orb starts at the phone setup code.
+5. **Check and report** over USB: version, caps 57, starting look, no Studio link, exactly
+   the gift looks, no Wi-Fi saved, the screens, internal memory. One line each, pass or fail,
+   saved to `releases/gift-v1/log/<MAC>.txt`, ending READY TO BOX or NOT READY.
+
+Known for gift-v2: a recipient who uses Settings > Reset gets the firmware's own defaults,
+which have the hourly chime off. Making the defaults the gift's starting state needs a
+firmware change.
 
 ## Coming back to our firmware: the install page
 

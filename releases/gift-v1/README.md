@@ -26,9 +26,11 @@ Check the files first with `shasum -a 256 -c SHA256SUMS`, then:
 esptool.py --chip esp32s3 --baud 921600 write_flash 0x0 bootloader.bin 0x8000 partitions.bin 0xe000 boot_app0.bin 0x10000 firmware.bin
 ```
 
-Never `erase_flash` and never a merged single image. The four writes leave the saved
-settings (nvs, `0x9000`) and the looks on the memory card alone; a merged image pads the
-gaps and would wipe the settings.
+On an Orb someone already uses, never `erase_flash` and never a merged single image. The
+four writes leave the saved settings (nvs, `0x9000`) and the looks on the memory card
+alone; a merged image pads the gaps and would wipe the settings. A NEW gift Orb is loaded
+with `tools/make_gift_orb.py` instead, which erases on purpose so nothing from before
+survives, and then writes the starting state itself.
 
 ## Room left
 
