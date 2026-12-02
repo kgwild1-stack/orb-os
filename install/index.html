@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bring your Orb home</title>
+<meta name="robots" content="noindex">
+<!--
+  The install page for Kevin's gift Orbs (docs/gift-orb-release.md, "Coming back to our
+  firmware"). Going to Zion's firmware is one button in Orb Studio; this is the one button
+  back. Part of this fork.
+
+  What it writes: the four files of the saved release, at the four addresses every gift Orb
+  was loaded with, and nothing else. It never erases. That is the whole point of writing it
+  by hand rather than using ESP Web Tools' install dialog, whose default for a device like
+  the Orb is to ERASE THE WHOLE CHIP first (checked in esp-web-tools 10.5.2,
+  install-dialog.js), which would take the recipient's Wi-Fi, town, alarm and settings with
+  it. The looks live on the memory card and are never touched either way.
+
+  The flasher is Espressif's esptool-js, kept in ./esptool-js so the page needs nothing
+  from outside this site. Files are checked against the release's SHA256SUMS before a
+  single byte is written.
+-->
+<style>
+  :root {
+    --bg: #0b0d12; --card: #141821; --line: #262c39; --ink: #eef1f6; --soft: #9aa3b5;
+    --gold: #e7c27d; --gold-deep: #b8913f; --green: #7fd6a4; --red: #ff8a80;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 620px; margin: 0 auto; padding: 56px 24px 80px; }
+  .orb { width: 112px; height: 112px; border-radius: 50%; margin: 0 auto 28px;
+    background: radial-gradient(circle at 35% 30%, #3a4256 0%, #171b25 55%, #07080b 100%);
+    box-shadow: 0 0 0 3px #2b3141, 0 0 0 9px #11141b, 0 18px 50px rgba(231,194,125,.18);
+    display: grid; place-items: center; }
+  .orb span { width: 6px; height: 34px; background: var(--gold); border-radius: 3px;
+    transform-origin: 50% 100%; transform: translateY(-16px) rotate(35deg); }
+  h1 { font-size: 34px; line-height: 1.15; text-align: center; margin: 0 0 10px; letter-spacing: -.01em; }
+  .lede { text-align: center; color: var(--soft); margin: 0 auto 36px; max-width: 30em; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 26px 26px 22px; }
+  ol { margin: 0 0 22px; padding-left: 1.25em; }
+  li { margin: 0 0 10px; }
+  li b { color: var(--ink); }
+  button { width: 100%; font: inherit; font-weight: 650; font-size: 19px; cursor: pointer;
+    color: #1b1406; background: linear-gradient(#f0d08f, var(--gold-deep)); border: 0;
+    border-radius: 14px; padding: 16px 20px; box-shadow: 0 6px 22px rgba(231,194,125,.22); }
+  button:disabled { cursor: default; opacity: .45; box-shadow: none; }
+  button:focus-visible { outline: 3px solid #fff3d6; outline-offset: 3px; }
+  .bar { height: 10px; background: #0d1016; border: 1px solid var(--line); border-radius: 6px;
+    overflow: hidden; margin: 20px 0 10px; display: none; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .25s; }
+  #status { min-height: 1.6em; color: var(--soft); margin: 14px 0 0; text-align: center; }
+  #status.ok { color: var(--green); font-weight: 600; }
+  #status.err { color: var(--red); }
+  .note { color: var(--soft); font-size: 15px; margin-top: 30px; }
+  .note h2 { color: var(--ink); font-size: 16px; margin: 22px 0 6px; }
+  .note p { margin: 0 0 8px; }
+  .unsupported { display: none; background: #2a1d10; border: 1px solid #5a4020; color: #f4dcb0;
+    border-radius: 12px; padding: 14px 16px; margin-bottom: 18px; }
+  .ver { text-align: center; color: #5d667a; font-size: 13px; margin-top: 34px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="orb" aria-hidden="true"><span></span></div>
+  <h1>Bring your Orb home</h1>
+  <p class="lede">This puts back the software your Orb came with, so the phone app, alarm,
+    timer, weather and the Bell tower chime all work again. Your looks, Wi-Fi and settings
+    stay just as they are.</p>
+
+  <div class="card">
+    <div class="unsupported" id="unsupported">
+      This page needs <b>Chrome</b> or <b>Edge</b> on a computer (Windows, Mac or
+      Chromebook). It can't work on a phone, an iPad, Safari or Firefox.
+    </div>
+    <ol>
+      <li><b>Plug the Orb into this computer</b> with its USB-C cable.</li>
+      <li><b>Click Install</b> below, pick the Orb in the list that pops up
+        (it may be called "USB JTAG/serial debug unit"), and click Connect.</li>
+      <li><b>Leave it plugged in</b> for about two minutes, until this page says it's done.
+        The Orb restarts by itself.</li>
+    </ol>
+    <button id="go">Install</button>
+    <div class="bar" id="bar"><i id="fill"></i></div>
+    <p id="status" role="status" aria-live="polite"></p>
+  </div>
+
+  <div class="note">
+    <h2>Nothing shows up in the list?</h2>
+    <p>Try another USB cable: some only charge and can't carry data. Then unplug the Orb,
+      plug it back in, and click Install again.</p>
+    <h2>It stopped part way?</h2>
+    <p>That's safe. Unplug the Orb, plug it back in, and click Install again from the start.</p>
+    <h2>Orb Studio</h2>
+    <p>Keep using Orb Studio for new looks. If Studio says "An update is available", that
+      would swap this software for Orb Studio's own, without the phone app, alarm, timer or
+      weather. If that happens, this page brings it back.</p>
+  </div>
+  <p class="ver" id="ver"></p>
+</main>
+
+<script type="module">
+import { ESPLoader, Transport } from "./esptool-js/bundle.js";
+
+// The release this page installs, and where each file goes: the same four addresses
+// releases/gift-v1/README.md lists and tools/make_gift_orb.py writes.
+const RELEASE = { dir: "gift-v1", version: "2.18.01-gift1" };
+const PARTS = [
+  ["bootloader.bin", 0x0], ["partitions.bin", 0x8000],
+  ["boot_app0.bin", 0xe000], ["firmware.bin", 0x10000],
+];
+
+const $ = (id) => document.getElementById(id);
+const go = $("go"), bar = $("bar"), fill = $("fill"), status = $("status");
+$("ver").textContent = "Version " + RELEASE.version;
+
+function say(text, kind = "") { status.textContent = text; status.className = kind; }
+function progress(p) { bar.style.display = "block"; fill.style.width = Math.round(p) + "%"; }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+
+if (!("serial" in navigator)) {
+  $("unsupported").style.display = "block";
+  go.disabled = true;
+}
+
+async function download() {
+  const sumsText = await (await fetch(`${RELEASE.dir}/SHA256SUMS`, { cache: "no-store" })).text();
+  const sums = Object.fromEntries(sumsText.trim().split("\n").map((l) => l.trim().split(/\s+/).reverse()));
+  const files = [];
+  for (const [name, address] of PARTS) {
+    const r = await fetch(`${RELEASE.dir}/${name}`, { cache: "no-store" });
+    if (!r.ok) throw new Error(`Could not download ${name} (${r.status}).`);
+    const buf = await r.arrayBuffer();
+    if (hex(await crypto.subtle.digest("SHA-256", buf)) !== sums[name])
+      throw new Error(`${name} did not download correctly. Reload the page and try again.`);
+    files.push({ data: new Uint8Array(buf), address });
+  }
+  return files;
+}
+
+go.addEventListener("click", async () => {
+  let port, transport;
+  go.disabled = true;
+  try {
+    try {
+      port = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x303a }] });
+    } catch {
+      say("No Orb was picked. Plug it in and click Install again.");
+      go.disabled = false;
+      return;
+    }
+    say("Downloading the software…");
+    const files = await download();
+
+    say("Connecting to the Orb…");
+    transport = new Transport(port, false);
+    const loader = new ESPLoader({
+      transport, baudrate: 921600, romBaudrate: 115200,
+      terminal: { clean() {}, write() {}, writeLine(l) { console.log(l); } },
+    });
+    await loader.main();
+    if (!String(loader.chip.CHIP_NAME).includes("ESP32-S3"))
+      throw new Error("That doesn't look like an Orb. Check the right device is plugged in.");
+
+    const total = files.reduce((n, f) => n + f.data.length, 0);
+    let before = 0;
+    say("Installing. Leave the Orb plugged in…");
+    progress(0);
+    await loader.writeFlash({
+      fileArray: files,
+      flashMode: "keep", flashFreq: "keep", flashSize: "keep",
+      eraseAll: false,           // never: see the note at the top of this page
+      compress: true,
+      reportProgress: (i, written, of) => {
+        const done = before + (written / of) * files[i].data.length;
+        progress((done / total) * 100);
+        if (written === of) before += files[i].data.length;
+      },
+    });
+    progress(100);
+    say("Restarting the Orb…");
+    await transport.setRTS(true);
+    await sleep(100);
+    await loader.after();
+    say("Done! Your Orb is restarting with its own software. You can unplug it.", "ok");
+  } catch (e) {
+    console.error(e);
+    say((e && e.message ? e.message : String(e)) +
+        " Unplug the Orb, plug it back in, and click Install to try again.", "err");
+    go.disabled = false;
+  } finally {
+    try { if (transport) await transport.disconnect(); } catch {}
+  }
+});
+</script>
+</body>
+</html>

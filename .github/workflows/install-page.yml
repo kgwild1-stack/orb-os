@@ -1,0 +1,41 @@
+name: Install page
+
+# This fork: publishes install/ to GitHub Pages, with the saved gift release beside it
+# (docs/gift-orb-release.md, "Coming back to our firmware"). The binaries are copied from
+# releases/gift-v1 at publish time, so the page installs exactly the files every gift Orb
+# was loaded with and there is one copy of them in the repository.
+
+on:
+  push:
+    branches: [main]
+    paths: ['install/**', 'releases/**', '.github/workflows/install-page.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: install-page
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stage the page and the release
+        run: |
+          mkdir -p _site/gift-v1
+          cp -r install/. _site/
+          cp releases/gift-v1/*.bin releases/gift-v1/SHA256SUMS _site/gift-v1/
+          (cd _site/gift-v1 && sha256sum -c SHA256SUMS)
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
