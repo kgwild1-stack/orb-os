@@ -250,6 +250,15 @@ void showRinging() {
     lv_obj_set_style_bg_color(s_ring, lv_color_black(), 0);
     lv_obj_set_style_bg_opa(s_ring, LV_OPA_COVER, 0);
     lv_obj_clear_flag(s_ring, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+    // The look's Settings background behind the words, as the alarm's panel has. Without it
+    // the words are the look's ink on black, and a look made for a light dial (Aviator's
+    // cream paper, dark brown ink) showed a blank black screen (Kevin, 2026-12-02).
+    settings_sprite_hold(true);   // no screen's exit may free the art under this panel
+    if (const lv_img_dsc_t *plate = settings_custom_plate()) {
+        lv_obj_t *img = lv_img_create(s_ring);
+        lv_img_set_src(img, plate);
+        lv_obj_center(img);
+    }
     add_highlight(s_ring, ss);
 
     const float step = fmaxf(40.0f, ss.wheelR * sinf(ss.wheelStepDeg * (float)M_PI / 180.0f));
@@ -266,6 +275,11 @@ void showRinging() {
     lv_obj_t *stop = add_label(s_ring, theme_font::settings_sel(), ss.selColor, ss.selOpa);
     lv_label_set_text(stop, "Press to stop");
     lv_obj_align(stop, LV_ALIGN_CENTER, 0, cy);
+    if (const lv_img_dsc_t *ov = settings_glass()) {   // the glass over it all, as on the screens
+        lv_obj_t *img = lv_img_create(s_ring);
+        lv_img_set_src(img, ov);
+        lv_obj_center(img);
+    }
     lv_obj_invalidate(lv_layer_top());
 }
 
@@ -273,7 +287,10 @@ void hideRinging() {
     if (!s_ring) return;
     lv_obj_del(s_ring);
     s_ring = nullptr;
+    settings_sprite_hold(false);
     lv_obj_invalidate(lv_layer_top());
+    lv_obj_invalidate(lv_scr_act());
+    if (!settings_art_in_use()) settings_sprite_release();
 }
 
 bool ringingShown() { return s_ring != nullptr; }

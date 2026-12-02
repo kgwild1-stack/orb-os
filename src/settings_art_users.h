@@ -8,13 +8,15 @@
 // every copy; one missed would free the picture under a screen still showing it. One list.
 #include "alarm.h"
 #include "app_shell.h"
+#include "orb_timer.h"
 #include "settings_sprite.h"
 #include <lvgl.h>
 
 inline bool settings_art_in_use() {
     const int cur = app_shell::index();
     return cur == app_shell::APP_SETTINGS || cur == app_shell::APP_ALARM || cur == app_shell::APP_TIMER ||
-           cur == app_shell::APP_FORECAST || cur == app_shell::APP_PHONE || orb_alarm::ringing();
+           cur == app_shell::APP_FORECAST || cur == app_shell::APP_PHONE || orb_alarm::ringing() ||
+           orb_timer::ringing();
 }
 
 // The Settings screen's glass, for the OTHER screens that wear the Settings look: or nothing,

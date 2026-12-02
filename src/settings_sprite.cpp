@@ -160,7 +160,16 @@ const lv_img_dsc_t *settings_custom_overlay() {
     return nullptr;
 }
 
+// This fork: see settings_sprite_hold() in the header. Counted, because the alarm's panel and
+// the timer's can be up at once.
+static int s_holds = 0;
+void settings_sprite_hold(bool on) {
+    s_holds += on ? 1 : -1;
+    if (s_holds < 0) s_holds = 0;
+}
+
 void settings_sprite_release() {
+    if (s_holds > 0) return;   // a ringing panel is showing these pixels
     // theme_art::owns() means the pixels are memory-mapped flash, never an allocation:
     // freeing that would be a wild pointer into the partition.
     if (s_plateBuf)   { if (!theme_art::owns(s_plateBuf))   heap_caps_free(s_plateBuf);   s_plateBuf = nullptr; }

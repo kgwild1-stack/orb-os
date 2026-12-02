@@ -304,6 +304,7 @@ void onPress() {
 
 void showRinging() {
     if (s_ring) return;
+    settings_sprite_hold(true);   // no screen's exit may free the art under this panel
     const theme_style::Settings &ss = theme_style::settings();
     s_ring = lv_obj_create(lv_layer_top());
     lv_obj_remove_style_all(s_ring);
@@ -359,6 +360,7 @@ void hideRinging() {
     if (!s_ring) return;
     lv_obj_del(s_ring);
     s_ring = nullptr;
+    settings_sprite_hold(false);
     lv_obj_invalidate(lv_layer_top());
     lv_obj_invalidate(lv_scr_act());
     if (!settings_art_in_use()) settings_sprite_release();
