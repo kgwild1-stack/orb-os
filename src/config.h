@@ -7,7 +7,14 @@
 // "1.4.2", said "up to date", and left an Orb missing everything in that list. THEME_CAPS
 // exists because this stopped moving; it covers theme settings and nothing else, so a new
 // command or a deleted screen is invisible to it. Move this too.
-#define FW_VERSION "2.18.01"   // shown on the web config page + Stats screen
+//
+// This fork (Kevin's gift Orbs): Zion's base version, then ours. Orb Studio offers its own
+// firmware to any Orb whose version string differs from it, so a name of our own is what
+// keeps the way back to Zion's firmware open for a recipient; at "2.18.01" Studio would call
+// a gift Orb up to date and offer nothing (docs/gift-orb-release.md, step 2). Every gift
+// release keeps a -giftN suffix. THEME_CAPS must never go above Zion's published caps, or
+// Studio refuses his firmware as a downgrade.
+#define FW_VERSION "2.18.01-gift1"   // shown on the web config page + Stats screen
 // Edit pins below: replace every -1 with the value from the Waveshare factory demo
 // (see docs/HARDWARE.md and docs/SETUP.md). Do NOT guess them.
 
