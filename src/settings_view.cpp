@@ -2424,6 +2424,13 @@ void settingsview::destroy() {
     settings_text::release();
     settings_art_release();
     if (s_screen) { lv_obj_del(s_screen); s_screen = nullptr; }
+    // The page titles and knob hints (reg_hint). A list that is APPENDED to, so unlike the
+    // pointers below it was never put back: every rebuild after a release kept the old,
+    // freed entries at the front and show_page() walked them, a LoadProhibited panic on the
+    // second entry to Settings. Found 2026-12-02, this fork, when releasing Settings to
+    // free memory made that second entry routine.
+    for (lv_obj_t *&h : s_hints) h = nullptr;
+    s_hintN = 0;
     s_aboutImg = nullptr;
     s_aboutPage = nullptr;
     s_barFill = nullptr;
