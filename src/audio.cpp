@@ -82,6 +82,12 @@ static const uint8_t *volatile s_playingPcm = nullptr;
 // rather than a mercy, and the alerts that would cut it fire on their own schedule.
 static char s_filePath[96] = { 0 };
 static volatile bool s_sustained = false;
+// This fork, 2026-12-02. A sound that outlasts the tick, ASKED FOR but not yet picked up by the
+// task. There is one request slot (s_cue) and the newest request wins it, so a clock tick
+// arriving in that gap replaced a chime preview outright and nothing played (seen on the
+// Orb: one Bell tower preview in three). While this is set, the requests that defer to a
+// playing chime defer to a waiting one too. Cleared by the task as it takes the request.
+static volatile bool s_pendingSustained = false;
 static volatile int s_previewIdx = 0;   // cue 4 (preview) plays this one instead
 static volatile int s_strikes = 0;      // this fork: how many times the Bell tower strikes the hour
 
@@ -286,8 +292,15 @@ static void play_tower(int strikes, float g) {
     const long tune = CHIME_TOWER_TUNE_SAMPLES, ring = CHIME_TOWER_STRIKE_SAMPLES, gap = CHIME_TOWER_GAP_SAMPLES;
     const long total = tune + (strikes ? (strikes - 1) * gap + ring : 0);
     const size_t frames = WRITE_CHUNK / 2;       // stereo out: two samples a frame
+    // Said in the log, because whether the hour was struck is otherwise only known to whoever
+    // was in the room at the top of the hour (the strikes went missing once, 2026-12-02).
+    Serial.printf("[chime] Bell tower: %d strike(s), %.1f s\n", strikes, total / 16000.0f);
     for (long t0 = 0; t0 < total; t0 += (long)frames) {
-        if (s_gen != myGen) { i2s_zero_dma_buffer(I2S_PORT); return; }
+        if (s_gen != myGen) {
+            i2s_zero_dma_buffer(I2S_PORT);
+            Serial.printf("[chime] Bell tower cut off by a newer sound at %.1f s\n", t0 / 16000.0f);
+            return;
+        }
         long n = total - t0;
         if (n > (long)frames) n = (long)frames;
         for (long k = 0; k < n; ++k) {
@@ -311,6 +324,7 @@ static void play_tower(int strikes, float g) {
         size_t bw;
         i2s_write(I2S_PORT, s_buf, (size_t)n * 2 * sizeof(int16_t), &bw, portMAX_DELAY);
     }
+    Serial.printf("[chime] Bell tower played to the end\n");
 }
 
 static void play_cue(int cue) {
@@ -387,7 +401,9 @@ static void audio_task(void *) {
         // honouring that token would replay a sound whose turn has passed. One playback per
         // burst, and it is always the latest.
         while (xSemaphoreTake(s_sem, 0) == pdTRUE) { }
-        play_cue(s_cue);
+        const int cue = s_cue;
+        s_pendingSustained = false;   // taken: play_cue marks it sustained from here on
+        play_cue(cue);
     }
 }
 
@@ -455,8 +471,9 @@ void audio_play(AudioCue cue) {
     // Never truncate the hour. An alert or a new-contact beep landing mid-chime is dropped
     // rather than queued: it is a notification about a moment that has passed by the time the
     // chime ends, and cutting a chime off to deliver it is the worse of the two.
-    if (s_sustained) return;
+    if (s_sustained || s_pendingSustained) return;
     s_cue = (int)cue;
+    if (cue == AUDIO_CHIME) s_pendingSustained = true;
     ++s_gen;
     if (s_sem) xSemaphoreGive(s_sem);
 }
@@ -466,7 +483,7 @@ void audio_play(AudioCue cue) {
 // nothing to free here.
 void audio_play_pcm(const uint8_t *pcm, size_t bytes, bool ignoreMute, int trimPct) {
     if (!s_ok || (s_muted && !ignoreMute) || !pcm || bytes < 2) return;
-    if (s_sustained && !ignoreMute) return;   // see audio_play()
+    if ((s_sustained || s_pendingSustained) && !ignoreMute) return;   // see audio_play()
     // Nothing at all at zero, rather than a buffer of silence pushed through the amplifier
     // once a second for as long as the Orb is switched on.
     if (trimPct <= 0) return;
@@ -482,6 +499,7 @@ void audio_play_pcm(const uint8_t *pcm, size_t bytes, bool ignoreMute, int trimP
     s_trimGain = t * t;
     s_pcm = pcm; s_pcmLen = bytes;
     s_cue = ignoreMute ? 7 : 6;
+    if (ignoreMute) s_pendingSustained = true;   // the alarm's bell: see s_pendingSustained
     ++s_gen;
     if (s_sem) xSemaphoreGive(s_sem);
 }
@@ -510,9 +528,10 @@ void audio_play_file(const char *path, bool preview) {
     if (!s_ok || (s_muted && !preview) || !path || !*path) return;
     // A preview is somebody in the picker asking to hear this one, so it is the single thing
     // allowed to interrupt a chime already ringing.
-    if (s_sustained && !preview) return;
+    if ((s_sustained || s_pendingSustained) && !preview) return;
     snprintf(s_filePath, sizeof(s_filePath), "%s", path);
     s_cue = preview ? 9 : 8;
+    s_pendingSustained = true;
     ++s_gen;
     if (s_sem) xSemaphoreGive(s_sem);
 }
@@ -525,6 +544,7 @@ void audio_preview_chime(int idx) {   // ignores mute, like audio_selftest() —
     if (!s_ok) return;
     s_previewIdx = constrain(idx, 0, CHIME_COUNT - 1);
     s_cue = 4;
+    s_pendingSustained = true;
     ++s_gen;
     if (s_sem) xSemaphoreGive(s_sem);
 }
