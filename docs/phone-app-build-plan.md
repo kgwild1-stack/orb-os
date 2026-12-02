@@ -34,8 +34,13 @@ this file wins where they differ).
 
 ## Not in the Christmas build (scrapped or later)
 
-Look catalog on GitHub, Orb Studio buttons in the app, Weather forecast screen, Stocks,
-Timer, night dimming schedule, 12/24-hour clock, automatic updates, radio, webcams, AI.
+Look catalog on GitHub, Orb Studio buttons in the app, Stocks, night dimming schedule,
+12/24-hour clock, automatic updates, radio, webcams, AI.
+
+Added back later on 2026-12-02 and built: the kitchen Timer, the Weather forecast screen,
+the Bell tower hourly chime, and every look in `theme-backups/` on each Orb (up to 32; the
+"holds 8 looks" text above is out of date). Finishing and loading the gift Orbs:
+docs/gift-orb-release.md.
 The Weather/Ticker/Studio-buttons experiment is in `git stash` ("experiment 2026-12-01").
 
 ## Warnings
