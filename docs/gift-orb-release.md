@@ -18,7 +18,36 @@ Settings), alarm, kitchen timer, Weather screen, Bell tower hourly chime, room f
 the Phone QR screen inside Settings, and the 2026-12-02 fixes (writing-only glass left off our
 screens, cached screens released when memory runs short, Settings reopening without a crash).
 
-Not yet pushed anywhere: the commits exist only on Kevin's Mac.
+Pushed since: `main` and the `gift-v1` tag are on github.com/kgwild1-stack/orb-os (see the status below).
+
+## Status, 2026-12-02 evening
+
+Done: test sitting passed (the Bell tower strike re-made for the speaker); version named
+`2.18.01-gift1`; frozen as tag `gift-v1` on `main`, pushed; release files saved in
+`releases/gift-v1`; loading script written and run on Kevin's Orb (READY TO BOX, then a
+recipient-style phone setup from the code); install page live at
+https://kgwild1-stack.github.io/orb-os/ and the full round trip passed (ours -> Zion's from
+Orb Studio -> ours from the page in Chrome: same 21 looks, Wi-Fi, town, settings, alarm).
+
+Later the same evening: the box card became a printed insert, `docs/gift-insert/`
+(letter size, both sides: Aviator on the front, Steam Punk on the back; print
+`the-orb-owners-manual.pdf`). The install page now replaces its steps with a plain "open
+this in Chrome or Edge on a computer" panel in Safari, Firefox and on any phone, and says
+what it is doing. Decided with Kevin: the gift set grows to **32 looks** (the most gift-v1
+shows), picked from Orb Studio's library into `theme-backups/`, and recipients are pointed
+away from Orb Studio for looks. Reason: the firmware's Studio sync removes every look on
+the card that the linked account does not have (theme_pull.cpp, read not tested), so the
+insert keeps Studio for designing your own look or going back to Zion's original.
+
+The 32 are in `theme-backups/` (83 MB; the duplicate `Steam Punk (1).orb` deleted). Three
+of them (Blueprint, Iron Sphere, The Watcher, by Drewzy) are marked "All rights reserved";
+Kevin chose to keep them, and the back of the insert credits every look's designer.
+
+All 32 tried on Kevin's Orb (sent over Wi-Fi with `tools/load_looks.py`): all good. The
+insert is final, with Orb Studio's address (buildtheorb.zionbrock.workers.dev/studio).
+
+Left: print the insert (Letter, both sides, 100%), then load and box each gift Orb with
+`tools/make_gift_orb.py`, one insert per box.
 
 ## Step 1. One test sitting (Kevin's Orb and iPhone)
 
