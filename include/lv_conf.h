@@ -136,6 +136,8 @@
 #define LV_USE_SPINNER 1
 #define LV_USE_LIST 1
 #define LV_USE_TILEVIEW 1
+/* This fork: QR codes on the setup and Phone screens (src/phone_qr.*). */
+#define LV_USE_QRCODE 1
 
 #endif /* LV_CONF_H */
 #endif /* Enable content */

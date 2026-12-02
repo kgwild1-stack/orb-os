@@ -97,6 +97,7 @@ namespace app_shell {
         APP_TICKER,
 #endif
         APP_ALARM,      // this fork: the alarm clock (alarm_view.h), just before Settings
+        APP_PHONE,      // this fork: the phone control QR code (phone_qr.h)
         APP_SETTINGS,
         APP_COUNT,
     };

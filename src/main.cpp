@@ -88,6 +88,7 @@
 #include <nvs.h>                    // erase the driver's "nvs.net80211" namespace (WiFi reset)
 #include "alarm.h"                  // this fork: the alarm clock
 #include "alarm_view.h"
+#include "phone_qr.h"                // this fork: QR codes for setup and phone control
 
 // ---- shared state ----
 static std::vector<Aircraft> g_aircraft;      // latest snapshot: g_acTable, flattened, every poll
@@ -2945,6 +2946,9 @@ void setup() {
     // This fork: the alarm clock, just before Settings (app_shell::APP_ALARM).
     app_shell::addLazy("Alarm", alarm_view::build, alarm_view::destroy, alarm_view::onPress,
                        alarm_view::onTurn, true, alarm_view::onEnter, alarm_view::onExit);
+    // This fork: the phone control QR code, after the Alarm (app_shell::APP_PHONE).
+    app_shell::addLazy("Phone", phone_qr::build, phone_qr::destroy, nullptr, nullptr, false,
+                       phone_qr::onEnter, phone_qr::onExit);
     // Settings is built the first time somebody opens it, not here. It was the single
     // largest holder of internal RAM on the device — 909 LVGL allocations and ~24 KB,
     // measured 2026-10-06 — for the screen reached least often, and internal RAM is the
@@ -3142,6 +3146,8 @@ void setup() {
     // the network task's 20 s retry keep working on it: report the state, keep trying, and
     // do not demand setup for something already set up.
     if (!wifiUp && !haveStoredNetwork) wantWifiSetup = true;
+    // This fork: after setup, the first connected boot opens the Phone screen's QR code.
+    if (wantWifiSetup) phone_qr::rememberToShow();
     // UX-024, and it comes before the WiFi choice on purpose. Both are things the Orb is
     // missing, and the card is the one that needs somebody to go and find a physical
     // object, so it is the one worth saying while they are still standing at the desk.
@@ -3160,6 +3166,8 @@ void setup() {
         app_shell::selectApp(app_shell::APP_SETTINGS);
         app_shell::setCaptured(true);   // Settings captures the knob on entry; match that
         settingsview::openWifiSetupPrompt();
+    } else if (wifiUp && phone_qr::takeRemembered()) {
+        app_shell::selectApp(app_shell::APP_PHONE);   // this fork: "scan to control", once
     }
 
     // --- OTA ---------------------------------------------------------------

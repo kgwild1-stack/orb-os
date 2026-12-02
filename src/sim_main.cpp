@@ -52,6 +52,7 @@
 #include <string>
 #include "alarm.h"          // this fork: the alarm clock
 #include "alarm_view.h"
+#include "phone_qr.h"         // this fork: the Phone screen
 
 // ---- host_* stubs (sim only): Settings reads these at render time; the real
 // definitions live in main.cpp, which isn't part of the native build. Fake,
@@ -689,6 +690,9 @@ static void sim_register_apps(lv_obj_t *radarScreen) {
     // This fork: the alarm clock, just before Settings, matching main.cpp.
     app_shell::addLazy("Alarm", alarm_view::build, alarm_view::destroy, alarm_view::onPress,
                        alarm_view::onTurn, true, alarm_view::onEnter, alarm_view::onExit);
+    // This fork: the phone control QR code, after the Alarm (app_shell::APP_PHONE).
+    app_shell::addLazy("Phone", phone_qr::build, phone_qr::destroy, nullptr, nullptr, false,
+                       phone_qr::onEnter, phone_qr::onExit);
     app_shell::add(settingsview::screen(), theme_style::names().settings,
                    settingsview::onPress, settingsview::onTurn, true, settingsview::onEnter, settingsview::onExit, false);
     app_shell::verifySlots(settingsview::screen());   // same check the device runs, same reason

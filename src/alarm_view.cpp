@@ -58,7 +58,7 @@ lv_obj_t *add_label(lv_obj_t *parent, const lv_font_t *font, uint32_t color, int
 // handed back yet: it is the same decoded picture.
 bool settings_art_in_use() {
     const int cur = app_shell::index();
-    return cur == app_shell::APP_SETTINGS || cur == app_shell::APP_ALARM;
+    return cur == app_shell::APP_SETTINGS || cur == app_shell::APP_ALARM || cur == app_shell::APP_PHONE;
 }
 
 void format_time(char *out, size_t n, int hour, int minute) {

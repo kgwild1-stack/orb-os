@@ -1,4 +1,5 @@
 #include "settings_view.h"
+#include "phone_qr.h"   // this fork: the join QR code on the first-boot phone page
 #include "app_shell.h"
 #include "app_theme.h"
 #include "theme_select.h"   // which Launch Kit design (of however many are installed on the SD card) is active
@@ -1858,33 +1859,9 @@ void settingsview::init() {
     lv_obj_set_style_bg_color(s_fbPhonePage, lv_color_black(), 0);
     lv_obj_set_style_bg_opa(s_fbPhonePage, LV_OPA_COVER, 0);
     lv_obj_clear_flag(s_fbPhonePage, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_t *fpLead = lv_label_create(s_fbPhonePage);
-    lv_label_set_text(fpLead, "On your phone, join");
-    lv_obj_set_style_text_color(fpLead, C_DIM, 0);
-    lv_obj_set_style_text_font(fpLead, &lv_font_montserrat_20, 0);
-    lv_obj_align(fpLead, LV_ALIGN_CENTER, 0, -78);
-    // The network name is the one thing on this screen a person has to copy correctly, so
-    // it is the one thing set larger than everything around it.
-    lv_obj_t *fpSsid = lv_label_create(s_fbPhonePage);
-    lv_label_set_text(fpSsid, "The Orb Setup");
-    lv_obj_set_style_text_color(fpSsid, lv_color_white(), 0);
-    lv_obj_set_style_text_font(fpSsid, &lv_font_montserrat_36, 0);
-    lv_obj_align(fpSsid, LV_ALIGN_CENTER, 0, -36);
-    lv_obj_t *fpL1 = lv_label_create(s_fbPhonePage);
-    lv_label_set_text(fpL1, "A page opens by itself.");
-    lv_obj_set_style_text_color(fpL1, lv_color_white(), 0);
-    lv_obj_set_style_text_font(fpL1, &lv_font_montserrat_22, 0);
-    lv_obj_align(fpL1, LV_ALIGN_CENTER, 0, 24);
-    lv_obj_t *fpL2 = lv_label_create(s_fbPhonePage);
-    lv_label_set_text(fpL2, "Pick your network there.");
-    lv_obj_set_style_text_color(fpL2, lv_color_white(), 0);
-    lv_obj_set_style_text_font(fpL2, &lv_font_montserrat_22, 0);
-    lv_obj_align(fpL2, LV_ALIGN_CENTER, 0, 52);
-    lv_obj_t *fpBack = lv_label_create(s_fbPhonePage);
-    lv_label_set_text(fpBack, LV_SYMBOL_LEFT "  Back");
-    lv_obj_set_style_text_color(fpBack, C_GREY, 0);
-    lv_obj_set_style_text_font(fpBack, &lv_font_montserrat_26, 0);
-    lv_obj_align(fpBack, LV_ALIGN_CENTER, 0, 120);
+    // This fork: a QR code that joins "The Orb Setup" from the iPhone camera, with the
+    // network name still shown for anyone who would rather type it. See phone_qr.h.
+    phone_qr::buildJoinPage(s_fbPhonePage);
 
     // --- no readable SD card ---
     s_noSdPage = lv_obj_create(s_screen);
