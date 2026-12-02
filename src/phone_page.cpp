@@ -58,7 +58,7 @@ WebServer *s_web = nullptr;
 
 // ---- a small JSON writer into one PSRAM buffer ------------------------------------------------
 // Internal RAM is what this device runs short of, so nothing here is an Arduino String.
-constexpr size_t JSON_CAP = 8192;
+constexpr size_t JSON_CAP = 16384;   // room for ~30 looks, their chimes and the alarm sounds
 char  *s_json = nullptr;
 size_t s_len = 0;
 
@@ -277,6 +277,7 @@ void handle_state() {
     // (2026-12-01). The list changes only when a look is installed or removed, and a look
     // change restarts the Orb, which empties this anyway.
     constexpr uint32_t THEMES_KEEP_MS = 30000;
+    constexpr size_t   THEMES_CAP = 8192;
     static char    *themesJson = nullptr;
     static size_t   themesLen = 0;
     static uint32_t themesAt = 0;
@@ -294,8 +295,8 @@ void handle_state() {
         }
         jf("]");
         themesLen = s_len - mark;
-        if (!themesJson) themesJson = (char *)heap_caps_malloc(4096, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-        themesOk = themesJson && themesLen < 4096;   // otherwise: not kept, listed afresh next time
+        if (!themesJson) themesJson = (char *)heap_caps_malloc(THEMES_CAP, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        themesOk = themesJson && themesLen < THEMES_CAP;   // otherwise: not kept, listed afresh next time
         if (themesOk) { memcpy(themesJson, s_json + mark, themesLen); themesAt = millis(); }
     } else {
         if (s_len + themesLen < JSON_CAP) { memcpy(s_json + s_len, themesJson, themesLen); s_len += themesLen; s_json[s_len] = 0; }

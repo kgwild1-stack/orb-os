@@ -12,7 +12,7 @@
 namespace theme_select {
 
 constexpr int MAX_SLUG_LEN = 32;
-constexpr int MAX_THEMES   = 16;   // generous — SD capacity isn't the constraint, this array is
+constexpr int MAX_THEMES   = 32;   // this fork: was 16; the Christmas Orbs carry ~21 looks. SD capacity isn't the constraint, this array is
 
 void init();                 // load the saved slug from NVS; call once at boot (mirrors app_theme::init())
 const char *activeSlug();    // "" if none saved, or nothing installed — callers fall through to flash/stock

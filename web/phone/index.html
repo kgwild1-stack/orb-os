@@ -255,7 +255,7 @@ nav button.on{color:var(--accent)}
     <p class="sub">Tap a look to put it on your Orb.</p>
     <h2>On your Orb <span class="count" id="lookCount"></span></h2>
     <div class="grid" id="themeGrid"></div>
-    <p class="hint">Your Orb holds 8 looks. For more, use Orb Studio on a computer.</p>
+    <p class="hint">Every look here is already on your Orb. Try as many as you like: changing looks takes about a minute while the Orb restarts.</p>
   </section>
 
   <!-- ALARM -->
@@ -818,7 +818,7 @@ function render() {
     b.onclick = () => askTheme(t);
     grid.appendChild(b);
   }
-  $("lookCount").textContent = S.themes.length + " of 8";
+  $("lookCount").textContent = S.themes.length;
 
   renderAlarm();
   renderTimer();
