@@ -96,6 +96,7 @@ namespace app_shell {
 #if !APPS_LAUNCH_ONE
         APP_TICKER,
 #endif
+        APP_FORECAST,   // this fork: the weather forecast (forecast_view.h)
         APP_ALARM,      // this fork: the alarm clock (alarm_view.h), just before Settings
         APP_TIMER,      // this fork: the kitchen timer (timer_view.h)
         APP_PHONE,      // this fork: the phone control QR code (phone_qr.h)

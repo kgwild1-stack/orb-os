@@ -54,6 +54,7 @@
 #include "alarm_view.h"
 #include "orb_timer.h"          // this fork: the kitchen timer
 #include "timer_view.h"
+#include "forecast_view.h"        // this fork: the weather forecast
 #include "phone_qr.h"         // this fork: the Phone screen
 
 // ---- host_* stubs (sim only): Settings reads these at render time; the real
@@ -689,6 +690,10 @@ static void sim_register_apps(lv_obj_t *radarScreen) {
     // After the Ticker, matching main.cpp. The selftests below address apps by index, so the
     // two lineups have to stay in the same order or the simulator stops standing in for the
     // device at exactly the moment someone is using it to check one.
+    // This fork: the weather forecast (app_shell::APP_FORECAST). A press flips to the next
+    // three days; turning moves on, as on the Clock.
+    app_shell::addLazy("Weather", forecast_view::build, forecast_view::destroy, forecast_view::onPress,
+                       nullptr, false, forecast_view::onEnter, forecast_view::onExit);
     // This fork: the alarm clock, just before Settings, matching main.cpp.
     app_shell::addLazy("Alarm", alarm_view::build, alarm_view::destroy, alarm_view::onPress,
                        alarm_view::onTurn, true, alarm_view::onEnter, alarm_view::onExit);
@@ -834,6 +839,9 @@ int main(int argc, char **argv) {
     // it appears there because rows more than a quarter turn away were CLAMPED onto the top
     // of the dial instead of being dropped, so five of them drew on the same pixel.
     const char *setShot    = (argc >= 3 && strcmp(argv[1], "--settingsshot") == 0) ? argv[2] : NULL;
+    // This fork: --forecastshot <prefix> opens the Weather screen and captures both pages,
+    // <prefix>-now.bmp and, after a press, <prefix>-days.bmp, in the active look.
+    const char *fcShot     = (argc >= 3 && strcmp(argv[1], "--forecastshot") == 0) ? argv[2] : NULL;
     // --newsshot is headless but drives the KNOB, so it needs the full app lineup that only
     // interactive mode registers. It is the one capture that walks the shell rather than
     // putting a single screen up directly.
@@ -2261,6 +2269,24 @@ int main(int argc, char **argv) {
                 wxStep = 2; wxAt = now;
             } else if (wxStep == 2 && now - wxAt > 1200) {
                 char path[300]; snprintf(path, sizeof(path), "%s-b.bmp", wxShot);
+                sim_save_frame(path);
+                run = false;
+            }
+        }
+
+        static int fcStep = 0;
+        static Uint32 fcAt = 0;
+        if (fcShot) {
+            if (fcStep == 0 && now - start > 2500) {
+                app_shell::selectApp(app_shell::APP_FORECAST);
+                fcStep = 1; fcAt = now;
+            } else if (fcStep == 1 && now - fcAt > 1500) {
+                char path[300]; snprintf(path, sizeof(path), "%s-now.bmp", fcShot);
+                sim_save_frame(path);
+                input_router::dispatch(0, true);
+                fcStep = 2; fcAt = now;
+            } else if (fcStep == 2 && now - fcAt > 1000) {
+                char path[300]; snprintf(path, sizeof(path), "%s-days.bmp", fcShot);
                 sim_save_frame(path);
                 run = false;
             }

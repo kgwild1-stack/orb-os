@@ -90,6 +90,7 @@
 #include "alarm_view.h"
 #include "orb_timer.h"              // this fork: the kitchen timer
 #include "timer_view.h"
+#include "forecast_view.h"        // this fork: the weather forecast
 #include "phone_qr.h"                // this fork: QR codes for setup and phone control
 #include "phone_page.h"              // this fork: the phone app at theorb.local
 #include "orb_web_server.h"          // this fork: WebServer that drops idle connections sooner
@@ -2956,6 +2957,10 @@ void setup() {
                    tickerview::onPress, tickerview::onTurn, false,
                    tickerview::onEnter, tickerview::onExit, !theme_style::apps().ticker);  // turn steps the watchlist; onEnter takes the strip canvas only when the design curves it
 #endif
+    // This fork: the weather forecast (app_shell::APP_FORECAST). A press flips to the next
+    // three days; turning moves on, as on the Clock.
+    app_shell::addLazy("Weather", forecast_view::build, forecast_view::destroy, forecast_view::onPress,
+                       nullptr, false, forecast_view::onEnter, forecast_view::onExit);
     // This fork: the alarm clock, just before Settings (app_shell::APP_ALARM).
     app_shell::addLazy("Alarm", alarm_view::build, alarm_view::destroy, alarm_view::onPress,
                        alarm_view::onTurn, true, alarm_view::onEnter, alarm_view::onExit);

@@ -1,5 +1,6 @@
 // QR codes for joining setup and for the phone control page. See phone_qr.h.
 #include "phone_qr.h"
+#include "settings_art_users.h"   // settings_art_in_use(): one list of who wears the Settings art
 #include "alarm.h"            // ringing(): the ringing panel shares the Settings art
 #include "app_shell.h"        // index() and the Slot names, to know whose art is on screen
 #include "config.h"           // ORB_MDNS_ADDR
@@ -96,13 +97,6 @@ constexpr uint32_t AFTER_SETUP_PAUSE_MS = 15000;
 bool        s_pauseNext  = false;   // the next entry is the one straight after setup
 uint32_t    s_pauseUntil = 0;       // lv_tick_get() time the pause ends; 0 = no pause
 
-// The Settings art is one decoded picture shared by Settings, Alarm, this screen and the
-// alarm's ringing panel. It may only be handed back when none of them is showing it.
-bool settings_art_in_use() {
-    const int cur = app_shell::index();
-    return cur == app_shell::APP_SETTINGS || cur == app_shell::APP_ALARM || cur == app_shell::APP_TIMER ||
-           cur == app_shell::APP_PHONE || orb_alarm::ringing();
-}
 
 void attach_art() {
     if (!s_plate) {

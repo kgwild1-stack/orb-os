@@ -6,6 +6,7 @@
 // what makes it look like part of whichever theme is worn, rather than something placed on
 // top of it.
 #include "alarm_view.h"
+#include "settings_art_users.h"   // settings_art_in_use(): one list of who wears the Settings art
 #include "alarm.h"
 #include "alarm_sound.h"
 #include "app_shell.h"        // index() and the Slot names, to know whose art is on screen
@@ -54,13 +55,6 @@ lv_obj_t *add_label(lv_obj_t *parent, const lv_font_t *font, uint32_t color, int
     return l;
 }
 
-// Is a screen that also wears the Settings art showing right now? Then that art must not be
-// handed back yet: it is the same decoded picture.
-bool settings_art_in_use() {
-    const int cur = app_shell::index();
-    return cur == app_shell::APP_SETTINGS || cur == app_shell::APP_ALARM || cur == app_shell::APP_TIMER ||
-           cur == app_shell::APP_PHONE;
-}
 
 void format_time(char *out, size_t n, int hour, int minute) {
     const int h12 = (hour % 12 == 0) ? 12 : hour % 12;

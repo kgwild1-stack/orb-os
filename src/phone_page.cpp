@@ -122,6 +122,7 @@ const char *kind_of(int i) {
         case app_shell::APP_TICKER:       return "ticker";
 #endif
         case app_shell::APP_INTEL:        return "news";
+        case app_shell::APP_FORECAST:     return "weather";
         case app_shell::APP_ALARM:        return "alarm";
         case app_shell::APP_TIMER:        return "timer";
         case app_shell::APP_PHONE:        return "phone";

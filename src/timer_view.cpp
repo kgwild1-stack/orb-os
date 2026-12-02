@@ -4,6 +4,7 @@
 // (alarm_view.cpp): the length, Start / Pause / Go on, and Cancel. Press the length to
 // change it, turn to set it, press again to keep it.
 #include "timer_view.h"
+#include "settings_art_users.h"   // settings_art_in_use(): one list of who wears the Settings art
 #include "orb_timer.h"
 #include "alarm.h"            // ringing(): the alarm's panel shares the Settings art
 #include "app_shell.h"
@@ -39,12 +40,6 @@ lv_obj_t *add_highlight(lv_obj_t *parent, const theme_style::Settings &ss) {
     return hl;
 }
 
-// Is a screen that wears the Settings art showing, or the alarm's panel up? Then the art stays.
-bool settings_art_in_use() {
-    const int cur = app_shell::index();
-    return cur == app_shell::APP_SETTINGS || cur == app_shell::APP_ALARM || cur == app_shell::APP_TIMER ||
-           cur == app_shell::APP_PHONE || orb_alarm::ringing();
-}
 
 void fmt_secs(char *out, size_t n, int s) {
     if (s >= 3600) snprintf(out, n, "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60);
