@@ -4,6 +4,7 @@
 #include "phone_page_data.h"   // PHONE_PAGE (gzipped web/phone/index.html)
 #include "phone_icon_data.h"   // PHONE_ICON (180x180 PNG for the Home Screen)
 #include "alarm.h"
+#include "orb_timer.h"
 #include "net_presence.h"
 #include "app_shell.h"
 #include "display.h"
@@ -122,14 +123,15 @@ const char *kind_of(int i) {
 #endif
         case app_shell::APP_INTEL:        return "news";
         case app_shell::APP_ALARM:        return "alarm";
+        case app_shell::APP_TIMER:        return "timer";
         case app_shell::APP_PHONE:        return "phone";
         case app_shell::APP_SETTINGS:     return "settings";
         default:                          return "other";
     }
 }
-// Screens worth waking up on. Not Alarm, Phone or Settings: those are places you visit.
+// Screens worth waking up on. Not Alarm, Timer, Phone or Settings: those are places you visit.
 bool can_start_on(const char *kind) {
-    return strcmp(kind, "alarm") && strcmp(kind, "phone") && strcmp(kind, "settings") && strcmp(kind, "other");
+    return strcmp(kind, "alarm") && strcmp(kind, "timer") && strcmp(kind, "phone") && strcmp(kind, "settings") && strcmp(kind, "other");
 }
 // Screens the phone can switch to. Settings is left to the knob: it takes the knob over.
 bool can_show(int i) {
@@ -224,6 +226,11 @@ bool is_alarm_chime(const char *slug) {
     return false;
 }
 
+// st "idle", "running", "paused" or "ringing"; len the length it starts from, left what is left.
+void timer_json() {
+    jf("{\"st\":\"%s\",\"len\":%d,\"left\":%d}", orb_timer::stateName(), orb_timer::length(), orb_timer::secondsLeft());
+}
+
 void alarm_json() {
     const orb_alarm::Settings &a = orb_alarm::settings();
     jf("{\"on\":%s,\"h\":%d,\"m\":%d,\"rep\":%d,\"days\":%d,\"snd\":",
@@ -295,6 +302,7 @@ void handle_state() {
     }
     jf(",\"alarm\":"); alarm_json();
     alarm_sounds_json();
+    jf(",\"timer\":"); timer_json();
 
     jf(",\"bright\":%d,\"idle\":%u,\"idleChoices\":[", host_get_brightness(), (unsigned)host_get_idle_ms());
     for (size_t i = 0; i < sizeof(IDLE_MS) / sizeof(IDLE_MS[0]); ++i) {
@@ -392,6 +400,21 @@ void handle_client_log() {
     if (body.length() > 1500) body = body.substring(0, 1500);
     Serial.printf("[phone] %s app diary: %s\n", s_web->client().remoteIP().toString().c_str(), body.c_str());
     send_ok();
+}
+
+// do=start (secs= the length, optional), pause, resume, cancel or stop (a ringing timer).
+// Answers with the timer as /api/state has it.
+void handle_timer() {
+    log_req();
+    const String d = s_web->arg("do");
+    if (d == "start")                      orb_timer::start(arg_int("secs", 0));
+    else if (d == "pause")                 orb_timer::pause();
+    else if (d == "resume")                orb_timer::resume();
+    else if (d == "cancel" || d == "stop") orb_timer::cancel();
+    else { send_err(400, "start, pause, resume, cancel or stop"); return; }
+    if (!json_begin()) { send_ok(); return; }
+    jf("{\"ok\":true,\"timer\":"); timer_json(); jf("}");
+    json_send();
 }
 
 void handle_alarm_test() { log_req(); send_ok(); orb_alarm::ringNow(); }
@@ -665,6 +688,7 @@ void begin(WebServer &web) {
     web.on("/api/state", HTTP_GET, handle_state);
     web.on("/api/set", HTTP_POST, handle_set);
     web.on("/api/alarm", HTTP_POST, handle_alarm);
+    web.on("/api/timer", HTTP_POST, handle_timer);
     web.on("/api/clientlog", HTTP_POST, handle_client_log);
     web.on("/api/screen", HTTP_POST, handle_screen);
     web.on("/api/alarm-test", HTTP_POST, handle_alarm_test);

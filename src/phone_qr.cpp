@@ -100,7 +100,7 @@ uint32_t    s_pauseUntil = 0;       // lv_tick_get() time the pause ends; 0 = no
 // alarm's ringing panel. It may only be handed back when none of them is showing it.
 bool settings_art_in_use() {
     const int cur = app_shell::index();
-    return cur == app_shell::APP_SETTINGS || cur == app_shell::APP_ALARM ||
+    return cur == app_shell::APP_SETTINGS || cur == app_shell::APP_ALARM || cur == app_shell::APP_TIMER ||
            cur == app_shell::APP_PHONE || orb_alarm::ringing();
 }
 

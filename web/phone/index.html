@@ -172,6 +172,10 @@ nav button.on{color:var(--accent)}
 
 /* alarm */
 .seg4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.seg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.big{font-size:64px;font-weight:300;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.clockbig.off .big{color:var(--soft)}
+.btnrow{display:flex;gap:10px;margin-top:16px}
 .days{display:flex;justify-content:space-between;margin-top:12px;gap:4px}
 .day{width:42px;height:42px;border-radius:50%;border:0;font:inherit;font-size:15px;font-weight:600;background:var(--card);color:var(--ink);box-shadow:0 1px 2px var(--shade)}
 .day.on{background:var(--accent);color:var(--accent-ink)}
@@ -256,8 +260,10 @@ nav button.on{color:var(--accent)}
 
   <!-- ALARM -->
   <section id="tab-alarm" hidden>
-    <h1>Alarm</h1>
-    <p class="sub">Rings on the Orb, even if your phone is off.</p>
+    <h1>Alarm and timer</h1>
+    <p class="sub">Both ring on the Orb, even if your phone is off.</p>
+    <div class="seg" id="clockPane" style="margin-bottom:16px"><button data-v="0">Alarm</button><button data-v="1">Timer</button></div>
+    <div id="paneAlarm">
     <div class="card">
       <div class="clockbig" id="clockBig">
         <button class="timebtn" id="timeShown" aria-label="Alarm time">7:00<span class="ap">AM</span></button>
@@ -276,6 +282,26 @@ nav button.on{color:var(--accent)}
     <div class="card" id="alarmSounds"></div>
     <div style="margin-top:16px"><button class="btn ghost" id="alarmTest">Ring it now to test</button></div>
     <p class="hint">The play buttons ring a sound once on the Orb. When the alarm rings: <b>press</b> the knob to stop, or <b>turn</b> it to snooze for 9 minutes. It starts soft and gets louder, and plays even when the Orb is muted.</p>
+    </div>
+
+    <div id="paneTimer" hidden>
+    <div class="card">
+      <div class="clockbig" id="timerBig">
+        <div class="big" id="timerShown">10:00</div>
+        <div class="status off" id="timerStatus">Ready</div>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="btn" id="timerGo">Start</button>
+      <button class="btn ghost" id="timerCancel" hidden>Cancel</button>
+    </div>
+    <h2>How long</h2>
+    <div class="seg seg3" id="timerPresets"><button data-v="60">1 min</button><button data-v="180">3 min</button><button data-v="300">5 min</button><button data-v="600">10 min</button><button data-v="900">15 min</button><button data-v="1800">30 min</button></div>
+    <div class="card" style="margin-top:10px">
+      <div class="row"><div class="label">Or pick the minutes</div><select id="timerMins"></select></div>
+    </div>
+    <p class="hint">You can also set it on the Orb: turn the knob to <b>Timer</b>. When time is up it rings, soft then louder; <b>press</b> or turn the knob to stop it.</p>
+    </div>
   </section>
 
   <!-- SETTINGS -->
@@ -543,12 +569,13 @@ const ICONS = {
   ticker: '<path d="M3 17l5.5-5.5 4 4L21 7M15 7h6v6"/>',
   camera: '<rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/>',
   alarm: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 2M4 5.5 6.5 3M20 5.5 17.5 3"/>',
+  timer: '<path d="M9 2.5h6M12 2.5v3"/><circle cx="12" cy="14" r="7.5"/><path d="M12 14l3-3"/>',
   other: '<circle cx="12" cy="12" r="8.5"/>'
 };
 // Short names for the buttons; a theme may call a screen something longer ("Flight Tracker").
-const SHORT = {clock: "Clock", flight: "Flights", weather: "Weather", news: "News", ticker: "Stocks", camera: "Webcams", alarm: "Alarm"};
+const SHORT = {clock: "Clock", flight: "Flights", weather: "Weather", news: "News", ticker: "Stocks", camera: "Webcams", alarm: "Alarm", timer: "Timer"};
 const ABOUT = {clock: "The time", flight: "Planes overhead, live", weather: "Forecast", news: "Headlines",
-  ticker: "Stock prices", camera: "Live webcams", alarm: "Set and stop it with the knob"};
+  ticker: "Stock prices", camera: "Live webcams", alarm: "Set and stop it with the knob", timer: "Count down, then ring"};
 const icon = kind => '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">' + (ICONS[kind] || ICONS.other) + "</svg>";
 
 // Home: a button for each screen in the knob's menu. Instant, no question: a screen is not a look.
@@ -676,6 +703,64 @@ function renderAlarm() {
   $("homeAlarmOn").checked = a.on;
 }
 
+// ---- the timer ----------------------------------------------------------------------------
+// S.timer: st "idle" | "running" | "paused" | "ringing", len the length it starts from, left
+// the seconds left. While it runs, the page counts down by itself from when the Orb answered.
+let timerEnd = 0, timerTick = null, timerAsked = false, pane = +(localStorage.getItem("orb.pane") || 0);
+function fmtSecs(s) {
+  s = Math.max(0, Math.round(s));
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = String(s % 60).padStart(2, "0");
+  return h ? h + ":" + String(m).padStart(2, "0") + ":" + ss : m + ":" + ss;
+}
+function timerLeft() {
+  const T = S.timer;
+  return T.st === "running" ? Math.max(0, (timerEnd - Date.now()) / 1000) : T.st === "idle" ? T.len : T.left;
+}
+function drawTimerClock() {
+  if (!S || !S.timer) return;
+  const T = S.timer, left = timerLeft();
+  $("timerShown").textContent = T.st === "ringing" ? "0:00" : fmtSecs(Math.ceil(left - 0.001));
+  // Finished here: ask the Orb, which by now is ringing.
+  if (T.st === "running" && left <= 0 && !timerAsked) { timerAsked = true; setTimeout(load, 800); }
+}
+function renderTimer() {
+  const T = S.timer; if (!T) { $("clockPane").hidden = true; return; }
+  if (T.st === "running") timerEnd = Date.now() + T.left * 1000;
+  timerAsked = false;
+  clearInterval(timerTick);
+  timerTick = T.st === "running" ? setInterval(drawTimerClock, 250) : null;
+  drawTimerClock();
+  const st = $("timerStatus");
+  st.textContent = {idle: "Ready", running: "Counting down", paused: "Paused", ringing: "Time's up, ringing on the Orb"}[T.st];
+  st.classList.toggle("off", T.st === "idle" || T.st === "paused");
+  $("timerBig").classList.toggle("off", T.st === "idle");
+  $("timerGo").textContent = {idle: "Start", running: "Pause", paused: "Go on", ringing: "Stop ringing"}[T.st];
+  $("timerCancel").hidden = T.st === "idle" || T.st === "ringing";
+  const idle = T.st === "idle";
+  for (const b of $("timerPresets").querySelectorAll("button")) { b.disabled = !idle; b.style.opacity = idle ? "" : ".45"; }
+  segSet("timerPresets", T.len);
+  const sel = $("timerMins"); sel.disabled = !idle;
+  if (!sel.options.length) {
+    for (const m of [...Array(60).keys()].map(i => i + 1).concat([75, 90, 105, 120, 150, 180]))
+      sel.add(new Option(m + (m === 1 ? " minute" : " minutes"), m));
+  }
+  const lm = Math.round(T.len / 60);
+  if (![...sel.options].some(o => +o.value === lm)) sel.add(new Option(lm + " minutes", lm));
+  sel.value = lm;
+}
+function showPane(v) {
+  pane = v; localStorage.setItem("orb.pane", v);
+  segSet("clockPane", v);
+  $("paneAlarm").hidden = v !== 0; $("paneTimer").hidden = v !== 1;
+}
+async function timerDo(params, msg) {
+  try {
+    const r = await api("/api/timer", params);
+    if (r && r.timer) S.timer = r.timer;
+    renderTimer(); if (msg) toast(msg);
+  } catch (e) { toast("Couldn't reach the Orb"); load(); }
+}
+
 // ---- the flight tracker -------------------------------------------------------------------
 const RANGES_KM = [10, 15, 25, 30, 50, 100, 150, 250];
 const UNIT = [{d: "nm", f: 0.539957, alt: "ft", af: 1, note: "Nautical miles, feet and knots, as pilots use"},
@@ -736,6 +821,10 @@ function render() {
   $("lookCount").textContent = S.themes.length + " of 8";
 
   renderAlarm();
+  renderTimer();
+  // A running or ringing timer is what you came for.
+  if (S.timer && S.timer.st !== "idle" && tab !== "alarm") pane = 1;
+  showPane(S.timer ? pane : 0);
 
   // settings
   renderScreens();
@@ -1030,6 +1119,20 @@ $("alarmRep").onclick = e => {
   if (S.alarm.rep === 3 && !S.alarm.days) S.alarm.days = 0x3E;
   pushAlarm(b.textContent);
 };
+$("clockPane").onclick = e => { const b = e.target.closest("button"); if (b) showPane(+b.dataset.v); };
+$("timerGo").onclick = () => {
+  const st = S.timer.st;
+  if (st === "idle") timerDo({do: "start", secs: S.timer.len}, "Timer started, " + fmtSecs(S.timer.len));
+  else if (st === "running") timerDo({do: "pause"}, "Paused");
+  else if (st === "paused") timerDo({do: "resume"}, "Counting down again");
+  else timerDo({do: "stop"}, "Stopped");
+};
+$("timerCancel").onclick = () => timerDo({do: "cancel"}, "Timer cancelled");
+$("timerPresets").onclick = e => {
+  const b = e.target.closest("button"); if (!b || S.timer.st !== "idle") return;
+  S.timer.len = S.timer.left = +b.dataset.v; renderTimer();
+};
+$("timerMins").onchange = e => { S.timer.len = S.timer.left = +e.target.value * 60; renderTimer(); };
 $("alarmTest").onclick = () => api("/api/alarm-test", {}).then(() => toast("Ringing on the Orb, press the knob to stop"))
   .catch(() => toast("Couldn't reach the Orb"));
 

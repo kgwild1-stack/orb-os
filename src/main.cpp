@@ -88,6 +88,8 @@
 #include <nvs.h>                    // erase the driver's "nvs.net80211" namespace (WiFi reset)
 #include "alarm.h"                  // this fork: the alarm clock
 #include "alarm_view.h"
+#include "orb_timer.h"              // this fork: the kitchen timer
+#include "timer_view.h"
 #include "phone_qr.h"                // this fork: QR codes for setup and phone control
 #include "phone_page.h"              // this fork: the phone app at theorb.local
 #include "orb_web_server.h"          // this fork: WebServer that drops idle connections sooner
@@ -2957,6 +2959,9 @@ void setup() {
     // This fork: the alarm clock, just before Settings (app_shell::APP_ALARM).
     app_shell::addLazy("Alarm", alarm_view::build, alarm_view::destroy, alarm_view::onPress,
                        alarm_view::onTurn, true, alarm_view::onEnter, alarm_view::onExit);
+    // This fork: the kitchen timer (app_shell::APP_TIMER).
+    app_shell::addLazy("Timer", timer_view::build, timer_view::destroy, timer_view::onPress,
+                       timer_view::onTurn, true, timer_view::onEnter, timer_view::onExit);
     // This fork: the phone control QR code (app_shell::APP_PHONE). Hidden from the knob's
     // rotation: Settings > Phone app opens it, and a press goes back.
     app_shell::addLazy("Phone", phone_qr::build, phone_qr::destroy, phone_qr::onPress, nullptr, false,
@@ -3704,6 +3709,7 @@ void loop() {
     }
     input_router::tick();                                    // a settling rock, resolved without new input
     orb_alarm::tick();                                       // this fork: time to ring?
+    orb_timer::tick();                                       // this fork: time's up?
 
     lpT[1] = micros();
     display::loop();                // drive LVGL (render dirty areas + run timers)

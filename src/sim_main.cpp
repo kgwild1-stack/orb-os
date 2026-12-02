@@ -52,6 +52,8 @@
 #include <string>
 #include "alarm.h"          // this fork: the alarm clock
 #include "alarm_view.h"
+#include "orb_timer.h"          // this fork: the kitchen timer
+#include "timer_view.h"
 #include "phone_qr.h"         // this fork: the Phone screen
 
 // ---- host_* stubs (sim only): Settings reads these at render time; the real
@@ -690,6 +692,9 @@ static void sim_register_apps(lv_obj_t *radarScreen) {
     // This fork: the alarm clock, just before Settings, matching main.cpp.
     app_shell::addLazy("Alarm", alarm_view::build, alarm_view::destroy, alarm_view::onPress,
                        alarm_view::onTurn, true, alarm_view::onEnter, alarm_view::onExit);
+    // This fork: the kitchen timer (app_shell::APP_TIMER).
+    app_shell::addLazy("Timer", timer_view::build, timer_view::destroy, timer_view::onPress,
+                       timer_view::onTurn, true, timer_view::onEnter, timer_view::onExit);
     // This fork: the phone control QR code (app_shell::APP_PHONE). Hidden from the knob's
     // rotation: Settings > Phone app opens it, and a press goes back.
     app_shell::addLazy("Phone", phone_qr::build, phone_qr::destroy, phone_qr::onPress, nullptr, false,
@@ -1883,6 +1888,7 @@ int main(int argc, char **argv) {
             input_router::dispatch((int)kd, pressed);
             input_router::tick();
             orb_alarm::tick();                   // this fork: time to ring?
+            orb_timer::tick();                   // this fork: time's up?
             poll_updating_overlay(now);
         }
         if (now - lastData >= 1000) {       // simulate a 1 Hz ADS-B poll
