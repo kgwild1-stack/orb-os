@@ -2,6 +2,7 @@
 #include "display.h"   // markInput — click-to-pixels timing
 #ifdef ARDUINO
 #include <Arduino.h>
+#include <esp_heap_caps.h>   // this fork: trim_if_tight() reads the internal heap
 #else
 #include <cstdio>
 #include <chrono>
@@ -314,6 +315,40 @@ namespace {
         }
     }
 
+    // This fork, 2026-12-02. The cache above is counted in SCREENS, and screens are not the
+    // same size: Settings holds about 43 KB of internal RAM (hundreds of small LVGL objects,
+    // which lv_psram_alloc.h keeps internal by design), a Timer a few. Settings kept warm
+    // beside one more screen left the Orb with 592 bytes free and nothing contiguous, and
+    // the Phone screen, opened FROM Settings, is exactly that pair: it showed a QR code for
+    // the phone app while the web server had no memory left to answer the phone.
+    //
+    // So memory, not the count, has the last word: whenever internal RAM is short of what a
+    // connection needs (a TLS handshake wants two ~16 KB blocks; healthy is ~50 KB free,
+    // ~30 KB largest), every cached screen that is not on display is handed back. Run before
+    // a build (the screen being left is still showing then and cannot go) and again once a
+    // slide has finished, when it can. The cost is a rebuild on the next visit.
+    constexpr size_t TRIM_BELOW_FREE    = 32 * 1024;
+    constexpr size_t TRIM_BELOW_LARGEST = 20 * 1024;
+    void trim_if_tight(int keep) {
+#ifdef ARDUINO
+        const size_t freeB = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
+        const size_t big   = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL);
+        if (freeB >= TRIM_BELOW_FREE && big >= TRIM_BELOW_LARGEST) return;
+        for (int i = 0; i < s_count; ++i) {
+            App &a = s_apps[i];
+            if (!a.screen || a.pinned || !a.destroy) continue;
+            if (i == keep || i == s_cur || screen_in_use(a.screen)) continue;
+            Serial.printf("[shell] release %s (internal RAM %u free, %u largest)\n",
+                          a.name, (unsigned)freeB, (unsigned)big);
+            a.destroy();
+            a.screen = nullptr;
+        }
+#else
+        (void)keep;
+#endif
+    }
+    void trim_after_slide(lv_timer_t *) { trim_if_tight(-1); }
+
     // Build a lazy app's screen if it is not up. Returns false when it could not be had,
     // which the caller must treat as "do not switch" rather than pressing on into a null.
     bool ensure_built(int idx) {
@@ -335,6 +370,7 @@ namespace {
         // cannot be built leaves the current one exactly where it was: a failed switch is
         // recoverable, a switch into a null screen is a wedged display thread.
         evict(idx);
+        trim_if_tight(idx);   // this fork: memory, not only the count (see trim_if_tight)
         if (!ensure_built(idx)) return;
         // Tell the outgoing app it's leaving before we swap, so it can free whatever it
         // decoded. Both this and onEnter now fire ONLY on a real app change (boot, a
@@ -353,6 +389,9 @@ namespace {
             }
         }
         if (s_apps[idx].onEnter) s_apps[idx].onEnter();
+        // This fork: once the slide is over the screen just left is no longer drawn, and
+        // can be handed back if memory is short. One shot; LVGL deletes it after it runs.
+        if (lv_timer_t *t = lv_timer_create(trim_after_slide, ANIM_MS + 60, nullptr)) lv_timer_set_repeat_count(t, 1);
         Serial.printf("[shell] app %d/%d: %s\n", s_cur + 1, s_count, s_apps[idx].name);
         diag::log("app %s", s_apps[idx].name);
     }
