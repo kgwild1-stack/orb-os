@@ -59,6 +59,12 @@ void openFromSettings();
 // (found 2026-12-02). A press goes to the knob's choice in Settings. Deferred, so it is safe
 // from inside Settings' own press handler.
 void openSetup();
+// A phone just loaded the phone app (phone_page.cpp, GET /). If the control code is on
+// screen its job is done, so the Orb moves on exactly as a press would: to the start
+// screen after setup, back to Settings when opened from there. Kevin, 2026-12-02: the app
+// was open and the Orb was still showing the code. Nothing happens on any other screen, or
+// while the setup code shows.
+void phoneOpened();
 
 // Show the Phone screen once, on the next boot that reaches the home network. Kept in NVS
 // so it survives the reboot that ends setup.

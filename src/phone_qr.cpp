@@ -323,6 +323,11 @@ void onPress() {
     lv_async_call([](void *p) { app_shell::selectApp((int)(intptr_t)p); }, (void *)(intptr_t)to);
 }
 
+void phoneOpened() {
+    if (!s_screen || s_setup || app_shell::index() != app_shell::APP_PHONE) return;
+    onPress();
+}
+
 void onExit() {
     s_pauseUntil = 0;   // coming back from the menu later shows the code straight away
     if (!s_screen) return;

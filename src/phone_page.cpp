@@ -8,6 +8,7 @@
 #include "net_presence.h"
 #include "app_shell.h"
 #include "display.h"
+#include "phone_qr.h"         // this fork: phoneOpened() when the page loads
 #include <Preferences.h>
 #include "alarm_sound.h"
 #include "chime_library.h"
@@ -669,6 +670,7 @@ void handle_thumb() {
 
 void handle_page() {
     log_req();
+    phone_qr::phoneOpened();   // this fork: the "Scan to control" code has done its job
     s_web->sendHeader("Content-Encoding", "gzip");
     s_web->sendHeader("Cache-Control", "no-cache");
     s_web->send_P(200, "text/html", (PGM_P)PHONE_PAGE, PHONE_PAGE_LEN);
