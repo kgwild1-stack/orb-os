@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Loading a gift Orb: checklist</title>
+<!--
+  Kevin's printed checklist for loading each new gift Orb (docs/gift-orb-release.md, step 4).
+  Every step here is what tools/make_gift_orb.py needs or does; if the script changes, this
+  changes with it. Print the-gift-orb-checklist.pdf: Letter, 100%.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Special+Elite&family=Inter:wght@400;500;600;700&display=block" rel="stylesheet">
+<style>
+  @page { size: letter; margin: 0; }
+  :root { --ink: #23201a; --soft: #5f5747; --brass: #b08d57; --brass-lo: #6e5530; --rust: #833e21; --wash: #f6f0e2; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { margin: 0; background: #555; }
+  body { font: 400 10.6pt/1.4 Inter, -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--ink); }
+  .page { position: relative; width: 8.5in; height: 11in; margin: 0 auto 24px; background: #fff; overflow: clip; break-after: page; }
+  @media print { html, body { background: none; } .page { margin: 0; } }
+  .page::before { content: ""; position: absolute; inset: .35in; border: 1.5px solid var(--brass-lo); pointer-events: none; }
+  .page::after { content: ""; position: absolute; inset: calc(.35in + 4px); border: .6px solid var(--brass); pointer-events: none; }
+  .content { position: absolute; inset: .62in .68in .6in; display: flex; flex-direction: column; }
+
+  header { display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 2px solid var(--ink); padding-bottom: 8px; margin-bottom: 12px; }
+  h1 { font: 400 27pt/1 "Saira Stencil One", Impact, sans-serif; margin: 0; letter-spacing: .02em; }
+  .kick { font: 10pt "Special Elite", "Courier New", monospace; color: var(--soft); letter-spacing: .06em; }
+  header .right { text-align: right; font: 9.5pt "Special Elite", monospace; color: var(--soft); line-height: 1.5; }
+
+  h2 { display: flex; align-items: center; gap: 10px; margin: 14px 0 7px; font: 400 14pt "Saira Stencil One", sans-serif; letter-spacing: .04em; }
+  h2 .tag { font: 600 8.5pt Inter, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #fff; background: var(--rust); border-radius: 3px; padding: 2px 7px; }
+  h2 .tag.once { background: var(--brass-lo); }
+  h2::after { content: ""; flex: 1; border-top: 1px dashed var(--brass); }
+
+  ul.check { list-style: none; margin: 0; padding: 0; }
+  ul.check > li { position: relative; padding: 0 0 0 30px; margin: 0 0 7px; break-inside: avoid; }
+  ul.check > li::before { content: ""; position: absolute; left: 0; top: 1px; width: 15px; height: 15px; border: 1.6px solid var(--ink); border-radius: 2px; background: #fff; }
+  ul.check > li .n { position: absolute; left: 20px; top: 0; }
+  ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+  ol.steps > li { counter-increment: s; position: relative; padding: 0 0 0 54px; margin: 0 0 8px; break-inside: avoid; }
+  ol.steps > li::before { content: ""; position: absolute; left: 0; top: 1px; width: 15px; height: 15px; border: 1.6px solid var(--ink); border-radius: 2px; }
+  ol.steps > li::after { content: counter(s); position: absolute; left: 27px; top: -1px; font: 400 12pt "Saira Stencil One", sans-serif; color: var(--rust); }
+  b { font-weight: 650; }
+  .why { color: var(--soft); font-size: 9.6pt; }
+
+  code, .cmd { font: 500 9.4pt Menlo, "DejaVu Sans Mono", Consolas, monospace; }
+  .cmd { display: block; margin: 4px 0 2px; padding: 6px 10px; background: var(--wash); border: 1px solid #e2d6bb; border-left: 3px solid var(--brass); border-radius: 3px; white-space: pre-wrap; word-break: break-all; }
+  code { background: var(--wash); padding: 0 3px; border-radius: 2px; }
+
+  .stages { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 5px 0 3px; }
+  .stages div { border: 1px solid var(--brass); border-radius: 3px; padding: 4px 6px; font-size: 8.8pt; line-height: 1.25; background: #fffdf8; }
+  .stages b { display: block; font: 400 9.5pt "Saira Stencil One", sans-serif; color: var(--rust); letter-spacing: .03em; }
+
+  .stop { border: 2px solid var(--rust); background: #fbf1ea; border-radius: 4px; padding: 7px 11px; margin: 4px 0 2px; }
+  .stop b:first-child { color: var(--rust); letter-spacing: .06em; }
+
+  .passes { columns: 2; column-gap: 18px; font: 9pt Menlo, monospace; margin: 4px 0; padding: 0; list-style: none; }
+  .passes li::before { content: "PASS  "; color: #2c6e3f; font-weight: 700; }
+
+  table.fix { width: 100%; border-collapse: collapse; font-size: 9.8pt; }
+  table.fix th, table.fix td { text-align: left; vertical-align: top; padding: 5px 8px; border-bottom: 1px solid #e4dccb; }
+  table.fix th { font: 600 8.5pt Inter, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--soft); border-bottom: 1.5px solid var(--ink); }
+  table.fix td:first-child { width: 37%; font-weight: 600; }
+
+  .never { columns: 2; column-gap: 20px; margin: 0; padding-left: 16px; font-size: 9.8pt; }
+  .never li { margin-bottom: 4px; break-inside: avoid; }
+
+  table.log { width: 100%; border-collapse: collapse; font-size: 9.6pt; }
+  table.log th { font: 600 8.3pt Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); text-align: left; border-bottom: 1.5px solid var(--ink); padding: 4px 6px; }
+  table.log td { border-bottom: 1px solid #cfc4ad; height: 25px; padding: 0 6px; }
+  table.log td.box { width: 74px; text-align: center; }
+  table.log th:nth-last-child(-n+3) { text-align: center; white-space: nowrap; }
+  table.log td.box::before { content: ""; display: inline-block; width: 13px; height: 13px; border: 1.4px solid var(--ink); border-radius: 2px; vertical-align: middle; }
+  table.log td.num { width: 30px; font: 400 11pt "Saira Stencil One", sans-serif; color: var(--rust); }
+
+  .foot { margin-top: auto; display: flex; justify-content: space-between; font: 8.8pt "Special Elite", monospace; color: var(--soft); padding-top: 6px; }
+</style>
+</head>
+<body>
+
+<!-- =============================== PAGE 1 =============================== -->
+<section class="page">
+<div class="content">
+  <header>
+    <div>
+      <div class="kick">THE ORB · GIFT EDITION</div>
+      <h1>Loading a Gift Orb</h1>
+    </div>
+    <div class="right">Software 2.18.01-gift1<br>32 looks · starts on Aviator<br>One Orb at a time</div>
+  </header>
+
+  <h2><span class="tag once">Once</span>Before the first Orb</h2>
+  <ul class="check">
+    <li><b>The Mac, and the Orb Workshop folder</b> on it. Everything below runs from that folder.</li>
+    <li><b>The gift looks are ready.</b> The <code>theme-backups</code> folder holds exactly <b>32</b> <code>.orb</code> files, with no "(1)" copies.</li>
+    <li><b>Your Wi-Fi name and password.</b> It must be a <b>2.4 GHz</b> network (the Orb can't use 5 GHz),
+      and <b>the Mac must be on that same Wi-Fi</b>: the looks travel from the Mac to the Orb over it.</li>
+    <li><b>A USB-C cable that carries data.</b> Some cables only charge, and the Mac won't see the Orb through them.</li>
+    <li><b>One printed insert per Orb</b> (<code>docs/gift-insert/the-orb-owners-manual.pdf</code>: Letter, both sides, 100%).</li>
+    <li><b>Terminal is open</b> (Applications ▸ Utilities ▸ Terminal) and in the folder:
+      <span class="cmd">cd ~/Documents/"Orb Workshop"</span></li>
+  </ul>
+
+  <h2><span class="tag">Each Orb</span>Load it</h2>
+  <ol class="steps">
+    <li><b>A microSD card is in the Orb.</b> <span class="why">The looks live on it. A card of 32 GB or less, formatted FAT32
+      ("MS-DOS (FAT)" in Disk Utility), is the safe choice.</span></li>
+    <li><b>Plug in only this Orb</b> with the data cable. <span class="why">No other Orb or ESP32 board on the Mac: the script
+      refuses if it finds more than one.</span></li>
+    <li><b>Run the script</b>, with your Wi-Fi name in the quotes:
+      <span class="cmd">.venv-gift/bin/python tools/make_gift_orb.py --wifi "Your Wi-Fi name"</span>
+      <span class="why">Tip: press the up-arrow key in Terminal to bring back the same command for the next Orb.</span></li>
+    <li><b>Type the Wi-Fi password</b> when it asks, then Return. <span class="why">Nothing shows as you type; that's normal.
+      The script never saves it, and step 4 wipes it off the Orb.</span></li>
+    <li><b>Leave it alone until it finishes.</b> Don't unplug the Orb or close Terminal. It works through five stages:
+      <div class="stages">
+        <div><b>1 · Flash</b>Erases the Orb and puts on the gift software</div>
+        <div><b>2 · Wi-Fi</b>Joins your Wi-Fi for loading only</div>
+        <div><b>3 · Looks</b>Sends the 32 looks (the slow part on a new Orb)</div>
+        <div><b>4 · Start</b>Wipes the loading Wi-Fi; sets the starting state</div>
+        <div><b>5 · Check</b>Tests everything and writes a log</div>
+      </div></li>
+    <li><b>The last line says <code>READY TO BOX</code></b>, with eight PASS lines above it:
+      <ul class="passes">
+        <li>firmware version</li><li>look-settings level</li><li>starting look worn</li><li>no Orb Studio account linked</li>
+        <li>exactly the 32 gift looks</li><li>no Wi-Fi saved</li><li>screens</li><li>internal memory</li>
+      </ul>
+      <span class="why">If it says NOT READY instead, see the back.</span></li>
+    <li><b>The Orb's screen shows the square phone setup code.</b> That's what the recipient should see first.</li>
+  </ol>
+  <div class="stop"><b>DON'T SCAN THE CODE.</b> Setting it up with your phone would save <i>your</i> Wi-Fi in it,
+    and you'd be giving that away. Just unplug it. (If it happens, run the script again from step 2.)</div>
+
+  <h2><span class="tag">Each Orb</span>Box it</h2>
+  <ul class="check">
+    <li><b>Unplug the Orb</b> and write it on the record sheet (back page).</li>
+    <li><b>In the box:</b> the Orb, a USB-C cable, a phone charger if you're including one, and <b>one insert</b>, Aviator side up.</li>
+  </ul>
+
+  <div class="foot"><span>docs/gift-checklist · from tools/make_gift_orb.py</span><span>Please turn over ⟶</span></div>
+</div>
+</section>
+
+<!-- =============================== PAGE 2 =============================== -->
+<section class="page">
+<div class="content">
+  <header>
+    <div>
+      <div class="kick">THE ORB · GIFT EDITION</div>
+      <h1>If Something Goes Wrong</h1>
+    </div>
+    <div class="right">Running the script again is always safe:<br>it erases the Orb and starts clean.</div>
+  </header>
+
+  <table class="fix">
+    <tr><th>What you see</th><th>What to do</th></tr>
+    <tr><td>"Found 0 USB ports"</td><td>The Mac can't see the Orb. Try another cable (it may be charge-only) or another USB port.
+      Still nothing, and the board's <b>BOOT</b> button is reachable: hold it while plugging the Orb back in, let go, and run the script again.</td></tr>
+    <tr><td>"Found 2 USB ports" (or more)</td><td>Something else is plugged in: another Orb or ESP32 board. Unplug it, keep only this Orb.</td></tr>
+    <tr><td>It stops at "2 · Joining"</td><td>Check the Wi-Fi name (capitals count) and password, and that it's 2.4 GHz.
+      Make sure the Orb is near the router. Then run the script again.</td></tr>
+    <tr><td>It stops during "3 · Looks"</td><td>Is the Mac on the same Wi-Fi as the Orb? Is the microSD card in properly? Then run it again:
+      looks already on the card are skipped, so it picks up where it left off.</td></tr>
+    <tr><td>"No look named 'Aviator'"</td><td>Aviator.orb is missing from <code>theme-backups</code>. Put it back.</td></tr>
+    <tr><td><code>NOT READY</code> with a FAIL line</td><td>Run the script again. If the same line fails twice, don't box that Orb:
+      keep its log (next row) and ask Claude to look at it.</td></tr>
+    <tr><td>Where is the log?</td><td>One file per Orb, named after its serial number (MAC), in
+      <code>releases/gift-v1/log/</code>. It records every PASS and FAIL.</td></tr>
+    <tr><td>Someone scanned the setup code</td><td>The Orb now has that phone's Wi-Fi saved. Plug it in and run the script again.</td></tr>
+    <tr><td>A different starting look</td><td>Add <code>--look "Steam Punk"</code> (or any look's name) to the end of the command.</td></tr>
+  </table>
+
+  <h2><span class="tag once">Never</span>Things that would spoil a gift</h2>
+  <ul class="never">
+    <li>Never load a gift Orb from a fresh build. Always this script, which uses the saved release in <code>releases/gift-v1</code>.</li>
+    <li>Never use Orb Studio on a gift Orb before it's boxed. It could link your account, swap the software, or remove looks.</li>
+    <li>Never use the Orb's Settings ▸ Reset in place of the script. Reset keeps a copy of the Wi-Fi password.</li>
+    <li>Never run Zion's publish or deploy tools, and never push to Zion's repository.</li>
+  </ul>
+
+  <h2><span class="tag">Record</span>Every Orb loaded</h2>
+  <table class="log">
+    <tr><th>#</th><th>Serial (MAC), shown in stage 1</th><th>Going to</th><th>Ready to box</th><th>Insert in</th><th>Boxed</th></tr>
+    <tr><td class="num">1</td><td></td><td></td><td class="box"></td><td class="box"></td><td class="box"></td></tr>
+    <tr><td class="num">2</td><td></td><td></td><td class="box"></td><td class="box"></td><td class="box"></td></tr>
+    <tr><td class="num">3</td><td></td><td></td><td class="box"></td><td class="box"></td><td class="box"></td></tr>
+    <tr><td class="num">4</td><td></td><td></td><td class="box"></td><td class="box"></td><td class="box"></td></tr>
+    <tr><td class="num">5</td><td></td><td></td><td class="box"></td><td class="box"></td><td class="box"></td></tr>
+    <tr><td class="num">6</td><td></td><td></td><td class="box"></td><td class="box"></td><td class="box"></td></tr>
+    <tr><td class="num">7</td><td></td><td></td><td class="box"></td><td class="box"></td><td class="box"></td></tr>
+    <tr><td class="num">8</td><td></td><td></td><td class="box"></td><td class="box"></td><td class="box"></td></tr>
+    <tr><td class="num">9</td><td></td><td></td><td class="box"></td><td class="box"></td><td class="box"></td></tr>
+    <tr><td class="num">10</td><td></td><td></td><td class="box"></td><td class="box"></td><td class="box"></td></tr>
+  </table>
+
+  <div class="foot"><span>The loading tools, if ever missing: python3 -m venv .venv-gift &amp;&amp; .venv-gift/bin/pip install esptool pyserial esp-idf-nvs-partition-gen</span></div>
+</div>
+</section>
+
+<script>
+// Same guard as the box insert: each page shrinks itself if its words would run past the frame.
+function fit() {
+  const out = [];
+  for (const c of document.querySelectorAll(".content")) {
+    let z = 1;
+    for (const k of c.children) k.style.zoom = "";
+    const over = () => c.lastElementChild.getBoundingClientRect().bottom - c.getBoundingClientRect().bottom;
+    while (over() > 0.5 && z > 0.8) { z = Math.round((z - 0.01) * 100) / 100; for (const k of c.children) k.style.zoom = z; }
+    out.push(z);
+  }
+  document.body.dataset.fit = out.join(",");
+}
+fit();
+document.fonts.ready.then(fit);
+</script>
+</body>
+</html>
