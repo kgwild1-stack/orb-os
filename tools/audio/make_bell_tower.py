@@ -23,6 +23,26 @@ on the way out, which halves the flash it takes. Levelled so that twelve o'clock
 loudest moment, peaks at -1 dBFS: the old Westminster recording peaked at -27 dBFS, which is
 most of why the hourly chime could hardly be heard.
 
+THE STRIKE IS MADE FOR THE ORB'S SPEAKER, not taken from the recording (--strike-sound).
+An hour bell is deep: in Kevin's recording most of the strike is below 300 Hz, which a
+speaker this small barely plays, so on the Orb the tune rang and the strikes could not be
+heard at all (2026-12-02: above 600 Hz the strike measured 17 dB under the tune). Kevin
+said the strike need not be his recording, so by default it is synthesised:
+
+  made      (default) the same bell, built from its partials. The recording's strike is an
+            E bell (hum 82 Hz, prime 165, tierce, quint, nominal 330, measured 2026-12-02),
+            so it stays in tune with the tune. The ear names a bell's note from its upper
+            partials, so they carry it here; the partials below 300 Hz are left out or kept
+            faint, because the speaker cannot play them and, driven, they make it buzz.
+  voiced    the recording, its low band driven into soft clipping to grow overtones.
+  recorded  the recording as it is (inaudible on the Orb; kept for comparison).
+
+A made or voiced strike is set so its hit is exactly as loud as the tune's loudest hit
+(the tune is bells too), by gain alone. Never by limiting or clipping: the first made
+strike was squeezed to match the tune's average loudness and Kevin heard it on the Orb as
+rough, "like the speaker's about to explode" (2026-12-02). A bell's hit is meant to stand
+far above its ring.
+
 Part of this fork. Needs ffmpeg.
 """
 import argparse
@@ -74,6 +94,55 @@ def find_strikes(path, total_s):
     return sorted(run)
 
 
+def ffmpeg_filter(x, graph):
+    """Run samples (int16 scale floats) through an ffmpeg filter graph, at SR, mono."""
+    data = array.array("f", [v / 32768 for v in x]).tobytes()
+    out = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-",
+                          "-filter_complex", graph, "-f", "f32le", "-ar", str(SR), "-ac", "1", "-"],
+                         input=data, capture_output=True, check=True).stdout
+    a = array.array("f"); a.frombytes(out)
+    return [v * 32768 for v in a]
+
+
+# See "voiced for the Orb's speaker" above. The overtones come from the band below 320 Hz,
+# driven 18 dB into a tanh clip and kept only above 300 Hz; the original keeps everything
+# above 200 Hz. Equal parts, measured: the strike's level above 600 Hz goes from -41.5 dB to
+# -25.6 dB, level with the tune's -24.3 dB.
+VOICING = ("asplit[a][b];"
+           "[a]lowpass=f=320,volume=18dB,asoftclip=type=tanh,highpass=f=300,highpass=f=300[h];"
+           "[b]highpass=f=200,highpass=f=200[d];"
+           "[d][h]amix=inputs=2:weights=1 1:normalize=0")
+
+
+# The made strike: (frequency as a ratio of the nominal, level, seconds to fall 60 dB). The
+# ratios are a tuned church bell's (hum, prime, tierce, quint, nominal, then the upper
+# partials). Each sounds as a close pair 0.7 Hz apart, the slow beat a real bell has.
+BELL = [(0.5, 0.04, 9.0), (0.6, 0.06, 8.0), (0.75, 0.05, 6.0), (1.0, 1.00, 8.0),
+        (1.5, 0.55, 5.0), (2.0, 0.60, 4.0), (2.5, 0.30, 2.5), (2.667, 0.28, 2.2), (3.0, 0.22, 1.8),
+        (4.0, 0.14, 1.2)]
+NOMINAL_HZ = 329.9   # E4, measured from the recording's strike
+
+
+def made_strike(n):
+    import random
+    rnd = random.Random(7)   # fixed, so the same header comes out every time
+    x = array.array("f", bytes(4 * n))
+    for r, amp, t60 in BELL:
+        k = math.log(1000) / t60 / SR
+        ph = rnd.random() * 2 * math.pi
+        for d in (-0.35, 0.35):
+            w = 2 * math.pi * (NOMINAL_HZ * r + d * r) / SR
+            for i in range(n):
+                x[i] += 0.5 * amp * math.exp(-k * i) * math.sin(w * i + ph)
+    return x
+
+
+def loudness_above(x, hz):
+    """RMS (dB) of x above hz, the band the Orb's speaker plays."""
+    y = ffmpeg_filter(x, f"highpass=f={hz},highpass=f={hz}")
+    return 10 * math.log10(sum(v * v for v in y) / len(y) + 1e-9)
+
+
 def fade(x, n_in, n_out):
     x = array.array("f", x)
     for i in range(min(n_in, len(x))): x[i] *= i / n_in
@@ -94,6 +163,8 @@ def main():
     ap.add_argument("--tune"); ap.add_argument("--strike")
     ap.add_argument("--tune-end", type=float); ap.add_argument("--strike-at", type=float)
     ap.add_argument("--gap", type=float)
+    ap.add_argument("--strike-sound", choices=["made", "voiced", "recorded"], default="made",
+                    help="see the notes at the top; made is the default")
     a = ap.parse_args()
 
     if a.tune and a.strike:
@@ -122,6 +193,16 @@ def main():
     while start < len(tune) and abs(tune[start]) < lim: start += 1
     tune = fade(tune[max(0, start - SR // 100):], SR // 200, SR // 25)
     strike = fade(trim_silence(strike), SR // 400, SR // 5)
+    if a.strike_sound == "made":
+        strike = fade(made_strike(len(strike)), SR // 400, SR // 5)
+    elif a.strike_sound == "voiced":
+        strike = fade(ffmpeg_filter(strike, VOICING)[:len(strike)], SR // 400, SR // 5)
+    if a.strike_sound != "recorded":
+        # Its hit as loud as the tune's loudest, by gain alone (see the notes at the top).
+        k = max(abs(v) for v in tune) / max(abs(v) for v in strike)
+        strike = array.array("f", [v * k for v in strike])
+        print(f"strike {a.strike_sound}: hit set to the tune's peak; above 300 Hz it averages "
+              f"{loudness_above(strike, 300) - loudness_above(tune, 300):+.1f} dB against the tune")
     gap_n = int(round(gap * SR))
 
     # Twelve o'clock is the loudest moment: the tune and the most strikes ringing at once.
