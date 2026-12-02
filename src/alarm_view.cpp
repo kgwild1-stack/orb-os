@@ -63,7 +63,9 @@ void format_time(char *out, size_t n, int hour, int minute) {
 
 // ---- the Alarm screen ----------------------------------------------------------------------
 
-enum Row { ROW_ON = 0, ROW_TIME, ROW_REPEAT, ROW_SOUND, ROW_TEST, ROW_COUNT };
+// Back last, as Settings ends its list: this screen keeps the knob, and without a row to
+// leave by only the rock got out, which nothing on screen says (Kevin stuck here, 2026-12-02).
+enum Row { ROW_ON = 0, ROW_TIME, ROW_REPEAT, ROW_SOUND, ROW_TEST, ROW_BACK, ROW_COUNT };
 enum Edit { EDIT_NONE = 0, EDIT_HOUR, EDIT_MINUTE };
 
 lv_obj_t  *s_screen = nullptr;
@@ -116,7 +118,8 @@ void row_text(int r, char *out, size_t n) {
             snprintf(out, n, "Sound: %s", chime ? (*slug ? "Chime" : "Theme chime") : "Bell");
             break;
         }
-        default: snprintf(out, n, "Test alarm"); break;
+        case ROW_TEST: snprintf(out, n, "Test alarm"); break;
+        default:       snprintf(out, n, "Back"); break;
     }
 }
 
@@ -298,6 +301,12 @@ void onPress() {
         case ROW_TEST:
             orb_alarm::ringNow();
             break;
+        case ROW_BACK:
+            // To the screen menu, as Settings' Back does.
+            s_edit = EDIT_NONE;
+            app_shell::setCaptured(false);
+            app_shell::openSwitcher();
+            return;
     }
     refresh();
 }

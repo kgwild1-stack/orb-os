@@ -48,7 +48,11 @@ void fmt_secs(char *out, size_t n, int s) {
 
 // ---- the Timer screen ----------------------------------------------------------------------
 
-enum Row { ROW_TIME = 0, ROW_GO, ROW_CANCEL, ROW_COUNT };
+// Back last, as Settings ends its list: this screen keeps the knob, and without a row to
+// leave by only the rock got out (see alarm_view.cpp). Cancel shows only while a timer is
+// running or paused, so the list on screen is built by visible() and s_sel indexes THAT.
+// Time and Go are always first and second, so their index is their Row.
+enum Row { ROW_TIME = 0, ROW_GO, ROW_CANCEL, ROW_BACK, ROW_COUNT };
 
 lv_obj_t  *s_screen = nullptr;
 lv_obj_t  *s_plate = nullptr, *s_glass = nullptr, *s_hl = nullptr;
@@ -73,8 +77,11 @@ void row_text(int r, char *out, size_t n) {
         case ROW_GO:
             snprintf(out, n, "%s", st == orb_timer::RUNNING ? "Pause" : st == orb_timer::PAUSED ? "Go on" : "Start");
             break;
+        case ROW_CANCEL:
+            snprintf(out, n, "Cancel");
+            break;
         default:
-            snprintf(out, n, "%s", st == orb_timer::IDLE ? "" : "Cancel");
+            snprintf(out, n, "Back");
             break;
     }
 }
@@ -101,7 +108,20 @@ void place_row(lv_obj_t *l, int d, bool sel, const theme_style::Settings &ss) {
     lv_obj_align(l, LV_ALIGN_CENTER, (lv_coord_t)lroundf(sx), (lv_coord_t)lroundf(sy));
 }
 
-int row_count() { return orb_timer::state() == orb_timer::IDLE ? ROW_CANCEL : ROW_COUNT; }
+int visible(Row *out) {
+    int n = 0;
+    out[n++] = ROW_TIME;
+    out[n++] = ROW_GO;
+    if (orb_timer::state() != orb_timer::IDLE) out[n++] = ROW_CANCEL;
+    out[n++] = ROW_BACK;
+    return n;
+}
+int row_count() { Row v[ROW_COUNT]; return visible(v); }
+Row row_at(int i) {
+    Row v[ROW_COUNT];
+    const int n = visible(v);
+    return v[i < 0 ? 0 : i >= n ? n - 1 : i];
+}
 
 void refresh() {
     if (!s_screen) return;
@@ -111,9 +131,11 @@ void refresh() {
     for (int r = 0; r < ROW_COUNT; ++r) {
         row_text(r, buf, sizeof(buf));
         lv_label_set_text(s_row[r], buf);
-        if (r >= row_count()) { lv_obj_add_flag(s_row[r], LV_OBJ_FLAG_HIDDEN); continue; }
-        place_row(s_row[r], r - s_sel, r == s_sel, ss);
+        lv_obj_add_flag(s_row[r], LV_OBJ_FLAG_HIDDEN);
     }
+    Row v[ROW_COUNT];
+    const int n = visible(v);
+    for (int i = 0; i < n; ++i) place_row(s_row[v[i]], i - s_sel, i == s_sel, ss);
     s_seenChanges = orb_timer::changeCount();
     s_seenLeft = orb_timer::secondsLeft();
 }
@@ -214,7 +236,7 @@ void onTurn(int delta) {
 void onPress() {
     if (!s_screen) return;
     const orb_timer::State st = orb_timer::state();
-    switch (s_sel) {
+    switch (row_at(s_sel)) {
         case ROW_TIME:
             if (!s_editing) {
                 if (st != orb_timer::IDLE) break;          // set the time before starting
@@ -234,6 +256,14 @@ void onPress() {
         case ROW_CANCEL:
             orb_timer::cancel();
             s_sel = ROW_GO;
+            break;
+        case ROW_BACK:
+            // To the screen menu, as Settings' Back does.
+            s_editing = false;
+            app_shell::setCaptured(false);
+            app_shell::openSwitcher();
+            return;
+        default:
             break;
     }
     refresh();
