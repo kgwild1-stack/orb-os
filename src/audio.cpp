@@ -250,7 +250,10 @@ static void play_file(const char *path, bool sustained) {
     // picker, which is exempt, because being asked to listen to something and then not
     // hearing it is the one outcome a picker cannot afford.
     const float g = (s_vol / 100.0f) * (sustained ? s_chimePct / 100.0f : 1.0f);
-    s_sustained = sustained;
+    // This fork: a preview is sustained too. Otherwise the clock's tick, once a second, cut it
+    // off before it was heard: the phone app's chime preview played nothing (2026-12-02),
+    // because the phone finds the Orb on its clock, where the knob's picker never is.
+    s_sustained = true;
     for (;;) {
         if (s_gen != myGen) { i2s_zero_dma_buffer(I2S_PORT); break; }
         const int got = f.read((uint8_t *)s_buf, WRITE_CHUNK * sizeof(int16_t));
@@ -294,13 +297,17 @@ static void play_cue(int cue) {
         s_sustained = false;
     } else if (cue == 4) {                          // preview: a specific chime, for the picker UI
         const int idx = constrain(s_previewIdx, 0, CHIME_COUNT - 1);
+        s_sustained = true;                         // this fork: see play_file()
         play_pcm(CHIMES[idx].pcm, CHIMES[idx].bytes);
+        s_sustained = false;
     } else if (cue == 8 || cue == 9) {              // streamed from the card, never preloaded
         play_file(s_filePath, cue == 8);
     } else if (cue == 6 || cue == 7) {              // a theme's own sound, from the SD card
         if (s_pcm && s_pcmLen >= 2) {
             s_playingPcm = s_pcm;
+            s_sustained = cue == 7;                 // this fork: a sound asked for on purpose (the alarm's bell) outlasts the tick
             play_pcm(s_pcm, s_pcmLen);
+            s_sustained = false;
             s_playingPcm = nullptr;
         }
     } else if (cue == AUDIO_WIND) {
