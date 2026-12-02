@@ -1,0 +1,457 @@
+// The phone app's page and JSON API. See phone_page.h.
+#ifdef ARDUINO
+#include "phone_page.h"
+#include "phone_page_data.h"   // PHONE_PAGE (gzipped web/phone/index.html)
+#include "phone_icon_data.h"   // PHONE_ICON (180x180 PNG for the Home Screen)
+#include "alarm.h"
+#include "alarm_sound.h"
+#include "config.h"
+#include "theme_sd.h"
+#include "theme_select.h"
+#include "theme_style.h"
+#include <Arduino.h>
+#include <SD.h>
+#include <WiFi.h>
+#include <esp_heap_caps.h>
+#include <PNGdec.h>
+#include <new>
+#include <string.h>
+#include <stdarg.h>
+
+// Zion's settings, the same functions Settings on the knob calls (main.cpp).
+extern int         host_get_brightness();
+extern void        host_set_brightness(int v, bool save);
+extern uint32_t    host_get_idle_ms();
+extern void        host_set_idle_ms(uint32_t ms);
+extern int         host_get_volume();
+extern void        host_set_volume(int v, bool save);
+extern int         host_tick_volume();
+extern void        host_set_tick_volume(int v, bool save);
+extern int         host_chime_volume();
+extern void        host_set_chime_volume(int v, bool save);
+extern bool        host_sound_chime();
+extern void        host_sound_set_chime(bool on);
+extern int         host_chime_count();
+extern const char *host_chime_name(int i);
+extern int         host_chime_index();
+extern void        host_chime_set(int i);
+extern void        host_chime_preview(int i);
+extern int         host_wx_units_mode();
+extern void        host_wx_units_set(int mode);
+extern bool        host_location_name(char *out, size_t n);
+extern int         host_geocode(const char *query, char names[][40], double *lats, double *lons, int maxN);
+extern void        host_set_location_from_studio(const char *name, double lat, double lon,
+                                                 long tzOffsetSec, bool haveTz);
+
+namespace {
+
+WebServer *s_web = nullptr;
+
+// ---- a small JSON writer into one PSRAM buffer ------------------------------------------------
+// Internal RAM is what this device runs short of, so nothing here is an Arduino String.
+constexpr size_t JSON_CAP = 8192;
+char  *s_json = nullptr;
+size_t s_len = 0;
+
+bool json_begin() {
+    if (!s_json) s_json = (char *)heap_caps_malloc(JSON_CAP, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    s_len = 0;
+    if (s_json) s_json[0] = 0;
+    return s_json != nullptr;
+}
+void jf(const char *fmt, ...) {
+    if (!s_json || s_len >= JSON_CAP - 1) return;
+    va_list ap;
+    va_start(ap, fmt);
+    const int n = vsnprintf(s_json + s_len, JSON_CAP - s_len, fmt, ap);
+    va_end(ap);
+    if (n > 0) s_len += ((size_t)n < JSON_CAP - s_len) ? (size_t)n : JSON_CAP - 1 - s_len;
+}
+void jstr(const char *s) {        // a quoted, escaped JSON string
+    jf("\"");
+    for (const unsigned char *p = (const unsigned char *)(s ? s : ""); *p; ++p) {
+        if (*p == '"' || *p == '\\') jf("\\%c", *p);
+        else if (*p < 0x20)          jf("\\u%04x", *p);
+        else                         jf("%c", *p);
+    }
+    jf("\"");
+}
+// The page may reach the Orb by its address as well as by theorb.local (see restart() in
+// index.html), which the browser treats as another site: this lets it read the answers.
+void cors() { s_web->sendHeader("Access-Control-Allow-Origin", "*"); }
+
+// One line per phone request, so a stuck phone can be diagnosed from the serial log.
+void log_req() {
+    Serial.printf("[phone] %s %s %s\n", s_web->client().remoteIP().toString().c_str(),
+                  s_web->method() == HTTP_GET ? "GET" : "POST", s_web->uri().c_str());
+}
+
+void json_send() {
+    cors();
+    s_web->sendHeader("Cache-Control", "no-store");
+    s_web->setContentLength(s_len);
+    s_web->send(200, "application/json", "");
+    s_web->sendContent(s_json, s_len);
+}
+void send_ok() { cors(); s_web->send(200, "application/json", "{\"ok\":true}"); }
+void send_err(int code, const char *why) { s_web->send(code, "text/plain", why); }
+
+int  arg_int(const char *k, int def) { return s_web->hasArg(k) ? (int)s_web->arg(k).toInt() : def; }
+
+// ---- the state the page draws -----------------------------------------------------------------
+
+// Settings > Display's dim choices, worded for a phone.
+const uint32_t IDLE_MS[]  = { 0, 28800000UL, 14400000UL, 7200000UL, 3600000UL, 1800000UL, 600000UL, 120000UL };
+const char *IDLE_LABEL[]  = { "Never", "After 8 hours", "After 4 hours", "After 2 hours", "After 1 hour",
+                              "After 30 min", "After 10 min", "After 2 min" };
+
+void alarm_json() {
+    const orb_alarm::Settings &a = orb_alarm::settings();
+    jf("{\"on\":%s,\"h\":%d,\"m\":%d,\"rep\":%d,\"snd\":%d,\"chime\":%s,\"snoozed\":%s}",
+       a.on ? "true" : "false", a.hour, a.minute, (int)a.repeat, (int)a.sound,
+       alarm_sound::themeChimeAvailable() ? "true" : "false",
+       orb_alarm::snoozed(nullptr) ? "true" : "false");
+}
+
+void handle_state() {
+    log_req();
+    if (!json_begin()) { send_err(503, "no memory"); return; }
+    // "up" lets the page tell a restart that has not finished from a request that never
+    // arrived: an Orb that has been up longer than the wait has not restarted at all.
+    jf("{\"up\":%lu,\"page\":", (unsigned long)(millis() / 1000)); jstr(PHONE_PAGE_VERSION);
+    jf(",\"fw\":"); jstr(FW_VERSION);
+    jf(",\"wifi\":"); jstr(WiFi.SSID().c_str());
+    jf(",\"ip\":"); jstr(WiFi.localIP().toString().c_str());
+    jf(",\"theme\":"); jstr(theme_select::activeSlug());
+
+    static char slugs[theme_select::MAX_THEMES][theme_select::MAX_SLUG_LEN];
+    const int n = theme_select::listInstalled(slugs);
+    jf(",\"themes\":[");
+    for (int i = 0; i < n; ++i) {
+        char label[64];
+        theme_style::labelFor(slugs[i], label, sizeof(label));
+        jf("%s{\"slug\":", i ? "," : ""); jstr(slugs[i]);
+        jf(",\"name\":"); jstr(label); jf("}");
+    }
+    jf("],\"alarm\":"); alarm_json();
+
+    jf(",\"bright\":%d,\"idle\":%u,\"idleChoices\":[", host_get_brightness(), (unsigned)host_get_idle_ms());
+    for (size_t i = 0; i < sizeof(IDLE_MS) / sizeof(IDLE_MS[0]); ++i) {
+        jf("%s[%u,", i ? "," : "", (unsigned)IDLE_MS[i]); jstr(IDLE_LABEL[i]); jf("]");
+    }
+    jf("],\"vol\":%d,\"tick\":%d,\"chimeVol\":%d,\"chimeOn\":%s,\"chime\":%d,\"chimes\":[",
+       host_get_volume(), host_tick_volume(), host_chime_volume(),
+       host_sound_chime() ? "true" : "false", host_chime_index());
+    const int nc = host_chime_count();
+    for (int i = 0; i < nc; ++i) { if (i) jf(","); jstr(host_chime_name(i)); }
+    char place[96] = "";
+    host_location_name(place, sizeof(place));
+    jf("],\"place\":"); jstr(place);
+    jf(",\"wx\":%d}", host_wx_units_mode());
+    json_send();
+}
+
+// ---- changes ----------------------------------------------------------------------------------
+
+// Sliders send a value as they move (live, not saved) and once more with save=1 on release.
+void handle_set() {
+    log_req();
+    const bool save = s_web->hasArg("save");
+    if (s_web->hasArg("bright"))   host_set_brightness(constrain(arg_int("bright", 128), 8, 255), save);
+    if (s_web->hasArg("vol"))      host_set_volume(constrain(arg_int("vol", 50), 0, 100), save);
+    if (s_web->hasArg("tick"))     host_set_tick_volume(constrain(arg_int("tick", 0), 0, 100), save);
+    if (s_web->hasArg("chimeVol")) host_set_chime_volume(constrain(arg_int("chimeVol", 50), 0, 100), save);
+    if (s_web->hasArg("idle"))     host_set_idle_ms((uint32_t)s_web->arg("idle").toInt());
+    if (s_web->hasArg("chimeOn"))  host_sound_set_chime(arg_int("chimeOn", 1) != 0);
+    if (s_web->hasArg("chime")) {
+        const int i = arg_int("chime", -1);
+        if (i >= 0 && i < host_chime_count()) host_chime_set(i);
+    }
+    if (s_web->hasArg("wx"))       host_wx_units_set(constrain(arg_int("wx", 0), 0, 2));
+    send_ok();
+}
+
+void handle_alarm() {
+    orb_alarm::Settings a = orb_alarm::settings();
+    if (s_web->hasArg("on"))  a.on = arg_int("on", 0) != 0;
+    if (s_web->hasArg("h"))   a.hour = arg_int("h", a.hour);
+    if (s_web->hasArg("m"))   a.minute = arg_int("m", a.minute);
+    if (s_web->hasArg("rep")) a.repeat = arg_int("rep", 0) ? orb_alarm::REPEAT_WEEKDAYS : orb_alarm::REPEAT_EVERY_DAY;
+    if (s_web->hasArg("snd")) a.sound = arg_int("snd", 0) ? orb_alarm::SOUND_THEME_CHIME : orb_alarm::SOUND_BELL;
+    orb_alarm::set(a);   // clamps, saves, and takes effect at once
+    if (!json_begin()) { send_ok(); return; }
+    jf("{\"ok\":true,\"alarm\":"); alarm_json(); jf("}");
+    json_send();
+}
+
+void handle_alarm_test() { send_ok(); orb_alarm::ringNow(); }
+
+void handle_chime_preview() {
+    const int i = arg_int("i", -1);
+    if (i < 0 || i >= host_chime_count()) { send_err(400, "no such chime"); return; }
+    send_ok();
+    host_chime_preview(i);
+}
+
+// A town search. Blocks the loop for the lookup (about a second), as the knob's search does.
+void handle_places() {
+    const String q = s_web->arg("q");
+    static char   names[5][40];
+    static double lats[5], lons[5];
+    const int n = host_geocode(q.c_str(), names, lats, lons, 5);
+    if (!json_begin()) { send_err(503, "no memory"); return; }
+    jf("[");
+    for (int i = 0; i < n; ++i) {
+        jf("%s{\"name\":", i ? "," : ""); jstr(names[i]);
+        jf(",\"lat\":%.5f,\"lon\":%.5f}", lats[i], lons[i]);
+    }
+    jf("]");
+    json_send();
+}
+
+// Applied live, no restart: the same path Orb Studio uses. The time zone is left as it is.
+void handle_place() {
+    if (!s_web->hasArg("lat") || !s_web->hasArg("lon")) { send_err(400, "missing lat/lon"); return; }
+    const double lat = s_web->arg("lat").toDouble(), lon = s_web->arg("lon").toDouble();
+    if (lat < -90 || lat > 90 || lon < -180 || lon > 180) { send_err(400, "bad position"); return; }
+    char name[64];
+    snprintf(name, sizeof(name), "%s", s_web->arg("name").c_str());
+    host_set_location_from_studio(name, lat, lon, 0, false);
+    send_ok();
+}
+
+// ---- pictures ---------------------------------------------------------------------------------
+//
+// Each theme's clock face, as a thumbnail for the phone. Sending the full PNG straight off the
+// card froze the clock for seven seconds per theme, because the web server runs on the loop
+// that draws the screen. So the Orb shrinks the face to THUMB_PX square first and sends that as
+// an uncompressed 16-bit BMP: 80 KB, about a second. The phone keeps what it gets, so each
+// phone asks once per theme. ?full=1 sends the original PNG instead, which the page falls back
+// to if a phone cannot show the BMP.
+//
+// Memory is the constraint, not speed. With a rich theme worn, PSRAM can be down to a few
+// hundred KB with no piece bigger than ~600 KB, so nothing here holds a whole picture: the PNG
+// is read off the card a piece at a time, and shrunk one row at a time. About 140 KB in all.
+constexpr int    THUMB_PX = 200;
+constexpr size_t SEND_CHUNK = 8192;
+constexpr uint32_t BMP_HDR = 14 + 40 + 12, BMP_ROW = THUMB_PX * 2, BMP_IMG = BMP_ROW * THUMB_PX;
+
+void *ps_alloc(size_t n) { return heap_caps_malloc(n, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT); }
+
+// PNGdec reads the file through these, one piece at a time, under the card lock.
+void *png_open(const char *path, int32_t *size) {
+    theme_sd::lock();
+    File *f = new File(SD.open(path, FILE_READ));
+    theme_sd::unlock();
+    if (!*f) { delete f; return nullptr; }
+    *size = (int32_t)f->size();
+    return f;
+}
+void png_close(void *h) {
+    if (!h) return;
+    File *f = (File *)h;
+    theme_sd::lock(); f->close(); theme_sd::unlock();
+    delete f;
+}
+int32_t png_read(PNGFILE *pf, uint8_t *buf, int32_t len) {
+    File *f = (File *)pf->fHandle;
+    theme_sd::lock();
+    const int32_t got = f->read(buf, len);
+    theme_sd::unlock();
+    if (got > 0) pf->iPos += got;
+    return got;
+}
+int32_t png_seek(PNGFILE *pf, int32_t pos) {
+    File *f = (File *)pf->fHandle;
+    theme_sd::lock();
+    const bool ok = f->seek(pos);
+    theme_sd::unlock();
+    if (ok) pf->iPos = pos;
+    return ok ? pos : -1;
+}
+
+// One output row at a time: every source pixel adds into the thumbnail pixel it falls in, and
+// a row is written out when the source moves past it.
+struct Shrink {
+    PNG      *png = nullptr;
+    int       srcW = 0, srcH = 0, curRow = -1;
+    uint16_t *line = nullptr;                // one decoded source row, RGB565
+    uint32_t  acc[THUMB_PX * 4];             // r, g, b, count for the row being built
+    uint8_t  *bmp = nullptr;                 // the finished BMP
+};
+Shrink *s_sh = nullptr;
+
+void flush_row() {
+    if (s_sh->curRow < 0) return;
+    uint8_t *dst = s_sh->bmp + BMP_HDR + (size_t)(THUMB_PX - 1 - s_sh->curRow) * BMP_ROW;   // bottom-up
+    const uint32_t *a = s_sh->acc;
+    for (int x = 0; x < THUMB_PX; ++x, a += 4) {
+        const uint32_t c = a[3] ? a[3] : 1;
+        const uint16_t v = (uint16_t)(((a[0] / c) << 11) | ((a[1] / c) << 5) | (a[2] / c));
+        dst[x * 2] = v & 0xFF; dst[x * 2 + 1] = v >> 8;
+    }
+    memset(s_sh->acc, 0, sizeof(s_sh->acc));
+}
+
+int shrink_line(PNGDRAW *d) {
+    const int ty = d->y * THUMB_PX / s_sh->srcH;
+    if (ty != s_sh->curRow) { flush_row(); s_sh->curRow = ty; }
+    s_sh->png->getLineAsRGB565(d, s_sh->line, PNG_RGB565_LITTLE_ENDIAN, 0x00000000);
+    for (int x = 0; x < d->iWidth; ++x) {
+        const uint16_t v = s_sh->line[x];
+        uint32_t *px = s_sh->acc + (size_t)(x * THUMB_PX / s_sh->srcW) * 4;
+        px[0] += (v >> 11) & 0x1F; px[1] += (v >> 5) & 0x3F; px[2] += v & 0x1F; px[3] += 1;
+    }
+    return 1;
+}
+
+void bmp_header(uint8_t *b) {
+    auto u16 = [&](size_t o, uint16_t v) { b[o] = v & 0xFF; b[o + 1] = v >> 8; };
+    auto u32 = [&](size_t o, uint32_t v) { for (int i = 0; i < 4; ++i) b[o + i] = (v >> (8 * i)) & 0xFF; };
+    memset(b, 0, BMP_HDR);
+    b[0] = 'B'; b[1] = 'M'; u32(2, BMP_HDR + BMP_IMG); u32(10, BMP_HDR);
+    u32(14, 40); u32(18, THUMB_PX); u32(22, THUMB_PX); u16(26, 1); u16(28, 16);
+    u32(30, 3 /* BI_BITFIELDS */); u32(34, BMP_IMG); u32(38, 2835); u32(42, 2835);
+    u32(54, 0xF800); u32(58, 0x07E0); u32(62, 0x001F);
+}
+
+// The thumbnail BMP, or nullptr (logged). Caller frees.
+uint8_t *make_thumb(const char *path) {
+    s_sh = (Shrink *)ps_alloc(sizeof(Shrink));
+    void *pngMem = ps_alloc(sizeof(PNG));
+    uint8_t *bmp = (uint8_t *)ps_alloc(BMP_HDR + BMP_IMG);
+    bool ok = false;
+    if (s_sh && pngMem && bmp) {
+        memset(s_sh, 0, sizeof(Shrink));
+        s_sh->curRow = -1;
+        s_sh->bmp = bmp;
+        s_sh->png = new (pngMem) PNG();
+        const int rc = s_sh->png->open(path, png_open, png_close, png_read, png_seek, shrink_line);
+        if (rc == PNG_SUCCESS) {
+            s_sh->srcW = s_sh->png->getWidth();
+            s_sh->srcH = s_sh->png->getHeight();
+            s_sh->line = (uint16_t *)ps_alloc((size_t)s_sh->srcW * 2 + 16);
+            if (s_sh->line && s_sh->srcW >= THUMB_PX && s_sh->srcH >= THUMB_PX) {
+                const int rd = s_sh->png->decode(nullptr, 0);
+                if (rd == PNG_SUCCESS) { flush_row(); bmp_header(bmp); ok = true; }
+                else Serial.printf("[phone] thumb: decode failed %d\n", rd);
+            }
+            s_sh->png->close();
+        } else {
+            Serial.printf("[phone] thumb: open failed %d\n", rc);
+        }
+    } else {
+        Serial.printf("[phone] thumb: no memory (largest free PSRAM block %u)\n",
+                      (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM));
+    }
+    if (s_sh && s_sh->line) heap_caps_free(s_sh->line);
+    if (pngMem) heap_caps_free(pngMem);
+    if (s_sh) { heap_caps_free(s_sh); s_sh = nullptr; }
+    if (!ok && bmp) { heap_caps_free(bmp); bmp = nullptr; }
+    return bmp;
+}
+
+void send_head(const char *type, size_t len) {
+    s_web->sendHeader("Cache-Control", "max-age=86400");
+    s_web->setContentLength(len);
+    s_web->send(200, type, "");
+    // Without this, every send waits on the phone's delayed ACK: 9 KB a second instead of 46+.
+    s_web->client().setNoDelay(true);
+}
+
+// The original file, a piece at a time.
+bool send_file(const char *path, const char *type) {
+    static uint8_t *buf = nullptr;
+    if (!buf) buf = (uint8_t *)ps_alloc(SEND_CHUNK);
+    if (!buf) return false;
+    theme_sd::lock();
+    File f = SD.open(path, FILE_READ);
+    const size_t size = f ? f.size() : 0;
+    theme_sd::unlock();
+    if (!f) return false;
+    send_head(type, size);
+    for (size_t sent = 0; sent < size;) {
+        theme_sd::lock();
+        const int got = f.read(buf, SEND_CHUNK);
+        theme_sd::unlock();
+        if (got <= 0) break;
+        s_web->sendContent((const char *)buf, (size_t)got);
+        sent += (size_t)got;
+    }
+    theme_sd::lock(); f.close(); theme_sd::unlock();
+    return true;
+}
+
+void handle_thumb() {
+    const String slug = s_web->arg("slug");
+    // Only a theme that is really on the card: the slug becomes part of a path.
+    static char slugs[theme_select::MAX_THEMES][theme_select::MAX_SLUG_LEN];
+    const int n = theme_select::listInstalled(slugs);
+    bool found = false;
+    for (int i = 0; i < n && !found; ++i) found = (slug == slugs[i]);
+    if (!found) { send_err(404, "no such theme"); return; }
+
+    const uint32_t t0 = millis();
+    static const char *const FACES[] = { "clock_plate.png", "splash.png", "menu_plate.png", "settings_plate.png" };
+    char path[96] = "";
+    for (const char *face : FACES) {
+        snprintf(path, sizeof(path), "/themes/%s/%s", slug.c_str(), face);
+        theme_sd::lock();
+        const bool there = SD.exists(path);
+        theme_sd::unlock();
+        if (there) break;
+        path[0] = 0;
+    }
+    if (!path[0]) { send_err(404, "no picture"); return; }
+
+    const bool full = s_web->hasArg("full");
+    uint8_t *bmp = full ? nullptr : make_thumb(path);
+    const bool shrunk = bmp != nullptr;
+    if (shrunk) {
+        send_head("image/bmp", BMP_HDR + BMP_IMG);
+        for (size_t at = 0; at < BMP_HDR + BMP_IMG; at += SEND_CHUNK) {
+            const size_t left = BMP_HDR + BMP_IMG - at;
+            s_web->sendContent((const char *)bmp + at, left < SEND_CHUNK ? left : SEND_CHUNK);
+        }
+        heap_caps_free(bmp);
+    } else if (!send_file(path, "image/png")) {   // could not shrink it: send it whole
+        send_err(404, "no picture");
+        return;
+    }
+    Serial.printf("[phone] %s %s in %u ms\n", shrunk ? "thumbnail of" : "full", path, (unsigned)(millis() - t0));
+}
+
+void handle_page() {
+    log_req();
+    s_web->sendHeader("Content-Encoding", "gzip");
+    s_web->sendHeader("Cache-Control", "no-cache");
+    s_web->send_P(200, "text/html", (PGM_P)PHONE_PAGE, PHONE_PAGE_LEN);
+}
+
+void handle_icon() {
+    s_web->sendHeader("Cache-Control", "max-age=604800");
+    s_web->send_P(200, "image/png", (PGM_P)PHONE_ICON, PHONE_ICON_LEN);
+}
+
+}  // namespace
+
+namespace phone_page {
+
+void begin(WebServer &web) {
+    s_web = &web;
+    web.on("/", HTTP_GET, handle_page);
+    web.on("/api/state", HTTP_GET, handle_state);
+    web.on("/api/set", HTTP_POST, handle_set);
+    web.on("/api/alarm", HTTP_POST, handle_alarm);
+    web.on("/api/alarm-test", HTTP_POST, handle_alarm_test);
+    web.on("/api/chime-preview", HTTP_POST, handle_chime_preview);
+    web.on("/api/places", HTTP_POST, handle_places);
+    web.on("/api/place", HTTP_POST, handle_place);
+    web.on("/api/thumb", HTTP_GET, handle_thumb);
+    web.on("/apple-touch-icon.png", HTTP_GET, handle_icon);
+    web.on("/apple-touch-icon-precomposed.png", HTTP_GET, handle_icon);
+    web.on("/favicon.ico", HTTP_GET, handle_icon);
+}
+
+}  // namespace phone_page
+#endif

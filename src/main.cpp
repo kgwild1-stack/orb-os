@@ -89,6 +89,8 @@
 #include "alarm.h"                  // this fork: the alarm clock
 #include "alarm_view.h"
 #include "phone_qr.h"                // this fork: QR codes for setup and phone control
+#include "phone_page.h"              // this fork: the phone app at theorb.local
+#include "orb_web_server.h"          // this fork: WebServer that drops idle connections sooner
 
 // ---- shared state ----
 static std::vector<Aircraft> g_aircraft;      // latest snapshot: g_acTable, flattened, every poll
@@ -1676,7 +1678,7 @@ static void serial_wifi_join_tick() {
 }
 
 // ----------------------------- configuration web --------------------------------
-static WebServer g_web(80);
+static OrbWebServer g_web(80);   // this fork: drops idle connections sooner (orb_web_server.h)
 
 // The Orb's own front page at http://theorb.local/. What a person should find here: what
 // this Orb is running and wearing, and the two things the browser can do for it that the
@@ -3210,6 +3212,8 @@ void setup() {
     // 8 KB of internal RAM, which is the exact resource the feed is starved for.
 
     // configuration web page (http://theorb.local/)
+    // This fork: the phone app owns "/" and its /api routes (phone_page.h).
+    phone_page::begin(g_web);
     g_web.on("/diag", []{ g_web.send(200, "text/plain", diag::text()); });
     // Does the hand-layer cache draw the same picture as a full compose? In pixels.
     //
@@ -3577,7 +3581,7 @@ void setup() {
         Serial.printf("[theme] deleted '%s' by request\n", slug.c_str());
         g_web.send(200, "text/plain", "ok");
     });
-    g_web.on("/", handleRoot);
+    g_web.on("/about", handleRoot);   // this fork: "/" is the phone app now (phone_page.h)
     g_web.on("/legacy", handleLegacyConfig);   // the old configuration form, unadvertised
     g_web.on("/save", HTTP_POST, handleSave);
     g_web.on("/wifi", HTTP_POST, handleWifi);

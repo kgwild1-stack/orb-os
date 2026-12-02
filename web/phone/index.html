@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Orb">
+<meta name="theme-color" content="#f4f1ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14120f" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Orb</title>
+<!--
+  The Orb's phone app. Part of this fork, not Zion's firmware: see OUR-NOTES.md.
+  Served by the Orb itself at http://theorb.local/ (src/phone_page.*). The JSON it talks to is
+  src/phone_page.cpp. Edit this file, then run tools/build_phone_page.sh to put it in the firmware.
+-->
+<style>
+:root{
+  --bg:#f4f1ec;--card:#fff;--ink:#22201c;--soft:#77716a;--line:#e6e1d9;
+  --accent:#b46a2a;--accent-ink:#fff;--on:#3d9a5b;--shade:rgba(34,32,28,.08);
+  --tab:rgba(250,248,245,.92);--danger:#b4442a;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#14120f;--card:#1f1c18;--ink:#f1ece4;--soft:#a39b90;--line:#2f2b25;
+    --accent:#e0954f;--accent-ink:#1a1206;--on:#5cc27d;--shade:rgba(0,0,0,.35);
+    --tab:rgba(26,24,20,.92);--danger:#e0795f;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+  padding:calc(env(safe-area-inset-top) + 8px) 0 calc(env(safe-area-inset-bottom) + 92px);
+  -webkit-font-smoothing:antialiased}
+main{max-width:560px;margin:0 auto;padding:0 18px}
+h1{font-size:32px;line-height:1.15;margin:14px 0 2px;letter-spacing:-.02em}
+.sub{color:var(--soft);margin:0 0 20px;font-size:16px}
+h2{font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);margin:26px 4px 8px}
+.card{background:var(--card);border-radius:18px;box-shadow:0 1px 2px var(--shade);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;min-height:58px;padding:10px 16px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .label{flex:1}
+.row .label small{display:block;color:var(--soft);font-size:14px}
+.row.stack{flex-direction:column;align-items:stretch;gap:8px;padding:14px 16px}
+.row.stack .top{display:flex;justify-content:space-between;align-items:baseline}
+.val{color:var(--soft);font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+
+/* themes */
+.hero{display:flex;flex-direction:column;align-items:center;padding:22px 16px 20px;text-align:center}
+.hero .ball{width:min(62vw,240px);height:min(62vw,240px)}
+.hero .name{font-size:22px;font-weight:650;margin-top:14px}
+.hero .note{color:var(--soft);font-size:15px}
+.ball{border-radius:50%;background:radial-gradient(circle at 35% 30%,#3a342c,#0d0b09);
+  box-shadow:0 10px 28px rgba(0,0,0,.28),inset 0 0 0 3px rgba(255,255,255,.06);position:relative;overflow:hidden}
+.ball img{width:100%;height:100%;display:block;border-radius:50%;object-fit:cover;opacity:0;transition:opacity .35s}
+.ball img.ready{opacity:1}
+.ball .wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#cbbfae;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.pick{background:var(--card);border:0;border-radius:18px;padding:16px 10px 14px;color:var(--ink);
+  font:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 1px 2px var(--shade);position:relative}
+.pick .ball{width:100%;max-width:140px;aspect-ratio:1}
+.pick .nm{font-weight:600;font-size:16px;line-height:1.2;text-align:center}
+.pick.on{box-shadow:0 0 0 3px var(--accent)}
+.pick.on::after{content:"Wearing";position:absolute;top:10px;right:10px;background:var(--accent);color:var(--accent-ink);
+  font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px}
+.pick:active{transform:scale(.97)}
+
+/* alarm */
+.clockbig{display:flex;flex-direction:column;align-items:center;padding:26px 16px 22px;position:relative}
+.timebtn{font:inherit;font-size:64px;font-weight:300;letter-spacing:-.02em;color:var(--ink);background:none;border:0;
+  font-variant-numeric:tabular-nums;padding:0;line-height:1}
+.timebtn .ap{font-size:24px;font-weight:500;margin-left:6px;color:var(--soft)}
+.clockbig.off .timebtn{color:var(--soft)}
+.timehint{color:var(--soft);font-size:15px;margin-top:8px}
+#alarmTime{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px}
+.status{margin-top:10px;font-size:15px;font-weight:600;color:var(--on)}
+.status.off{color:var(--soft);font-weight:500}
+
+/* controls */
+.switch{appearance:none;-webkit-appearance:none;width:52px;height:32px;border-radius:99px;background:var(--line);
+  position:relative;transition:background .2s;flex:none;margin:0;cursor:pointer}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;
+  box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.switch:checked{background:var(--on)}
+.switch:checked::after{transform:translateX(20px)}
+.seg{display:flex;background:var(--line);border-radius:11px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;font:inherit;font-size:15px;color:var(--ink);padding:8px 6px;border-radius:9px;min-height:38px}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px var(--shade);font-weight:600}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:none;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--accent) var(--p,50%),var(--line) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.sl{display:flex;align-items:center;gap:12px}
+.sl svg{flex:none;color:var(--soft)}
+select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:0;border-radius:10px;padding:9px 30px 9px 12px;
+  -webkit-appearance:none;appearance:none;max-width:60vw;
+  background-image:linear-gradient(45deg,transparent 50%,var(--soft) 50%),linear-gradient(135deg,var(--soft) 50%,transparent 50%);
+  background-position:calc(100% - 16px) 55%,calc(100% - 11px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+.btn{font:inherit;font-weight:600;border:0;border-radius:14px;padding:14px 18px;background:var(--accent);color:var(--accent-ink);width:100%;min-height:52px}
+.btn.ghost{background:var(--card);color:var(--accent);box-shadow:0 1px 2px var(--shade)}
+.btn:active,.icon:active{opacity:.7}
+.icon{border:0;background:var(--bg);color:var(--accent);width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.link{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;padding:8px 0}
+.hint{color:var(--soft);font-size:14px;margin:10px 6px 0;line-height:1.45}
+input[type=search]{font:inherit;width:100%;border:0;border-radius:12px;background:var(--bg);color:var(--ink);padding:12px 14px}
+.results button{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;padding:14px 16px}
+.results button:first-child{border-top:0}
+
+/* tab bar */
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--tab);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 0 calc(env(safe-area-inset-bottom) + 6px);z-index:5}
+nav button{flex:1;max-width:160px;border:0;background:none;color:var(--soft);font:inherit;font-size:12px;font-weight:600;
+  display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0}
+nav button.on{color:var(--accent)}
+
+/* overlays */
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.38);display:flex;align-items:flex-end;justify-content:center;z-index:20;padding:12px}
+.sheet .box{background:var(--card);border-radius:24px;padding:24px 20px calc(env(safe-area-inset-bottom) + 16px);width:100%;max-width:520px;text-align:center}
+.sheet .box .ball{width:120px;height:120px;margin:0 auto 14px}
+.sheet h3{margin:0 0 6px;font-size:22px}
+.sheet p{margin:0 0 18px;color:var(--soft)}
+.sheet .btn+.btn{margin-top:10px}
+.busy{position:fixed;inset:0;background:var(--bg);z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center}
+.busy h3{font-size:24px;margin:22px 0 6px}
+.busy p{color:var(--soft);margin:0;max-width:300px}
+.spin{width:54px;height:54px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--accent);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translate(-50%,20px);opacity:0;
+  background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:15px;font-weight:600;transition:all .25s;z-index:40;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.banner{background:var(--card);border-radius:16px;padding:14px 16px;margin:0 0 16px;display:flex;gap:12px;align-items:flex-start;box-shadow:0 1px 2px var(--shade)}
+.banner p{margin:0;flex:1;font-size:15px}
+.banner button{border:0;background:none;color:var(--soft);font-size:22px;line-height:1;padding:0 2px}
+.offline{text-align:center;padding:70px 20px}
+.offline h3{font-size:22px;margin:0 0 8px}
+.offline p{color:var(--soft);margin:0 0 22px}
+</style>
+</head>
+<body>
+<main>
+  <div class="banner" id="tip" hidden>
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:var(--accent);flex:none"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+    <p><b>Keep this on your Home Screen.</b> Tap the Share button below, then <b>Add to Home Screen</b>.</p>
+    <button aria-label="Close" onclick="hideTip()">&times;</button>
+  </div>
+
+  <section id="loading" class="offline"><div class="spin" style="margin:0 auto"></div></section>
+
+  <section id="offline" class="offline" hidden>
+    <div class="spin" style="margin:0 auto 22px"></div>
+    <h3>Looking for your Orb</h3>
+    <p>Make sure your phone is on your home Wi&#8209;Fi, the same one as the Orb.</p>
+    <button class="btn ghost" onclick="load()">Try again</button>
+  </section>
+
+  <!-- THEMES -->
+  <section id="tab-themes" hidden>
+    <h1>Your Orb</h1>
+    <p class="sub" id="greet">&nbsp;</p>
+    <div class="card hero">
+      <div class="ball" id="heroBall"></div>
+      <div class="name" id="heroName"></div>
+      <div class="note">is on your Orb now</div>
+    </div>
+    <h2>Choose a look</h2>
+    <div class="grid" id="themeGrid"></div>
+    <p class="hint">Tap a look to put it on. The Orb restarts to change, which takes a minute or two.</p>
+  </section>
+
+  <!-- ALARM -->
+  <section id="tab-alarm" hidden>
+    <h1>Alarm</h1>
+    <p class="sub">Rings on the Orb, even if your phone is off.</p>
+    <div class="card">
+      <div class="clockbig" id="clockBig">
+        <button class="timebtn" id="timeShown" aria-label="Alarm time">7:00<span class="ap">AM</span></button>
+        <input type="time" id="alarmTime" value="07:00" aria-label="Set alarm time">
+        <div class="timehint">Tap the time to change it</div>
+        <div class="status off" id="alarmStatus">Off</div>
+      </div>
+      <div class="row"><div class="label">Alarm on</div><input type="checkbox" class="switch" id="alarmOn"></div>
+      <div class="row stack"><div>Repeat</div>
+        <div class="seg" id="alarmRep"><button data-v="0">Every day</button><button data-v="1">Weekdays</button></div></div>
+      <div class="row stack" id="alarmSndRow"><div>Sound</div>
+        <div class="seg" id="alarmSnd"><button data-v="0">Bell</button><button data-v="1">Theme chime</button></div></div>
+    </div>
+    <div style="margin-top:16px"><button class="btn ghost" id="alarmTest">Ring it now to test</button></div>
+    <p class="hint">When it rings: <b>press</b> the knob to stop, or <b>turn</b> it to snooze for 9 minutes. It starts soft and gets louder, and plays even when the Orb is muted.</p>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-settings" hidden>
+    <h1>Settings</h1>
+    <p class="sub">Changes happen on the Orb right away.</p>
+
+    <h2>Screen</h2>
+    <div class="card">
+      <div class="row stack"><div class="top"><span>Brightness</span><span class="val" id="brightVal"></span></div>
+        <div class="sl"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/></svg>
+        <input type="range" id="bright" min="3" max="100" step="1"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></div></div>
+      <div class="row"><div class="label">Dim the screen<small>when nobody has touched the knob</small></div>
+        <select id="idle"></select></div>
+    </div>
+
+    <h2>Sound</h2>
+    <div class="card">
+      <div class="row stack"><div class="top"><span>Volume</span><span class="val" id="volVal"></span></div>
+        <div class="sl"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z"/></svg>
+        <input type="range" id="vol" min="0" max="100" step="1"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></div></div>
+      <div class="row"><div class="label">Chime on the hour</div><input type="checkbox" class="switch" id="chimeOn"></div>
+      <div class="row" id="chimePickRow"><div class="label">Chime</div>
+        <select id="chime"></select>
+        <button class="icon" id="chimePlay" aria-label="Play this chime"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></button></div>
+      <div class="row stack"><div class="top"><span>Chime loudness</span><span class="val" id="chimeVolVal"></span></div>
+        <input type="range" id="chimeVol" min="0" max="100" step="1"></div>
+      <div class="row stack"><div class="top"><span>Clock ticking</span><span class="val" id="tickVal"></span></div>
+        <input type="range" id="tick" min="0" max="100" step="1"></div>
+    </div>
+
+    <h2>Weather</h2>
+    <div class="card">
+      <div class="row"><div class="label">Your town<small id="placeName">Not set</small></div>
+        <button class="link" id="placeChange">Change</button></div>
+      <div class="row stack" id="placeSearch" hidden>
+        <input type="search" id="placeQ" placeholder="Type a town or city" autocomplete="off" enterkeyhint="search">
+        <div class="results" id="placeResults"></div>
+      </div>
+      <div class="row stack"><div>Temperature</div>
+        <div class="seg" id="wx"><button data-v="0">Automatic</button><button data-v="2">&deg;F</button><button data-v="1">&deg;C</button></div></div>
+    </div>
+
+    <h2>About this Orb</h2>
+    <div class="card">
+      <div class="row"><div class="label">Wi&#8209;Fi</div><span class="val" id="aboutWifi"></span></div>
+      <div class="row"><div class="label">Software</div><span class="val" id="aboutFw"></span></div>
+      <div class="row"><div class="label">Advanced settings</div><a class="link" href="/legacy" style="text-decoration:none">Open</a></div>
+    </div>
+  </section>
+</main>
+
+<nav id="tabs" hidden>
+  <button data-tab="themes"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18" fill="currentColor" opacity=".35"/></svg>Looks</button>
+  <button data-tab="alarm"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 2M4 5.5 6.5 3M20 5.5 17.5 3"/></svg>Alarm</button>
+  <button data-tab="settings"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>Settings</button>
+</nav>
+
+<div class="sheet" id="sheet" hidden onclick="if(event.target===this)closeSheet()">
+  <div class="box">
+    <div class="ball" id="sheetBall"></div>
+    <h3 id="sheetTitle"></h3>
+    <p id="sheetText"></p>
+    <button class="btn" id="sheetGo"></button>
+    <button class="btn ghost" onclick="closeSheet()">Not now</button>
+  </div>
+</div>
+<div class="busy" id="busy" hidden>
+  <div class="spin"></div>
+  <h3 id="busyTitle"></h3>
+  <p id="busyText"></p>
+  <button class="btn ghost" id="busyBack" hidden onclick="leaveBusy()" style="margin-top:28px;max-width:280px">Back to the app</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+// Stamped by tools/build_phone_page.sh. When the Orb reports a different one, this copy is old
+// (a Home Screen app keeps running what it first loaded), so it reloads itself, once per version.
+const PAGE_VERSION = "__PAGE_VERSION__";
+function staleCheck(s) {
+  if (!s || !s.page || s.page === PAGE_VERSION) return false;
+  if (sessionStorage.getItem("orb.reloadedFor") === s.page) return false;   // never loop
+  sessionStorage.setItem("orb.reloadedFor", s.page);
+  location.reload();
+  return true;
+}
+let S = null;                 // the Orb's state, from /api/state
+let tab = localStorage.getItem("orb.tab") || "themes";
+
+// ---- talking to the Orb -------------------------------------------------------------------
+// Every request has a time limit. Without one, a request sent while the Orb was restarting
+// could hang for minutes and hold up everything after it.
+// `via` is where to send it: "" (the address this page came from, normally theorb.local) or
+// the Orb's own number, "http://192.168.x.y". When the name fails, a request is tried once more
+// by number: after a restart a phone can take a while to find theorb.local again.
+async function api(path, params, ms = 10000, via) {
+  const q = params ? "?" + new URLSearchParams(params) : "";
+  const go = async base => {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
+    let r;
+    try { r = await fetch(base + path + q, {method: params ? "POST" : "GET", cache: "no-store", signal: ctl.signal}); }
+    finally { clearTimeout(timer); }
+    if (!r.ok) throw new Error(path + " " + r.status);
+    const t = r.headers.get("content-type") || "";
+    return t.includes("json") ? r.json() : r.text();
+  };
+  if (via !== undefined) return go(via);
+  try { return await go(""); }
+  catch (e) {
+    // Never twice for a restart: that would restart the Orb again.
+    if (!S || !S.ip || path === "/theme" || /^\d+$/.test(String(e.message).split(" ").pop())) throw e;
+    return go("http://" + S.ip);
+  }
+}
+let toastT;
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 1600);
+}
+async function save(params, msg) {
+  try { await api("/api/set", params); if (msg !== null) toast(msg || "Saved"); }
+  catch (e) { toast("Couldn't reach the Orb"); }
+}
+
+// ---- thumbnails: each theme's clock face, shrunk once on the phone and remembered ------------
+const thumbs = {};
+let thumbQueue = Promise.resolve();
+function thumb(slug) {
+  if (thumbs[slug]) return thumbs[slug];
+  const key = "orb.thumb3." + slug;
+  const kept = localStorage.getItem(key);
+  if (kept) return (thumbs[slug] = Promise.resolve(kept));
+  // One at a time: the Orb reads each picture off its card while it keeps the clock running.
+  thumbs[slug] = thumbQueue = thumbQueue.catch(() => {}).then(() => new Promise((ok, no) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas"), n = 280;
+      c.width = c.height = n;
+      const g = c.getContext("2d");
+      g.drawImage(img, 0, 0, n, n);
+      const url = c.toDataURL("image/jpeg", 0.82);
+      try { localStorage.setItem(key, url); } catch (e) {}
+      ok(url);
+    };
+    // The Orb sends a small picture it shrank itself; if this phone can't show that kind,
+    // ask once more for the original.
+    const src = "/api/thumb?slug=" + encodeURIComponent(slug);
+    img.onerror = () => {
+      if (img.src.indexOf("full=1") < 0) { img.src = src + "&full=1"; return; }
+      delete thumbs[slug]; no();
+    };
+    img.src = src;
+  }));
+  return thumbs[slug];
+}
+function ball(el, slug) {
+  el.innerHTML = '<span class="wait">&nbsp;</span><img alt="">';
+  const img = el.querySelector("img");
+  thumb(slug).then(url => { img.src = url; img.onload = () => img.classList.add("ready"); }).catch(() => {});
+}
+
+// ---- drawing the state --------------------------------------------------------------------
+function hour12(h, m) {
+  return {t: ((h % 12) || 12) + ":" + String(m).padStart(2, "0"), ap: h < 12 ? "AM" : "PM"};
+}
+function segSet(id, v) {
+  for (const b of $(id).querySelectorAll("button")) b.classList.toggle("on", +b.dataset.v === v);
+}
+function rangeSet(id, v) { const r = $(id); r.value = v; paintRange(r); }
+function paintRange(r) { r.style.setProperty("--p", ((r.value - r.min) / (r.max - r.min) * 100) + "%"); }
+function pct(b) { return Math.round(b / 255 * 100); }
+
+function render() {
+  const hr = new Date().getHours();
+  $("greet").textContent = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
+
+  // themes
+  const act = S.themes.find(t => t.slug === S.theme) || S.themes[0];
+  if (act) { ball($("heroBall"), act.slug); $("heroName").textContent = act.name; }
+  const grid = $("themeGrid"); grid.innerHTML = "";
+  for (const t of S.themes) {
+    const b = document.createElement("button");
+    b.className = "pick" + (t.slug === S.theme ? " on" : "");
+    b.innerHTML = '<div class="ball"></div><div class="nm"></div>';
+    b.querySelector(".nm").textContent = t.name;
+    ball(b.querySelector(".ball"), t.slug);
+    b.onclick = () => askTheme(t);
+    grid.appendChild(b);
+  }
+
+  // alarm
+  const a = S.alarm, ht = hour12(a.h, a.m);
+  $("timeShown").innerHTML = ht.t + '<span class="ap">' + ht.ap + "</span>";
+  $("alarmTime").value = String(a.h).padStart(2, "0") + ":" + String(a.m).padStart(2, "0");
+  $("alarmOn").checked = a.on;
+  $("clockBig").classList.toggle("off", !a.on);
+  const st = $("alarmStatus");
+  st.classList.toggle("off", !a.on);
+  st.textContent = a.snoozed ? "Snoozed" : a.on ? (a.rep ? "On, weekdays" : "On, every day") : "Off";
+  segSet("alarmRep", a.rep);
+  $("alarmSndRow").hidden = !a.chime;
+  segSet("alarmSnd", a.chime ? a.snd : 0);
+
+  // settings
+  rangeSet("bright", pct(S.bright)); $("brightVal").textContent = pct(S.bright) + "%";
+  const idle = $("idle"); idle.innerHTML = "";
+  for (const [ms, label] of S.idleChoices) {
+    const o = new Option(label, ms); o.selected = ms === S.idle; idle.add(o);
+  }
+  rangeSet("vol", S.vol); $("volVal").textContent = S.vol + "%";
+  $("chimeOn").checked = S.chimeOn;
+  const ch = $("chime"); ch.innerHTML = "";
+  S.chimes.forEach((n, i) => { const o = new Option(n, i); o.selected = i === S.chime; ch.add(o); });
+  $("chimePickRow").hidden = !S.chimes.length;
+  rangeSet("chimeVol", S.chimeVol); $("chimeVolVal").textContent = S.chimeVol + "%";
+  rangeSet("tick", S.tick); $("tickVal").textContent = S.tick ? S.tick + "%" : "Off";
+  $("placeName").textContent = S.place || "Not set";
+  segSet("wx", S.wx);
+  $("aboutWifi").textContent = S.wifi;
+  $("aboutFw").textContent = S.fw;
+}
+
+function show(which) {
+  tab = which; localStorage.setItem("orb.tab", which);
+  for (const t of ["themes", "alarm", "settings"]) $("tab-" + t).hidden = t !== which;
+  for (const b of $("tabs").querySelectorAll("button")) b.classList.toggle("on", b.dataset.tab === which);
+  window.scrollTo(0, 0);
+}
+
+async function load() {
+  try {
+    S = await api("/api/state");
+    if (staleCheck(S)) return;
+    $("loading").hidden = true; $("offline").hidden = true; $("tabs").hidden = false;
+    render(); show(tab);
+    const standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+    $("tip").hidden = standalone || localStorage.getItem("orb.tipDone") === "1";
+  } catch (e) {
+    $("loading").hidden = true; $("offline").hidden = false; $("tabs").hidden = true;
+    for (const t of ["themes", "alarm", "settings"]) $("tab-" + t).hidden = true;
+    setTimeout(() => { if (!S) load(); }, 4000);
+  }
+}
+function hideTip() { $("tip").hidden = true; localStorage.setItem("orb.tipDone", "1"); }
+
+// ---- restarts: a new look or a new town ----------------------------------------------------
+let sheetGo = null;
+function openSheet(slug, title, text, go, fn) {
+  $("sheetBall").hidden = !slug; if (slug) ball($("sheetBall"), slug);
+  $("sheetTitle").textContent = title; $("sheetText").textContent = text;
+  $("sheetGo").textContent = go; sheetGo = fn; $("sheet").hidden = false;
+}
+function closeSheet() { $("sheet").hidden = true; }
+$("sheetGo").onclick = () => { closeSheet(); if (sheetGo) sheetGo(); };
+
+function askTheme(t) {
+  if (t.slug === S.theme) { toast(t.name + " is already on"); return; }
+  openSheet(t.slug, "Put on " + t.name + "?", "The Orb restarts to change its look. This takes a minute or two.",
+            "Put it on", () => restart("/theme", {slug: t.slug}, "Putting on " + t.name,
+            s => s.theme === t.slug));
+}
+// The Orb restarts, prepares the new look (the first time a look is worn this can take a
+// couple of minutes, and it is off the network meanwhile), then rejoins Wi-Fi.
+let restartRun = 0;
+async function restart(path, params, title, done) {
+  const run = ++restartRun;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const say = t => { $("busyText").textContent = t; };
+  const finish = (s, msg) => { S = s; render(); $("busy").hidden = true; toast(msg); };
+  $("busyTitle").textContent = title;
+  say("The Orb is restarting. Keep this page open.");
+  $("busyBack").hidden = true;
+  $("busy").hidden = false;
+  const ip = S && S.ip ? "http://" + S.ip : null;
+  // Ask the Orb how it is, by name and then by number: whichever answers first.
+  const ask = async () => {
+    try { return await api("/api/state", null, 5000, ""); } catch (e) {}
+    if (ip) try { return await api("/api/state", null, 4000, ip); } catch (e) {}
+    return null;
+  };
+  const start = Date.now();
+  let askedAt = Date.now(), tries = 1;
+  try { await api(path, params, 6000); } catch (e) {}
+  await sleep(4000);
+  while (Date.now() - start < 300000 && run === restartRun) {
+    const secs = (Date.now() - start) / 1000;
+    if (secs > 30) $("busyBack").hidden = false;
+    const s = await ask();
+    if (run !== restartRun) return;              // they went back to the app
+    if (s) {
+      if (staleCheck(s)) return;
+      if (done(s)) { finish(s, "All done"); return; }
+      const sinceAsk = (Date.now() - askedAt) / 1000;
+      if (s.up < sinceAsk) {
+        // It has restarted since we asked, but is not wearing what was asked for. Say what it
+        // is wearing rather than waiting for something that is not coming.
+        const t = (s.themes || []).find(x => x.slug === s.theme);
+        finish(s, "The Orb is wearing " + (t ? t.name : "its look") + " now"); return;
+      }
+      // It answered in the old look, and has been running since before we asked: the request
+      // never reached it (the Orb is sometimes busy for a few seconds). Ask again.
+      if (tries < 3 && secs > 6) {
+        tries++; askedAt = Date.now();
+        try { await api(path, params, 6000); } catch (e) {}
+        await sleep(4000);
+        continue;
+      }
+    } else if (secs > 25) {
+      say("Getting the new look ready. This can take a minute or two.");
+    }
+    await sleep(2000);
+  }
+  if (run === restartRun) { $("busy").hidden = true; load(); }
+}
+function leaveBusy() { restartRun++; $("busy").hidden = true; load(); }
+
+// ---- wiring --------------------------------------------------------------------------------
+for (const b of $("tabs").querySelectorAll("button")) b.onclick = () => show(b.dataset.tab);
+
+function pushAlarm(msg) {
+  const a = S.alarm;
+  api("/api/alarm", {on: a.on ? 1 : 0, h: a.h, m: a.m, rep: a.rep, snd: a.snd})
+    .then(r => { if (r && r.alarm) S.alarm = r.alarm; render(); toast(msg); })
+    .catch(() => toast("Couldn't reach the Orb"));
+}
+$("alarmTime").onchange = e => {
+  const [h, m] = e.target.value.split(":").map(Number);
+  if (isNaN(h)) return;
+  // Choosing a time means "wake me then", so it switches the alarm on, as the knob does.
+  Object.assign(S.alarm, {h, m, on: true});
+  const t = hour12(h, m); pushAlarm("Alarm set for " + t.t + " " + t.ap);
+};
+$("alarmOn").onchange = e => { S.alarm.on = e.target.checked; pushAlarm(S.alarm.on ? "Alarm on" : "Alarm off"); };
+for (const [id, k] of [["alarmRep", "rep"], ["alarmSnd", "snd"]])
+  $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; S.alarm[k] = +b.dataset.v; pushAlarm("Saved"); };
+$("alarmTest").onclick = () => api("/api/alarm-test", {}).then(() => toast("Ringing on the Orb, press the knob to stop"))
+  .catch(() => toast("Couldn't reach the Orb"));
+
+// Sliders move the Orb as you drag, and are saved when you let go.
+function slider(id, key, scale, label) {
+  const r = $(id); let busy = false, next = null;
+  const send = v => {
+    if (busy) { next = v; return; }
+    busy = true;
+    api("/api/set", {[key]: scale(v)}).catch(() => {}).finally(() => {
+      busy = false; if (next !== null) { const n = next; next = null; send(n); }
+    });
+  };
+  r.oninput = () => { paintRange(r); $(id + "Val").textContent = label(+r.value); send(+r.value); };
+  r.onchange = () => save({[key]: scale(+r.value), save: 1}, null);
+}
+slider("bright", "bright", v => Math.round(v * 2.55), v => v + "%");
+slider("vol", "vol", v => v, v => v + "%");
+slider("chimeVol", "chimeVol", v => v, v => v + "%");
+slider("tick", "tick", v => v, v => v ? v + "%" : "Off");
+$("idle").onchange = e => save({idle: e.target.value});
+$("chimeOn").onchange = e => save({chimeOn: e.target.checked ? 1 : 0}, e.target.checked ? "Chime on" : "Chime off");
+$("chime").onchange = e => { save({chime: e.target.value}); api("/api/chime-preview", {i: e.target.value}).catch(() => {}); };
+$("chimePlay").onclick = () => api("/api/chime-preview", {i: $("chime").value}).then(() => toast("Playing on the Orb")).catch(() => {});
+$("wx").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.wx = +b.dataset.v; segSet("wx", S.wx); save({wx: S.wx}); };
+
+$("placeChange").onclick = () => {
+  const box = $("placeSearch"); box.hidden = !box.hidden;
+  if (!box.hidden) { $("placeQ").value = ""; $("placeResults").innerHTML = ""; $("placeQ").focus(); }
+};
+let placeT;
+$("placeQ").oninput = e => {
+  clearTimeout(placeT);
+  const q = e.target.value.trim();
+  if (q.length < 3) { $("placeResults").innerHTML = ""; return; }
+  placeT = setTimeout(async () => {
+    $("placeResults").innerHTML = '<div class="hint">Looking&hellip;</div>';
+    try {
+      const list = await api("/api/places", {q});
+      const box = $("placeResults"); box.innerHTML = "";
+      if (!list.length) box.innerHTML = '<div class="hint">Nothing found. Try the nearest bigger town.</div>';
+      for (const p of list) {
+        const b = document.createElement("button"); b.textContent = p.name;
+        b.onclick = async () => {
+          try {
+            await api("/api/place", p);
+            S.place = p.name; $("placeName").textContent = p.name;
+            $("placeSearch").hidden = true;
+            toast("Weather is now for " + p.name.split(",")[0]);
+          } catch (err) { toast("Couldn't reach the Orb"); }
+        };
+        box.appendChild(b);
+      }
+    } catch (err) { $("placeResults").innerHTML = '<div class="hint">Couldn\'t search just now. Try again in a moment.</div>'; }
+  }, 600);
+};
+
+load();
+// Coming back to the app (from the Home Screen or another app): fresh state from the Orb, which
+// also catches a newer page and anything changed with the knob meanwhile.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && $("busy").hidden) load();
+});
+</script>
+</body>
+</html>
