@@ -12,12 +12,20 @@ namespace alarm_sound {
 
 // Does the worn theme ship a chime the alarm could use?
 bool themeChimeAvailable();
+// Is this look's chime on the card? "" asks about the worn look.
+bool chimeAvailable(const char *slug);
 
-void start(bool themeChime);
+// `chimeSlug`: nullptr rings the bell; otherwise that look's chime ("" = the worn look's),
+// or the bell if it is not there.
+void start(const char *chimeSlug);
 // Call while ringing with the time since it started; it handles the rise in volume and
 // repeats the sound.
 void update(uint32_t elapsedMs);
 void stop();
+
+// Play the sound once, at the Orb's volume and even when muted, so somebody choosing it can
+// hear it (the phone app's play buttons). Same `chimeSlug` as start(). Not while ringing.
+void preview(const char *chimeSlug);
 
 // The volume the alarm is playing at, 0..100, for a given time since it started.
 int levelAt(uint32_t elapsedMs);

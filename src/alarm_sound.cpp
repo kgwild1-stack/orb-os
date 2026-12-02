@@ -35,13 +35,35 @@ size_t   s_bellBytes = 0;
 bool     s_chime     = false;
 bool     s_active    = false;
 
-bool chime_path(char *out, size_t n) {
-    const char *slug = theme_select::activeSlug();
-    if (!slug || !*slug || !theme_style::hasAsset("chime.pcm")) return false;
+const char *s_want = nullptr;     // the slug start() was given, for platform_start()
+char s_wantBuf[40];
+
+// `want` "" is the worn look's chime, which it must still declare (a push never deletes an
+// old chime.pcm from the card). Any other look's chime is taken if its file is there: the
+// phone only offers the ones chime_library found in their looks' manifests.
+bool chime_path(char *out, size_t n, const char *want = "") {
+    if (!want) return false;
+    const char *slug = want;
+    if (!*slug) {
+        slug = theme_select::activeSlug();
+        if (!slug || !*slug || !theme_style::hasAsset("chime.pcm")) return false;
+    }
+    if (strchr(slug, '/') || strstr(slug, "..")) return false;
 #ifdef ARDUINO
     snprintf(out, n, "/themes/%s/chime.pcm", slug);
+    if (*want) {
+        theme_sd::lock();
+        const bool there = SD.exists(out);
+        theme_sd::unlock();
+        return there;
+    }
 #else
     snprintf(out, n, "sim/sdcard/themes/%s/chime.pcm", slug);
+    if (*want) {
+        FILE *f = fopen(out, "rb");
+        if (!f) return false;
+        fclose(f);
+    }
 #endif
     return true;
 }
@@ -114,7 +136,7 @@ uint32_t chime_length_ms(const char *path) {
 void platform_start() {
     s_nextAtMs = 0;
     if (s_chime) {
-        if (!chime_path(s_chimePath, sizeof(s_chimePath))) s_chime = false;
+        if (!chime_path(s_chimePath, sizeof(s_chimePath), s_want)) s_chime = false;
         else {
             s_chimeMs = chime_length_ms(s_chimePath);
             if (s_chimeMs == 0) s_chime = false;
@@ -171,7 +193,7 @@ bool open_device() {
 
 bool load_chime() {
     char path[96];
-    if (!chime_path(path, sizeof(path))) return false;
+    if (!chime_path(path, sizeof(path), s_want)) return false;
     FILE *f = fopen(path, "rb");
     if (!f) return false;
     fseek(f, 0, SEEK_END);
@@ -241,12 +263,35 @@ int levelAt(uint32_t elapsedMs) {
     return START_LEVEL + (int)((100 - START_LEVEL) * (uint64_t)elapsedMs / RISE_MS);
 }
 
-void start(bool themeChime) {
+bool chimeAvailable(const char *slug) {
+    char path[96];
+    return chime_path(path, sizeof(path), slug ? slug : "");
+}
+
+void start(const char *chimeSlug) {
     if (s_active) stop();
     s_active = true;
-    s_chime = themeChime;
+    s_chime = chimeSlug != nullptr;
+    snprintf(s_wantBuf, sizeof(s_wantBuf), "%s", chimeSlug ? chimeSlug : "");
+    s_want = s_wantBuf;
     platform_start();
     update(0);
+}
+
+void preview(const char *chimeSlug) {
+    if (s_active) return;            // it is ringing: that is the sound already
+#ifdef ARDUINO
+    char path[96];
+    if (chimeSlug && chime_path(path, sizeof(path), chimeSlug)) {
+        audio_play_file(path, true);                         // true: plays even when muted
+    } else if (ensure_bell()) {
+        // The bell stays allocated afterwards: stop() frees it, and freeing it here could
+        // pull it from under the player.
+        audio_play_pcm((const uint8_t *)s_bell, s_bellBytes, true /* ignore mute */, 100);
+    }
+#else
+    SLOG("[alarm] preview %s (no sound in the simulator outside an alarm)\n", chimeSlug ? chimeSlug : "bell");
+#endif
 }
 
 void update(uint32_t elapsedMs) {

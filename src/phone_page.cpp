@@ -9,6 +9,7 @@
 #include "display.h"
 #include <Preferences.h>
 #include "alarm_sound.h"
+#include "chime_library.h"
 #include "config.h"
 #include "theme_sd.h"
 #include "theme_select.h"
@@ -146,6 +147,33 @@ void start_kind(char *out, size_t n) {
     if (!out[0]) snprintf(out, n, "clock");
 }
 
+// Which screens are in the knob's menu. A theme lists the screens it wants (theme.json "apps"),
+// and the phone can turn any of them on or off on top of that, kept here as "on_<kind>":
+// absent means "as the theme says". Settings always stays: it is how the Orb gets fixed. The
+// Phone screen is never in the menu: Settings > Phone app opens it (phone_qr.h).
+bool can_toggle(const char *kind) {
+    return strcmp(kind, "settings") && strcmp(kind, "phone") && strcmp(kind, "other");
+}
+void pref_key(char *out, size_t n, const char *kind) { snprintf(out, n, "on_%s", kind); }
+int screen_choice(const char *kind) {      // -1 the theme's choice, 0 off, 1 on
+    char key[16]; pref_key(key, sizeof(key), kind);
+    Preferences p;
+    int v = -1;
+    if (p.begin(PREF_NS, true)) { v = p.getChar(key, -1); p.end(); }
+    return v;
+}
+void apply_screen_choices() {
+    static bool done = false;   // once: the boot start screen and the web server both ask
+    if (done) return;
+    done = true;
+    for (int i = 0; i < app_shell::count(); ++i) {
+        const char *k = kind_of(i);
+        if (!can_toggle(k)) continue;
+        const int c = screen_choice(k);
+        if (c >= 0) app_shell::setHidden(i, c == 0);
+    }
+}
+
 void screens_json() {
     char start[16];
     start_kind(start, sizeof(start));
@@ -153,11 +181,12 @@ void screens_json() {
     jf(",\"screens\":[");
     bool first = true;
     for (int i = 0; i < app_shell::count(); ++i) {
-        if (app_shell::hiddenAt(i)) continue;
         const char *k = kind_of(i);
+        if (!can_toggle(k)) continue;
         jf("%s{\"i\":%d,\"kind\":", first ? "" : ",", i); jstr(k);
         jf(",\"name\":"); jstr(app_shell::nameAt(i));
-        jf(",\"show\":%s,\"boot\":%s}", can_show(i) ? "true" : "false", can_start_on(k) ? "true" : "false");
+        jf(",\"on\":%s,\"show\":%s,\"boot\":%s}", app_shell::hiddenAt(i) ? "false" : "true",
+           can_show(i) ? "true" : "false", can_start_on(k) ? "true" : "false");
         first = false;
     }
     jf("]");
@@ -179,12 +208,41 @@ const uint32_t IDLE_MS[]  = { 0, 28800000UL, 14400000UL, 7200000UL, 3600000UL, 1
 const char *IDLE_LABEL[]  = { "Never", "After 8 hours", "After 4 hours", "After 2 hours", "After 1 hour",
                               "After 30 min", "After 10 min", "After 2 min" };
 
+// The alarm's sound as the phone names it: "bell", or the look whose chime it is. "The worn
+// look's chime" (what the knob picks) is named as that look.
+const char *alarm_sound_id(const orb_alarm::Settings &a) {
+    const char *slug = orb_alarm::soundSlug(a);
+    if (!slug) return "bell";
+    if (!*slug) return theme_select::activeSlug();
+    return slug;
+}
+// A look's chime that the phone may choose: one chime_library found in its look's manifest.
+bool is_alarm_chime(const char *slug) {
+    if (!slug || !*slug) return false;
+    for (int i = 0; i < chime_library::count(); ++i)
+        if (!strcmp(chime_library::slug(i), slug)) return true;
+    return false;
+}
+
 void alarm_json() {
     const orb_alarm::Settings &a = orb_alarm::settings();
-    jf("{\"on\":%s,\"h\":%d,\"m\":%d,\"rep\":%d,\"snd\":%d,\"chime\":%s,\"snoozed\":%s}",
-       a.on ? "true" : "false", a.hour, a.minute, (int)a.repeat, (int)a.sound,
-       alarm_sound::themeChimeAvailable() ? "true" : "false",
-       orb_alarm::snoozed(nullptr) ? "true" : "false");
+    jf("{\"on\":%s,\"h\":%d,\"m\":%d,\"rep\":%d,\"days\":%d,\"snd\":",
+       a.on ? "true" : "false", a.hour, a.minute, (int)a.repeat, (int)a.days);
+    jstr(alarm_sound_id(a));
+    jf(",\"snoozed\":%s}", orb_alarm::snoozed(nullptr) ? "true" : "false");
+}
+
+// The bell, then every look's chime.
+void alarm_sounds_json() {
+    jf(",\"alarmSounds\":[{\"id\":\"bell\",\"name\":\"Bell\"}");
+    for (int i = 0; i < chime_library::count(); ++i) {
+        const char *slug = chime_library::slug(i);
+        if (!*slug) continue;                       // a built-in hourly chime, not an alarm sound
+        char name[56];
+        snprintf(name, sizeof(name), "%s chime", chime_library::name(i));
+        jf(",{\"id\":"); jstr(slug); jf(",\"name\":"); jstr(name); jf("}");
+    }
+    jf("]");
 }
 
 void handle_state() {
@@ -236,6 +294,7 @@ void handle_state() {
         if (s_len + themesLen < JSON_CAP) { memcpy(s_json + s_len, themesJson, themesLen); s_len += themesLen; s_json[s_len] = 0; }
     }
     jf(",\"alarm\":"); alarm_json();
+    alarm_sounds_json();
 
     jf(",\"bright\":%d,\"idle\":%u,\"idleChoices\":[", host_get_brightness(), (unsigned)host_get_idle_ms());
     for (size_t i = 0; i < sizeof(IDLE_MS) / sizeof(IDLE_MS[0]); ++i) {
@@ -282,6 +341,16 @@ void handle_set() {
         const float km = s_web->arg("rangeKm").toFloat();
         if (km >= 5 && km <= 500) host_set_range_km(km);
     }
+    if (s_web->hasArg("screen")) {   // screen=<kind>&on=1|0: in the knob's menu or not
+        const String k = s_web->arg("screen");
+        if (!can_toggle(k.c_str())) { send_err(400, "that screen stays"); return; }
+        const bool on = arg_int("on", 1) != 0;
+        char key[16]; pref_key(key, sizeof(key), k.c_str());
+        Preferences p;
+        if (p.begin(PREF_NS, false)) { p.putChar(key, on ? 1 : 0); p.end(); }
+        for (int i = 0; i < app_shell::count(); ++i)
+            if (!strcmp(kind_of(i), k.c_str())) app_shell::setHidden(i, !on);
+    }
     if (s_web->hasArg("start")) {
         const String k = s_web->arg("start");
         if (!can_start_on(k.c_str())) { send_err(400, "not a screen to start on"); return; }
@@ -291,13 +360,25 @@ void handle_set() {
     send_ok();
 }
 
+// rep is orb_alarm::Repeat's number (0 every day, 1 weekdays, 2 just once, 3 picked days),
+// days its bits (bit 0 Sunday), snd "bell" or a look whose chime it is.
 void handle_alarm() {
+    log_req();
     orb_alarm::Settings a = orb_alarm::settings();
-    if (s_web->hasArg("on"))  a.on = arg_int("on", 0) != 0;
-    if (s_web->hasArg("h"))   a.hour = arg_int("h", a.hour);
-    if (s_web->hasArg("m"))   a.minute = arg_int("m", a.minute);
-    if (s_web->hasArg("rep")) a.repeat = arg_int("rep", 0) ? orb_alarm::REPEAT_WEEKDAYS : orb_alarm::REPEAT_EVERY_DAY;
-    if (s_web->hasArg("snd")) a.sound = arg_int("snd", 0) ? orb_alarm::SOUND_THEME_CHIME : orb_alarm::SOUND_BELL;
+    if (s_web->hasArg("on"))   a.on = arg_int("on", 0) != 0;
+    if (s_web->hasArg("h"))    a.hour = arg_int("h", a.hour);
+    if (s_web->hasArg("m"))    a.minute = arg_int("m", a.minute);
+    if (s_web->hasArg("rep"))  a.repeat = (orb_alarm::Repeat)constrain(arg_int("rep", 0), 0, 3);
+    if (s_web->hasArg("days")) a.days = (unsigned char)(arg_int("days", 0) & 0x7F);
+    if (s_web->hasArg("snd")) {
+        const String v = s_web->arg("snd");
+        if (v == "bell" || v == "0") { a.sound = orb_alarm::SOUND_BELL; a.chime[0] = 0; }
+        else if (v == "1")           { a.sound = orb_alarm::SOUND_THEME_CHIME; a.chime[0] = 0; }   // an older page
+        else if (is_alarm_chime(v.c_str())) {
+            a.sound = orb_alarm::SOUND_THEME_CHIME;
+            snprintf(a.chime, sizeof(a.chime), "%s", v.c_str());
+        } else { send_err(400, "no such sound"); return; }
+    }
     orb_alarm::set(a);   // clamps, saves, and takes effect at once
     if (!json_begin()) { send_ok(); return; }
     jf("{\"ok\":true,\"alarm\":"); alarm_json(); jf("}");
@@ -313,12 +394,23 @@ void handle_client_log() {
     send_ok();
 }
 
-void handle_alarm_test() { send_ok(); orb_alarm::ringNow(); }
+void handle_alarm_test() { log_req(); send_ok(); orb_alarm::ringNow(); }
+
+// One ring of an alarm sound, from the Alarm tab's play buttons: snd as for /api/alarm.
+void handle_alarm_sound() {
+    log_req();
+    const String v = s_web->arg("snd");
+    if (v != "bell" && !is_alarm_chime(v.c_str())) { send_err(400, "no such sound"); return; }
+    send_ok();
+    alarm_sound::preview(v == "bell" ? nullptr : v.c_str());
+}
 
 void handle_chime_preview() {
+    log_req();
     const int i = arg_int("i", -1);
     if (i < 0 || i >= host_chime_count()) { send_err(400, "no such chime"); return; }
     send_ok();
+    Serial.printf("[phone] chime preview %d \"%s\"\n", i, host_chime_name(i));
     host_chime_preview(i);
 }
 
@@ -568,6 +660,7 @@ namespace phone_page {
 
 void begin(WebServer &web) {
     s_web = &web;
+    apply_screen_choices();   // every screen is registered by now (main.cpp adds them earlier in setup)
     web.on("/", HTTP_GET, handle_page);
     web.on("/api/state", HTTP_GET, handle_state);
     web.on("/api/set", HTTP_POST, handle_set);
@@ -576,6 +669,7 @@ void begin(WebServer &web) {
     web.on("/api/screen", HTTP_POST, handle_screen);
     web.on("/api/alarm-test", HTTP_POST, handle_alarm_test);
     web.on("/api/chime-preview", HTTP_POST, handle_chime_preview);
+    web.on("/api/alarm-sound", HTTP_POST, handle_alarm_sound);
     web.on("/api/places", HTTP_POST, handle_places);
     web.on("/api/place", HTTP_POST, handle_place);
     web.on("/api/thumb", HTTP_GET, handle_thumb);
@@ -585,6 +679,7 @@ void begin(WebServer &web) {
 }
 
 int startScreen() {
+    apply_screen_choices();   // runs before begin() at boot, and a turned-on screen can be the start
     char k[16];
     start_kind(k, sizeof(k));
     for (int i = 0; i < app_shell::count(); ++i)

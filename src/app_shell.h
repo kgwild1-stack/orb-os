@@ -174,4 +174,7 @@ namespace app_shell {
     // Returns "" for an index that does not exist, so a caller cannot walk off the end.
     const char *nameAt(int idx);
     bool        hiddenAt(int idx);
+    // This fork: turn a screen on or off in the knob's menu while running (the phone app's
+    // screen switches, phone_page.cpp). Same flag add() takes, so cycling skips it at once.
+    void        setHidden(int idx, bool hidden);
 }

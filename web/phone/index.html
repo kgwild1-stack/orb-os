@@ -147,16 +147,65 @@ nav button.on{color:var(--accent)}
 .offline{text-align:center;padding:70px 20px}
 .offline h3{font-size:22px;margin:0 0 8px}
 .offline p{color:var(--soft);margin:0 0 22px}
+
+/* home */
+.wear{display:flex;align-items:center;gap:16px;padding:16px;width:100%;border:0;font:inherit;color:var(--ink);text-align:left}
+.wear .ball{width:92px;height:92px;flex:none}
+.wear .w1{display:block;font-size:14px;color:var(--soft)}
+.wear .w2{display:block;font-size:21px;font-weight:700;line-height:1.2}
+.wear .w3{display:block;font-size:15px;color:var(--accent);font-weight:600;margin-top:4px}
+.chev{flex:none;color:var(--soft)}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.chip{border:0;font:inherit;font-weight:600;font-size:15px;border-radius:16px;padding:14px 4px 12px;display:flex;flex-direction:column;
+  align-items:center;gap:6px;background:var(--card);color:var(--ink);box-shadow:0 1px 2px var(--shade);min-height:84px}
+.chip svg{color:var(--accent)}
+.chip.on{background:var(--accent);color:var(--accent-ink)}
+.chip.on svg{color:var(--accent-ink)}
+.chip:active{transform:scale(.97)}
+.acard{display:flex;align-items:center;gap:14px;padding:14px 16px}
+.acard .t{flex:1;border:0;background:none;font:inherit;color:var(--ink);text-align:left;padding:0}
+.acard .big{display:block;font-size:30px;font-weight:300;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.acard .big .ap{font-size:16px;font-weight:500;color:var(--soft);margin-left:4px}
+.acard .st{display:block;font-size:15px;color:var(--on);font-weight:600}
+.acard .st.off{color:var(--soft);font-weight:500}
+.count{float:right;text-transform:none;letter-spacing:0;font-weight:500}
+
+/* alarm */
+.seg4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.days{display:flex;justify-content:space-between;margin-top:12px;gap:4px}
+.day{width:42px;height:42px;border-radius:50%;border:0;font:inherit;font-size:15px;font-weight:600;background:var(--card);color:var(--ink);box-shadow:0 1px 2px var(--shade)}
+.day.on{background:var(--accent);color:var(--accent-ink)}
+.snd{flex:1;border:0;background:none;display:flex;align-items:center;gap:12px;text-align:left;font:inherit;color:var(--ink);padding:0;min-height:44px}
+.radio{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line)}
+.snd.on .radio{border:7px solid var(--accent)}
+.snd.on{font-weight:600}
+
+/* welcome: the Home Screen guide, one Safari step at a time */
+.welcome{position:fixed;inset:0;background:var(--bg);z-index:25;display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top) + 40px) 24px calc(env(safe-area-inset-bottom) + 24px);overflow-y:auto}
+.welcome .lbl{margin:0;font-size:14px;font-weight:600;color:var(--accent);text-align:center}
+.welcome h3{margin:8px 0;font-size:28px;line-height:1.2;letter-spacing:-.02em;text-align:center}
+.welcome .body{margin:0 0 24px;font-size:17px;color:var(--soft);text-align:center;min-height:48px}
+.welcome .art{align-self:center;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.welcome .foot{margin-top:auto;padding-top:24px;display:flex;flex-direction:column;gap:10px}
+.dots{display:flex;gap:7px;justify-content:center;margin-bottom:6px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--accent)}
+.appicon{width:110px;height:110px;border-radius:26px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
+.mock{width:290px;height:290px;border-radius:28px;background:var(--card);box-shadow:0 10px 30px var(--shade);position:relative;overflow:hidden}
+.mock .gl{height:12px;border-radius:6px;background:var(--line)}
+.mock .bar{position:absolute;left:0;right:0;bottom:0;height:70px;background:var(--bg);border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 16px}
+.mock .addr{flex:1;height:38px;border-radius:12px;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--soft)}
+.mock .menu{position:absolute;left:14px;right:14px;bottom:14px;background:var(--card);border-radius:16px;box-shadow:0 6px 22px rgba(0,0,0,.18);overflow:hidden}
+.mock .mrow{display:flex;align-items:center;gap:12px;height:44px;padding:0 16px;border-top:1px solid var(--line);font-size:15px;font-weight:500}
+.mock .mrow:first-child{border-top:0}
+.mock .mrow.hot{background:rgba(180,106,42,.12);font-weight:700}
+.ring{position:absolute;border:3px solid var(--accent);border-radius:14px;box-shadow:0 0 0 6px rgba(180,106,42,.18)}
+.tapme{position:absolute;background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:700;padding:4px 9px;border-radius:99px;white-space:nowrap}
 </style>
 </head>
 <body>
 <main>
-  <div class="banner" id="tip" hidden>
-    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:var(--accent);flex:none"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
-    <p><b>Keep this on your Home Screen.</b> Tap the Share button below, then <b>Add to Home Screen</b>.</p>
-    <button aria-label="Close" onclick="hideTip()">&times;</button>
-  </div>
-
   <section id="loading" class="offline"><div class="spin" style="margin:0 auto"></div></section>
 
   <section id="offline" class="offline" hidden>
@@ -167,31 +216,42 @@ nav button.on{color:var(--accent)}
     <button class="btn ghost" onclick="clearTimeout(retryTimer);load()">Try again</button>
   </section>
 
-  <!-- THEMES -->
-  <section id="tab-themes" hidden>
-    <h1>Your Orb</h1>
-    <p class="sub" id="greet">&nbsp;</p>
-    <div class="card hero">
-      <div class="ball" id="heroBall"></div>
-      <div class="name" id="heroName"></div>
-      <div class="note">is on your Orb now</div>
+  <!-- HOME -->
+  <section id="tab-home" hidden>
+    <p class="sub" id="greet" style="margin:14px 0 0">&nbsp;</p>
+    <h1 style="margin-top:2px">Your Orb</h1>
+    <div class="card" style="margin-top:14px">
+      <button class="wear" id="wearing" style="background:none">
+        <div class="ball" id="heroBall"></div>
+        <span style="flex:1"><span class="w1">Wearing</span><span class="w2" id="heroName"></span><span class="w3">Change the look</span></span>
+        <svg class="chev" width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 2l6 6-6 6"/></svg>
+      </button>
     </div>
-    <h2>Choose a look</h2>
-    <div class="grid" id="themeGrid"></div>
-    <p class="hint">Tap a look to put it on. The Orb restarts to change, which takes a minute or two.</p>
+
+    <h2>Show on the Orb</h2>
+    <div class="chips" id="chips"></div>
+
+    <h2>Brightness</h2>
+    <div class="card"><div class="row stack">
+      <div class="sl"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/></svg>
+      <input type="range" id="bright" min="3" max="100" step="1" aria-label="Brightness"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></div>
+      <span id="brightVal" hidden></span>
+    </div></div>
+
+    <h2>Alarm</h2>
+    <div class="card acard">
+      <button class="t" id="homeAlarm"><span class="big" id="homeAlarmTime"></span><span class="st" id="homeAlarmNote"></span></button>
+      <input type="checkbox" class="switch" id="homeAlarmOn" aria-label="Alarm on">
+    </div>
   </section>
 
-  <!-- SCREENS -->
-  <section id="tab-screens" hidden>
-    <h1>Screens</h1>
-    <p class="sub">Tap one to show it on the Orb now.</p>
-    <div class="card" id="screenList"></div>
-    <h2>When the Orb starts</h2>
-    <div class="card">
-      <div class="row"><div class="label">Start on<small>after a restart or power cut</small></div>
-        <select id="startOn"></select></div>
-    </div>
-    <p class="hint">On the Orb, turn the knob to move between screens at any time.</p>
+  <!-- LOOKS -->
+  <section id="tab-looks" hidden>
+    <h1>Looks</h1>
+    <p class="sub">Tap a look to put it on your Orb.</p>
+    <h2>On your Orb <span class="count" id="lookCount"></span></h2>
+    <div class="grid" id="themeGrid"></div>
+    <p class="hint">Your Orb holds 8 looks. For more, use Orb Studio on a computer.</p>
   </section>
 
   <!-- ALARM -->
@@ -206,13 +266,16 @@ nav button.on{color:var(--accent)}
         <div class="status off" id="alarmStatus">Off</div>
       </div>
       <div class="row"><div class="label">Alarm on</div><input type="checkbox" class="switch" id="alarmOn"></div>
-      <div class="row stack"><div>Repeat</div>
-        <div class="seg" id="alarmRep"><button data-v="0">Every day</button><button data-v="1">Weekdays</button></div></div>
-      <div class="row stack" id="alarmSndRow"><div>Sound</div>
-        <div class="seg" id="alarmSnd"><button data-v="0">Bell</button><button data-v="1">Theme chime</button></div></div>
     </div>
+
+    <h2>Repeat</h2>
+    <div class="seg seg4" id="alarmRep"><button data-v="2">Just once</button><button data-v="0">Every day</button><button data-v="1">Weekdays</button><button data-v="3">Pick days</button></div>
+    <div class="days" id="alarmDays" hidden></div>
+
+    <h2>Sound</h2>
+    <div class="card" id="alarmSounds"></div>
     <div style="margin-top:16px"><button class="btn ghost" id="alarmTest">Ring it now to test</button></div>
-    <p class="hint">When it rings: <b>press</b> the knob to stop, or <b>turn</b> it to snooze for 9 minutes. It starts soft and gets louder, and plays even when the Orb is muted.</p>
+    <p class="hint">The play buttons ring a sound once on the Orb. When the alarm rings: <b>press</b> the knob to stop, or <b>turn</b> it to snooze for 9 minutes. It starts soft and gets louder, and plays even when the Orb is muted.</p>
   </section>
 
   <!-- SETTINGS -->
@@ -220,28 +283,33 @@ nav button.on{color:var(--accent)}
     <h1>Settings</h1>
     <p class="sub">Changes happen on the Orb right away.</p>
 
-    <h2>Screen</h2>
+    <h2>Screens</h2>
+    <div class="card" id="screenSwitches"></div>
+    <div class="card" style="margin-top:10px">
+      <div class="row"><div class="label">Start on<small>after a restart or power cut</small></div>
+        <select id="startOn"></select></div>
+    </div>
+    <p class="hint">Turn the knob on the Orb to move between the screens that are on.</p>
+
+    <h2>Screen dimming</h2>
     <div class="card">
-      <div class="row stack"><div class="top"><span>Brightness</span><span class="val" id="brightVal"></span></div>
-        <div class="sl"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/></svg>
-        <input type="range" id="bright" min="3" max="100" step="1"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></div></div>
       <div class="row"><div class="label">Dim the screen<small>when nobody has touched the knob</small></div>
         <select id="idle"></select></div>
     </div>
 
-    <h2>Sound</h2>
+    <h2>Sound and chimes</h2>
     <div class="card">
       <div class="row stack"><div class="top"><span>Volume</span><span class="val" id="volVal"></span></div>
         <div class="sl"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z"/></svg>
-        <input type="range" id="vol" min="0" max="100" step="1"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></div></div>
+        <input type="range" id="vol" min="0" max="100" step="1" aria-label="Volume"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></div></div>
       <div class="row"><div class="label">Chime on the hour</div><input type="checkbox" class="switch" id="chimeOn"></div>
       <div class="row" id="chimePickRow"><div class="label">Chime</div>
         <select id="chime"></select>
         <button class="icon" id="chimePlay" aria-label="Play this chime"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></button></div>
       <div class="row stack"><div class="top"><span>Chime loudness</span><span class="val" id="chimeVolVal"></span></div>
-        <input type="range" id="chimeVol" min="0" max="100" step="1"></div>
+        <input type="range" id="chimeVol" min="0" max="100" step="1" aria-label="Chime loudness"></div>
       <div class="row stack"><div class="top"><span>Clock ticking</span><span class="val" id="tickVal"></span></div>
-        <input type="range" id="tick" min="0" max="100" step="1"></div>
+        <input type="range" id="tick" min="0" max="100" step="1" aria-label="Clock ticking"></div>
     </div>
 
     <h2>Weather</h2>
@@ -278,14 +346,14 @@ nav button.on{color:var(--accent)}
     <div class="card">
       <div class="row"><div class="label">Wi&#8209;Fi</div><span class="val" id="aboutWifi"></span></div>
       <div class="row"><div class="label">Software</div><span class="val" id="aboutFw"></span></div>
-      <div class="row"><div class="label">Advanced settings</div><a class="link" href="/legacy" style="text-decoration:none">Open</a></div>
+      <div class="row"><div class="label">Home Screen guide<small>put this app on your Home Screen</small></div><button class="link" onclick="openWelcome()">Show me</button></div>
     </div>
   </section>
 </main>
 
 <nav id="tabs" hidden>
-  <button data-tab="themes"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18" fill="currentColor" opacity=".35"/></svg>Looks</button>
-  <button data-tab="screens"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Screens</button>
+  <button data-tab="home"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button data-tab="looks"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18" fill="currentColor" opacity=".35"/></svg>Looks</button>
   <button data-tab="alarm"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 2M4 5.5 6.5 3M20 5.5 17.5 3"/></svg>Alarm</button>
   <button data-tab="settings"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>Settings</button>
 </nav>
@@ -296,7 +364,7 @@ nav button.on{color:var(--accent)}
     <h3 id="sheetTitle"></h3>
     <p id="sheetText"></p>
     <button class="btn" id="sheetGo"></button>
-    <button class="btn ghost" onclick="closeSheet()">Not now</button>
+    <button class="btn ghost" id="sheetNo" onclick="closeSheet()">Cancel</button>
   </div>
 </div>
 <div class="busy" id="busy" hidden>
@@ -304,6 +372,62 @@ nav button.on{color:var(--accent)}
   <h3 id="busyTitle"></h3>
   <p id="busyText"></p>
   <button class="btn ghost" id="busyBack" hidden onclick="leaveBusy()" style="margin-top:28px;max-width:280px">Back to the app</button>
+</div>
+
+<!-- The Home Screen guide. Drawn after Safari on Kevin's iPhone, whose menu button is three lines. -->
+<div class="welcome" id="welcome" hidden>
+  <p class="lbl" id="wLabel"></p>
+  <h3 id="wTitle"></h3>
+  <p class="body" id="wBody"></p>
+  <div class="art" data-step="0">
+    <img class="appicon" src="/apple-touch-icon.png" alt="">
+    <p style="margin:0;color:var(--soft)">Three quick taps in Safari. We'll show you each one.</p>
+  </div>
+  <div class="art" data-step="1"><div class="mock">
+    <div style="padding:22px 18px;display:flex;flex-direction:column;gap:10px"><div class="gl" style="width:70%"></div><div class="gl" style="width:90%"></div><div class="gl" style="width:55%"></div></div>
+    <div class="bar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--soft)"><path d="M15 5l-7 7 7 7"/></svg>
+      <div class="addr" id="wAddr">theorb</div>
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 7h14M5 12h14M5 17h14"/></svg></div>
+    <div class="ring" style="right:6px;bottom:12px;width:44px;height:44px"></div>
+    <span class="tapme" style="right:10px;bottom:66px">Tap here</span>
+  </div></div>
+  <div class="art" data-step="2"><div class="mock">
+    <div class="menu">
+      <div class="mrow"><div class="gl" style="width:55%"></div></div>
+      <div class="mrow hot"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent)"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Share</div>
+      <div class="mrow"><div class="gl" style="width:45%"></div></div>
+      <div class="mrow"><div class="gl" style="width:62%"></div></div>
+    </div>
+    <div class="ring" style="left:10px;right:10px;bottom:102px;height:46px"></div>
+    <span class="tapme" style="right:22px;bottom:156px">Tap here</span>
+  </div></div>
+  <div class="art" data-step="3"><div class="mock">
+    <div style="padding:18px 0 0">
+      <div style="display:flex;gap:10px;padding:0 16px 14px"><div style="width:44px;height:44px;border-radius:12px;background:var(--line)"></div><div style="width:44px;height:44px;border-radius:12px;background:var(--line)"></div><div style="width:44px;height:44px;border-radius:12px;background:var(--line)"></div><div style="width:44px;height:44px;border-radius:12px;background:var(--line)"></div></div>
+      <div class="mrow"><div class="gl" style="width:50%"></div></div>
+      <div class="mrow"><div class="gl" style="width:38%"></div></div>
+      <div class="mrow hot"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent)"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Add to Home Screen</div>
+      <div class="mrow"><div class="gl" style="width:44%"></div></div>
+    </div>
+    <div class="ring" style="left:6px;right:6px;top:160px;height:46px"></div>
+    <span class="tapme" style="right:18px;top:128px">Scroll down, then tap</span>
+  </div></div>
+  <div class="art" data-step="4"><div class="mock">
+    <div style="display:flex;justify-content:space-between;align-items:center;height:52px;padding:0 16px;border-bottom:1px solid var(--line);font-size:15px"><span style="color:var(--soft)">Cancel</span><span style="font-weight:600">Add to Home Screen</span><span style="color:var(--accent);font-weight:700">Add</span></div>
+    <div style="display:flex;gap:14px;align-items:center;padding:22px 18px"><img src="/apple-touch-icon.png" alt="" style="width:60px;height:60px;border-radius:14px"><div style="font-size:17px;font-weight:600">Orb</div></div>
+    <div class="ring" style="right:4px;top:6px;width:54px;height:40px"></div>
+    <span class="tapme" style="right:8px;top:54px">Tap Add</span>
+  </div></div>
+  <div class="art" data-step="5">
+    <img class="appicon" src="/apple-touch-icon.png" alt="">
+    <p style="margin:0;font-weight:600">Orb</p>
+  </div>
+  <div class="foot">
+    <div class="dots" id="wDots"></div>
+    <button class="btn" id="wNext"></button>
+    <button class="btn ghost" id="wBack">Back</button>
+    <button class="link" id="wSkip" style="align-self:center">Not now</button>
+  </div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -321,7 +445,7 @@ function staleCheck(s) {
   return true;
 }
 let S = null;                 // the Orb's state, from /api/state
-let tab = localStorage.getItem("orb.tab") || "themes";
+let tab = localStorage.getItem("orb.tab") || "home";
 
 // ---- talking to the Orb -------------------------------------------------------------------
 // Every request has a time limit. Without one, a request sent while the Orb was restarting
@@ -409,7 +533,7 @@ function rangeSet(id, v) { const r = $(id); r.value = v; paintRange(r); }
 function paintRange(r) { r.style.setProperty("--p", ((r.value - r.min) / (r.max - r.min) * 100) + "%"); }
 function pct(b) { return Math.round(b / 255 * 100); }
 
-const TABS = ["themes", "screens", "alarm", "settings"];
+const TABS = ["home", "looks", "alarm", "settings"];
 // An icon for each kind of screen the Orb reports (phone_page.cpp, kind_of()).
 const ICONS = {
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
@@ -419,33 +543,137 @@ const ICONS = {
   ticker: '<path d="M3 17l5.5-5.5 4 4L21 7M15 7h6v6"/>',
   camera: '<rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/>',
   alarm: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 2M4 5.5 6.5 3M20 5.5 17.5 3"/>',
-  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
   other: '<circle cx="12" cy="12" r="8.5"/>'
 };
-const ABOUT = {clock: "The time", flight: "Planes overhead, live", weather: "Forecast and rain radar",
-  news: "Headlines", ticker: "Stock prices", camera: "Live webcams", alarm: "Your alarm", phone: "The code for this app"};
+// Short names for the buttons; a theme may call a screen something longer ("Flight Tracker").
+const SHORT = {clock: "Clock", flight: "Flights", weather: "Weather", news: "News", ticker: "Stocks", camera: "Webcams", alarm: "Alarm"};
+const ABOUT = {clock: "The time", flight: "Planes overhead, live", weather: "Forecast", news: "Headlines",
+  ticker: "Stock prices", camera: "Live webcams", alarm: "Set and stop it with the knob"};
+const icon = kind => '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">' + (ICONS[kind] || ICONS.other) + "</svg>";
 
-function renderScreens() {
-  const list = $("screenList"); list.innerHTML = "";
+// Home: a button for each screen in the knob's menu. Instant, no question: a screen is not a look.
+function renderChips() {
+  const box = $("chips"); box.innerHTML = "";
   for (const sc of S.screens.filter(x => x.show)) {
     const b = document.createElement("button");
-    b.className = "scr";
-    const on = sc.i === S.screen;
-    b.innerHTML = '<span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">' +
-      (ICONS[sc.kind] || ICONS.other) + '</svg></span><span class="nm"></span>' +
-      (on ? '<span class="now">On now</span>' : '<span class="go">Show</span>');
-    b.querySelector(".nm").innerHTML = "";
-    b.querySelector(".nm").append(sc.name, Object.assign(document.createElement("small"), {textContent: ABOUT[sc.kind] || ""}));
+    b.className = "chip" + (sc.i === S.screen ? " on" : "");
+    b.innerHTML = icon(sc.kind);
+    b.append(SHORT[sc.kind] || sc.name);
     b.onclick = async () => {
-      try { await api("/api/screen", {i: sc.i}); S.screen = sc.i; renderScreens(); toast(sc.name + " is on the Orb"); }
+      try { await api("/api/screen", {i: sc.i}); S.screen = sc.i; renderChips(); toast((SHORT[sc.kind] || sc.name) + " is on the Orb"); }
       catch (e) { toast("Couldn't reach the Orb"); }
     };
-    list.appendChild(b);
+    box.appendChild(b);
   }
+}
+
+// Settings: which screens are in the knob's menu, and which one the Orb starts on.
+function renderScreens() {
+  const list = $("screenSwitches"); list.innerHTML = "";
+  for (const sc of S.screens) {
+    const row = document.createElement("div");
+    row.className = "row";
+    const lab = document.createElement("div");
+    lab.className = "label";
+    lab.append(SHORT[sc.kind] || sc.name, Object.assign(document.createElement("small"), {textContent: ABOUT[sc.kind] || ""}));
+    const sw = Object.assign(document.createElement("input"), {type: "checkbox", className: "switch", checked: sc.on});
+    sw.setAttribute("aria-label", SHORT[sc.kind] || sc.name);
+    sw.onchange = async () => {
+      try {
+        await api("/api/set", {screen: sc.kind, on: sw.checked ? 1 : 0});
+        sc.on = sc.show = sw.checked;
+        renderChips(); renderStart();
+        toast((SHORT[sc.kind] || sc.name) + (sw.checked ? " is on" : " is off"));
+      } catch (e) { sw.checked = !sw.checked; toast("Couldn't reach the Orb"); }
+    };
+    row.append(lab, sw);
+    list.appendChild(row);
+  }
+  renderStart();
+}
+function renderStart() {
   const st = $("startOn"); st.innerHTML = "";
-  for (const sc of S.screens.filter(x => x.boot)) {
-    const o = new Option(sc.name, sc.kind); o.selected = sc.kind === S.start; st.add(o);
+  for (const sc of S.screens.filter(x => x.boot && (x.on || x.kind === S.start))) {
+    const o = new Option(SHORT[sc.kind] || sc.name, sc.kind); o.selected = sc.kind === S.start; st.add(o);
   }
+}
+
+// ---- the alarm ----------------------------------------------------------------------------
+// orb_alarm::Repeat: 0 every day, 1 weekdays, 2 just once, 3 picked days (bit 0 Sunday).
+const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+function rings(a, wday) {
+  if (a.rep === 1) return wday >= 1 && wday <= 5;
+  if (a.rep === 3) return (a.days >> wday & 1) === 1;
+  return true;
+}
+// When it next rings, by this phone's clock: "today", "tomorrow" or a weekday, or "" if never.
+function nextRing(a) {
+  const now = new Date();
+  for (let d = 0; d < 8; d++) {
+    const t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, a.h, a.m);
+    if (t > now && rings(a, t.getDay())) return d === 0 ? "today" : d === 1 ? "tomorrow" : DAY[t.getDay()];
+  }
+  return "";
+}
+function pickedDays(a) {
+  const out = [];
+  for (const w of [1, 2, 3, 4, 5, 6, 0]) if (a.days >> w & 1) out.push(DAY[w].slice(0, 3));
+  return out.join(", ");
+}
+function alarmNote(a) {
+  if (a.snoozed) return "Snoozed";
+  if (!a.on) return "Off";
+  const when = nextRing(a);
+  if (!when) return "On, but no days are picked";
+  if (a.rep === 2) return "Rings once, " + when + ", then turns off";
+  const next = ". Rings " + when;
+  if (a.rep === 1) return "Weekdays" + next;
+  if (a.rep === 3) return pickedDays(a) + next;
+  return "Every day" + next;
+}
+
+function renderAlarm() {
+  const a = S.alarm, ht = hour12(a.h, a.m);
+  $("timeShown").innerHTML = ht.t + '<span class="ap">' + ht.ap + "</span>";
+  $("alarmTime").value = String(a.h).padStart(2, "0") + ":" + String(a.m).padStart(2, "0");
+  $("alarmOn").checked = a.on;
+  $("clockBig").classList.toggle("off", !a.on);
+  const note = alarmNote(a);
+  $("alarmStatus").classList.toggle("off", !a.on && !a.snoozed);
+  $("alarmStatus").textContent = note;
+  segSet("alarmRep", a.rep);
+  const days = $("alarmDays"); days.hidden = a.rep !== 3; days.innerHTML = "";
+  for (const w of [0, 1, 2, 3, 4, 5, 6]) {
+    const b = document.createElement("button");
+    b.className = "day" + (a.days >> w & 1 ? " on" : "");
+    b.textContent = DAY[w][0];
+    b.setAttribute("aria-label", DAY[w]);
+    b.setAttribute("aria-pressed", a.days >> w & 1 ? "true" : "false");
+    b.onclick = () => { S.alarm.days ^= 1 << w; pushAlarm("Saved"); };
+    days.appendChild(b);
+  }
+  const list = $("alarmSounds"); list.innerHTML = "";
+  for (const s of S.alarmSounds || [{id: "bell", name: "Bell"}]) {
+    const row = document.createElement("div"); row.className = "row";
+    const pick = document.createElement("button");
+    pick.className = "snd" + (s.id === a.snd ? " on" : "");
+    pick.setAttribute("aria-pressed", s.id === a.snd ? "true" : "false");
+    pick.innerHTML = '<span class="radio"></span>';
+    pick.append(s.name);
+    pick.onclick = () => { S.alarm.snd = s.id; pushAlarm("The alarm will play " + s.name); };
+    const play = document.createElement("button");
+    play.className = "icon";
+    play.setAttribute("aria-label", "Play " + s.name + " on the Orb");
+    play.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>';
+    play.onclick = () => api("/api/alarm-sound", {snd: s.id}).then(() => toast("Playing on the Orb")).catch(() => toast("Couldn't reach the Orb"));
+    row.append(pick, play);
+    list.appendChild(row);
+  }
+  // Home's card
+  $("homeAlarmTime").innerHTML = ht.t + '<span class="ap">' + ht.ap + "</span>";
+  $("homeAlarmNote").textContent = note;
+  $("homeAlarmNote").classList.toggle("off", !a.on && !a.snoozed);
+  $("homeAlarmOn").checked = a.on;
 }
 
 // ---- the flight tracker -------------------------------------------------------------------
@@ -490,9 +718,11 @@ function render() {
   const hr = new Date().getHours();
   $("greet").textContent = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
 
-  // themes
+  // home and looks
   const act = S.themes.find(t => t.slug === S.theme) || S.themes[0];
   if (act) { ball($("heroBall"), act.slug); $("heroName").textContent = act.name; }
+  renderChips();
+  rangeSet("bright", pct(S.bright));
   const grid = $("themeGrid"); grid.innerHTML = "";
   for (const t of S.themes) {
     const b = document.createElement("button");
@@ -503,24 +733,12 @@ function render() {
     b.onclick = () => askTheme(t);
     grid.appendChild(b);
   }
+  $("lookCount").textContent = S.themes.length + " of 8";
 
-  renderScreens();
-
-  // alarm
-  const a = S.alarm, ht = hour12(a.h, a.m);
-  $("timeShown").innerHTML = ht.t + '<span class="ap">' + ht.ap + "</span>";
-  $("alarmTime").value = String(a.h).padStart(2, "0") + ":" + String(a.m).padStart(2, "0");
-  $("alarmOn").checked = a.on;
-  $("clockBig").classList.toggle("off", !a.on);
-  const st = $("alarmStatus");
-  st.classList.toggle("off", !a.on);
-  st.textContent = a.snoozed ? "Snoozed" : a.on ? (a.rep ? "On, weekdays" : "On, every day") : "Off";
-  segSet("alarmRep", a.rep);
-  $("alarmSndRow").hidden = !a.chime;
-  segSet("alarmSnd", a.chime ? a.snd : 0);
+  renderAlarm();
 
   // settings
-  rangeSet("bright", pct(S.bright)); $("brightVal").textContent = pct(S.bright) + "%";
+  renderScreens();
   const idle = $("idle"); idle.innerHTML = "";
   for (const [ms, label] of S.idleChoices) {
     const o = new Option(label, ms); o.selected = ms === S.idle; idle.add(o);
@@ -540,6 +758,7 @@ function render() {
 }
 
 function show(which) {
+  if (!TABS.includes(which)) which = "home";
   tab = which; localStorage.setItem("orb.tab", which);
   for (const t of TABS) $("tab-" + t).hidden = t !== which;
   for (const b of $("tabs").querySelectorAll("button")) b.classList.toggle("on", b.dataset.tab === which);
@@ -632,9 +851,9 @@ async function loadOnce() {
     remember(S);
     $("loading").hidden = true; $("offline").hidden = true; $("tabs").hidden = false;
     render(); show(tab);
-    const standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
-    $("tip").hidden = standalone || localStorage.getItem("orb.tipDone") === "1";
-    afterLoad();
+    // First time in Safari: the step-by-step Home Screen guide, unless a sheet has something
+    // more pressing to say.
+    if (!afterLoad() && !standalone() && localStorage.getItem("orb.welcomeDone") !== "1" && $("welcome").hidden) openWelcome();
   } catch (e) {
     $("loading").hidden = true; $("offline").hidden = false; $("tabs").hidden = true;
     for (const t of TABS) $("tab-" + t).hidden = true;
@@ -661,33 +880,37 @@ function scheduleRetry() {
 }
 // Once loaded: say so if we just followed the Orb to a new address, or if this page was opened
 // by name (an older icon), which the address now replaces.
+// Returns whether it said anything.
 function afterLoad() {
   if (/[?&]moved=1/.test(location.search)) {
     history.replaceState(null, "", "/");
-    openSheet(null, "Found your Orb", "It has a new address on your Wi\u2011Fi. To keep your Home Screen icon working, add it again: Share, then Add to Home Screen.", "OK", null);
-    return;
+    openSheet(null, "Found your Orb", "It has a new address on your Wi\u2011Fi. To keep your Home Screen icon working, add it again: Settings, then Home Screen guide.", "OK", null);
+    return true;
   }
   if (/\.local$/.test(location.hostname) && S && S.ip && localStorage.getItem("orb.addrNudge") !== "1") {
     localStorage.setItem("orb.addrNudge", "1");
     openSheet(null, "A more reliable link", "Open the Orb by its address instead, then add that to your Home Screen. It connects every time, on any Wi\u2011Fi.", "Open it",
               () => location.replace("http://" + S.ip + "/"));
+    return true;
   }
+  return /\.local$/.test(location.hostname);   // the guide belongs on the address, not the name
 }
-function hideTip() { $("tip").hidden = true; localStorage.setItem("orb.tipDone", "1"); }
+const standalone = () => navigator.standalone || matchMedia("(display-mode: standalone)").matches;
 
 // ---- restarts: a new look or a new town ----------------------------------------------------
 let sheetGo = null;
+// With nothing to do (fn null) it is a notice: one button, no Cancel.
 function openSheet(slug, title, text, go, fn) {
   $("sheetBall").hidden = !slug; if (slug) ball($("sheetBall"), slug);
   $("sheetTitle").textContent = title; $("sheetText").textContent = text;
-  $("sheetGo").textContent = go; sheetGo = fn; $("sheet").hidden = false;
+  $("sheetGo").textContent = go; sheetGo = fn; $("sheetNo").hidden = !fn; $("sheet").hidden = false;
 }
 function closeSheet() { $("sheet").hidden = true; }
 $("sheetGo").onclick = () => { closeSheet(); if (sheetGo) sheetGo(); };
 
 function askTheme(t) {
   if (t.slug === S.theme) { toast(t.name + " is already on"); return; }
-  openSheet(t.slug, "Put on " + t.name + "?", "The Orb restarts to change its look. This takes a minute or two.",
+  openSheet(t.slug, "Put " + t.name + " on your Orb?", "The Orb restarts to change its look. It takes a minute or two.",
             "Put it on", () => restart("/theme", {slug: t.slug}, "Putting on " + t.name,
             s => s.theme === t.slug));
 }
@@ -752,14 +975,44 @@ async function restart(path, params, title, done) {
 }
 function leaveBusy() { restartRun++; $("busy").hidden = true; load(); }
 
+
+// ---- the Home Screen guide ---------------------------------------------------------------------
+// One Safari step at a time, as agreed on the mockup canvas. Shown once, the first time the app
+// opens in Safari; Settings > Home Screen guide brings it back.
+const WELCOME = [
+  {label: "Welcome", title: "Your Orb is connected", body: "Let’s put it on your Home Screen, so it opens like an app.", next: "Show me how"},
+  {label: "Step 1 of 3", title: "Tap the menu button", body: "It’s the three lines at the bottom of Safari, beside the address.", next: "I tapped it"},
+  {label: "Step 2 of 3", title: "Tap Share", body: "A menu opens. Tap Share.", next: "I tapped it"},
+  {label: "Step 3 of 3", title: "Tap Add to Home Screen", body: "Scroll down the list a little to find it.", next: "I tapped it"},
+  {label: "Last tap", title: "Tap Add", body: "At the top right. The Orb is now on your Home Screen.", next: "Done"},
+  {label: "All set", title: "Open the Orb from your Home Screen", body: "Look for this icon. You can close Safari now.", next: "OK"}
+];
+let wStep = 0;
+function openWelcome() { wStep = 0; $("wAddr").textContent = location.hostname; drawWelcome(); $("welcome").hidden = false; }
+function closeWelcome() { $("welcome").hidden = true; localStorage.setItem("orb.welcomeDone", "1"); }
+function drawWelcome() {
+  const s = WELCOME[wStep];
+  $("wLabel").textContent = s.label; $("wTitle").textContent = s.title; $("wBody").textContent = s.body;
+  $("wNext").textContent = s.next;
+  for (const a of $("welcome").querySelectorAll(".art")) a.hidden = +a.dataset.step !== wStep;
+  $("wBack").hidden = wStep === 0 || wStep === WELCOME.length - 1;
+  $("wSkip").hidden = wStep !== 0;
+  $("wDots").innerHTML = WELCOME.map((_, k) => '<i class="' + (k === wStep ? "on" : "") + '"></i>').join("");
+}
+$("wNext").onclick = () => { if (wStep === WELCOME.length - 1) closeWelcome(); else { wStep++; drawWelcome(); } };
+$("wBack").onclick = () => { if (wStep > 0) { wStep--; drawWelcome(); } };
+$("wSkip").onclick = closeWelcome;
+
 // ---- wiring --------------------------------------------------------------------------------
 for (const b of $("tabs").querySelectorAll("button")) b.onclick = () => show(b.dataset.tab);
+$("wearing").onclick = () => show("looks");
+$("homeAlarm").onclick = () => show("alarm");
 
 function pushAlarm(msg) {
   const a = S.alarm;
-  api("/api/alarm", {on: a.on ? 1 : 0, h: a.h, m: a.m, rep: a.rep, snd: a.snd})
-    .then(r => { if (r && r.alarm) S.alarm = r.alarm; render(); toast(msg); })
-    .catch(() => toast("Couldn't reach the Orb"));
+  api("/api/alarm", {on: a.on ? 1 : 0, h: a.h, m: a.m, rep: a.rep, days: a.days, snd: a.snd})
+    .then(r => { if (r && r.alarm) S.alarm = r.alarm; renderAlarm(); toast(msg); })
+    .catch(() => { toast("Couldn't reach the Orb"); load(); });
 }
 $("alarmTime").onchange = e => {
   const [h, m] = e.target.value.split(":").map(Number);
@@ -768,9 +1021,15 @@ $("alarmTime").onchange = e => {
   Object.assign(S.alarm, {h, m, on: true});
   const t = hour12(h, m); pushAlarm("Alarm set for " + t.t + " " + t.ap);
 };
-$("alarmOn").onchange = e => { S.alarm.on = e.target.checked; pushAlarm(S.alarm.on ? "Alarm on" : "Alarm off"); };
-for (const [id, k] of [["alarmRep", "rep"], ["alarmSnd", "snd"]])
-  $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; S.alarm[k] = +b.dataset.v; pushAlarm("Saved"); };
+for (const id of ["alarmOn", "homeAlarmOn"])
+  $(id).onchange = e => { S.alarm.on = e.target.checked; pushAlarm(S.alarm.on ? "Alarm on" : "Alarm off"); };
+$("alarmRep").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  S.alarm.rep = +b.dataset.v;
+  // Picking days with none picked yet starts from the weekdays, rather than an alarm that never rings.
+  if (S.alarm.rep === 3 && !S.alarm.days) S.alarm.days = 0x3E;
+  pushAlarm(b.textContent);
+};
 $("alarmTest").onclick = () => api("/api/alarm-test", {}).then(() => toast("Ringing on the Orb, press the knob to stop"))
   .catch(() => toast("Couldn't reach the Orb"));
 
@@ -802,7 +1061,7 @@ $("fRange").onchange = e => { S.flight.rangeKm = +e.target.value; save({rangeKm:
 $("startOn").onchange = e => { S.start = e.target.value; save({start: e.target.value}, "The Orb will start on " + e.target.selectedOptions[0].text); };
 $("chimeOn").onchange = e => save({chimeOn: e.target.checked ? 1 : 0}, e.target.checked ? "Chime on" : "Chime off");
 $("chime").onchange = e => { save({chime: e.target.value}); api("/api/chime-preview", {i: e.target.value}).catch(() => {}); };
-$("chimePlay").onclick = () => api("/api/chime-preview", {i: $("chime").value}).then(() => toast("Playing on the Orb")).catch(() => {});
+$("chimePlay").onclick = () => api("/api/chime-preview", {i: $("chime").value}).then(() => toast("Playing on the Orb")).catch(() => toast("Couldn't reach the Orb"));
 $("wx").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.wx = +b.dataset.v; segSet("wx", S.wx); save({wx: S.wx}); };
 
 $("placeChange").onclick = () => {

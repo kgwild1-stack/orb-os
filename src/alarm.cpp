@@ -44,8 +44,11 @@ constexpr const char *SIM_FILE = "sim/alarm.txt";
 void clamp(orb_alarm::Settings &s) {
     if (s.hour < 0 || s.hour > 23)     s.hour = 7;
     if (s.minute < 0 || s.minute > 59) s.minute = 0;
-    if (s.repeat != orb_alarm::REPEAT_WEEKDAYS) s.repeat = orb_alarm::REPEAT_EVERY_DAY;
+    if (s.repeat < orb_alarm::REPEAT_EVERY_DAY || s.repeat > orb_alarm::REPEAT_DAYS) s.repeat = orb_alarm::REPEAT_EVERY_DAY;
+    s.days &= 0x7F;
     if (s.sound != orb_alarm::SOUND_THEME_CHIME) s.sound = orb_alarm::SOUND_BELL;
+    s.chime[sizeof(s.chime) - 1] = 0;
+    if (s.sound == orb_alarm::SOUND_BELL) s.chime[0] = 0;
 }
 
 void load() {
@@ -58,22 +61,31 @@ void load() {
         s_set.minute = p.getInt("m", 0);
         s_set.repeat = (orb_alarm::Repeat)p.getInt("rep", 0);
         s_set.sound  = (orb_alarm::Sound)p.getInt("snd", 0);
+        s_set.days   = p.getUChar("days", 0x3E);
+        p.getString("chime", s_set.chime, sizeof(s_set.chime));
         p.end();
     }
 #else
     if (FILE *f = fopen(SIM_FILE, "r")) {
-        int on = 0, h = 7, m = 0, rep = 0, snd = 0;
+        int on = 0, h = 7, m = 0, rep = 0, snd = 0, days = 0x3E;
+        char chime[orb_alarm::CHIME_SLUG_LEN] = "-";
         if (fscanf(f, "%d %d %d %d %d", &on, &h, &m, &rep, &snd) == 5) {
             s_set.on = on != 0; s_set.hour = h; s_set.minute = m;
             s_set.repeat = (orb_alarm::Repeat)rep; s_set.sound = (orb_alarm::Sound)snd;
+            if (fscanf(f, "%d %31s", &days, chime) == 2) {     // written since the phone app's repeat days
+                s_set.days = (unsigned char)days;
+                snprintf(s_set.chime, sizeof(s_set.chime), "%s", strcmp(chime, "-") ? chime : "");
+            }
         }
         fclose(f);
     }
 #endif
     clamp(s_set);
-    ALOG("[alarm] %s, %02d:%02d, %s, %s\n", s_set.on ? "on" : "off", s_set.hour, s_set.minute,
-         s_set.repeat == orb_alarm::REPEAT_WEEKDAYS ? "weekdays" : "every day",
-         s_set.sound == orb_alarm::SOUND_THEME_CHIME ? "theme chime" : "bell");
+    char rep[48];
+    orb_alarm::repeatLabel(s_set, rep, sizeof(rep));
+    ALOG("[alarm] %s, %02d:%02d, %s, %s%s\n", s_set.on ? "on" : "off", s_set.hour, s_set.minute, rep,
+         s_set.sound == orb_alarm::SOUND_THEME_CHIME ? "chime " : "bell", s_set.sound == orb_alarm::SOUND_THEME_CHIME
+         ? (s_set.chime[0] ? s_set.chime : "(worn look)") : "");
 }
 
 void save() {
@@ -85,12 +97,14 @@ void save() {
         p.putInt("m", s_set.minute);
         p.putInt("rep", (int)s_set.repeat);
         p.putInt("snd", (int)s_set.sound);
+        p.putUChar("days", s_set.days);
+        p.putString("chime", s_set.chime);
         p.end();
     }
 #else
     if (FILE *f = fopen(SIM_FILE, "w")) {
-        fprintf(f, "%d %d %d %d %d\n", s_set.on ? 1 : 0, s_set.hour, s_set.minute,
-                (int)s_set.repeat, (int)s_set.sound);
+        fprintf(f, "%d %d %d %d %d %d %s\n", s_set.on ? 1 : 0, s_set.hour, s_set.minute,
+                (int)s_set.repeat, (int)s_set.sound, (int)s_set.days, s_set.chime[0] ? s_set.chime : "-");
         fclose(f);
     }
 #endif
@@ -109,10 +123,10 @@ void start_ringing(const char *why) {
     s_ringing = true;
     s_ringStartMs = lv_tick_get();
     s_lastWakeMs = s_ringStartMs;
-    const bool chime = s_set.sound == orb_alarm::SOUND_THEME_CHIME && alarm_sound::themeChimeAvailable();
-    ALOG("[alarm] ringing (%s), %s\n", why, chime ? "theme chime" : "bell");
+    const char *slug = orb_alarm::soundSlug(s_set);
+    ALOG("[alarm] ringing (%s), %s %s\n", why, slug ? "chime" : "bell", slug && *slug ? slug : "");
     wake_screen();
-    alarm_sound::start(chime);
+    alarm_sound::start(slug);   // falls back to the bell if that chime is not there any more
     alarm_view::showRinging();
     ++s_changes;
 }
@@ -127,7 +141,8 @@ void stop_ringing() {
 
 bool day_matches(const struct tm &ti) {
     if (s_set.repeat == orb_alarm::REPEAT_WEEKDAYS) return ti.tm_wday >= 1 && ti.tm_wday <= 5;
-    return true;
+    if (s_set.repeat == orb_alarm::REPEAT_DAYS)     return (s_set.days >> ti.tm_wday) & 1;
+    return true;   // every day, and "just once", which turns itself off when it rings
 }
 
 #ifndef ARDUINO
@@ -209,12 +224,43 @@ void tick() {
         if (key != s_lastFiredKey) {
             s_lastFiredKey = key;
             s_snoozeUntil = 0;
+            if (s_set.repeat == orb_alarm::REPEAT_ONCE) {
+                // Rung, so it is used up. Snoozing still works: that is a time of its own.
+                s_set.on = false;
+                save();
+                ++s_changes;
+            }
             start_ringing("alarm time");
         }
     }
 }
 
 bool ringing() { return s_ringing; }
+
+const char *soundSlug(const Settings &s) {
+    if (s.sound != SOUND_THEME_CHIME) return nullptr;
+    if (s.chime[0]) return s.chime;
+    return alarm_sound::themeChimeAvailable() ? "" : nullptr;
+}
+
+void repeatLabel(const Settings &s, char *out, int n) {
+    switch (s.repeat) {
+        case REPEAT_WEEKDAYS: snprintf(out, n, "Weekdays"); return;
+        case REPEAT_ONCE:     snprintf(out, n, "Just once"); return;
+        case REPEAT_DAYS: {
+            static const char *const D[7] = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
+            int len = 0;
+            out[0] = 0;
+            for (int d = 1; d <= 7; ++d) {                 // the week from Monday, as people say it
+                const int w = d % 7;
+                if (((s.days >> w) & 1) && len < n) len += snprintf(out + len, n - len, "%s%s", len ? " " : "", D[w]);
+            }
+            if (!out[0]) snprintf(out, n, "No days");
+            return;
+        }
+        default: snprintf(out, n, "Every day"); return;
+    }
+}
 
 void input(int delta, bool pressed) {
     if (!s_ringing) return;

@@ -30,6 +30,7 @@ void rescan();
 
 int         count();
 const char *name(int idx);      // bounds-checked; "" past the end
+const char *slug(int idx);      // this fork: the look a chime came from; "" for a built-in
 int         selected();         // index into the current list
 void        select(int idx);    // persists the identity, loads the audio
 void        preview(int idx);   // play one now, ignoring mute, for the picker

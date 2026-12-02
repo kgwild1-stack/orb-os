@@ -108,12 +108,17 @@ void row_text(int r, char *out, size_t n) {
             else { format_time(t, sizeof(t), s.hour, s.minute); snprintf(out, n, "Time: %s", t); }
             break;
         }
-        case ROW_REPEAT:
-            snprintf(out, n, "Repeat: %s", s.repeat == orb_alarm::REPEAT_WEEKDAYS ? "Weekdays" : "Every day");
+        case ROW_REPEAT: {
+            char r[40];
+            orb_alarm::repeatLabel(s, r, sizeof(r));
+            snprintf(out, n, "Repeat: %s", r);
             break;
+        }
         case ROW_SOUND: {
-            const bool chime = s.sound == orb_alarm::SOUND_THEME_CHIME && alarm_sound::themeChimeAvailable();
-            snprintf(out, n, "Sound: %s", chime ? "Theme chime" : "Bell");
+            // A chime picked on the phone may be another look's: "Chime" covers both.
+            const char *slug = orb_alarm::soundSlug(s);
+            const bool chime = slug && alarm_sound::chimeAvailable(slug);
+            snprintf(out, n, "Sound: %s", chime ? (*slug ? "Chime" : "Theme chime") : "Bell");
             break;
         }
         default: snprintf(out, n, "Test alarm"); break;
@@ -278,15 +283,21 @@ void onPress() {
             }
             break;
         case ROW_REPEAT:
-            s.repeat = s.repeat == orb_alarm::REPEAT_WEEKDAYS ? orb_alarm::REPEAT_EVERY_DAY : orb_alarm::REPEAT_WEEKDAYS;
+            // Every day, Weekdays, Just once. Picked days are set on the phone; a press here
+            // moves on from them to Every day.
+            s.repeat = s.repeat == orb_alarm::REPEAT_EVERY_DAY ? orb_alarm::REPEAT_WEEKDAYS
+                     : s.repeat == orb_alarm::REPEAT_WEEKDAYS  ? orb_alarm::REPEAT_ONCE
+                     :                                           orb_alarm::REPEAT_EVERY_DAY;
             orb_alarm::set(s);
             break;
         case ROW_SOUND:
-            // Only offer the chime when the worn theme has one.
+            // Bell or the worn theme's chime, and only when it has one. Any other look's chime
+            // is chosen on the phone; a press here goes back to the bell.
             if (s.sound == orb_alarm::SOUND_THEME_CHIME || !alarm_sound::themeChimeAvailable())
                 s.sound = orb_alarm::SOUND_BELL;
             else
                 s.sound = orb_alarm::SOUND_THEME_CHIME;
+            s.chime[0] = 0;
             orb_alarm::set(s);
             break;
         case ROW_TEST:

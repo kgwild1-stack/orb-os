@@ -176,6 +176,12 @@ const char *chime_library::name(int idx) {
     return s_list[idx].name;
 }
 
+// This fork: the phone app's alarm sounds are each look's chime, named by look (phone_page.cpp).
+const char *chime_library::slug(int idx) {
+    if (idx < 0 || idx >= s_count) return "";
+    return s_list[idx].slug;
+}
+
 int chime_library::selected() { return s_sel; }
 
 void chime_library::select(int idx) {
