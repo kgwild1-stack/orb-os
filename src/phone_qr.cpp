@@ -10,10 +10,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdint.h>
 
 #ifdef ARDUINO
 #include <Arduino.h>
 #include <Preferences.h>
+#include "phone_page.h"       // startScreen(): where a press goes after the first-time code
 #include <WiFi.h>
 #endif
 
@@ -258,6 +260,28 @@ void onEnter() {
     if (s_pauseNext) { s_pauseNext = false; s_pauseUntil = lv_tick_get() + AFTER_SETUP_PAUSE_MS; }
     attach_art();
     refresh();
+}
+
+// Settings > Phone app. Deferred: this is called from inside Settings' own press handler,
+// and switching screens there could free Settings under it.
+static bool s_fromSettings = false;
+void openFromSettings() {
+    s_fromSettings = true;
+    lv_async_call([](void *) { app_shell::selectApp(app_shell::APP_PHONE); }, nullptr);
+}
+
+// A press leaves: back to Settings if that is where it was opened, otherwise (the first time
+// after setup) on to the screen the Orb starts on.
+void onPress() {
+    int to = app_shell::APP_SETTINGS;
+    if (!s_fromSettings) {
+        to = app_shell::APP_CLOCK;
+#ifdef ARDUINO
+        if (const int start = phone_page::startScreen(); start > 0) to = start;
+#endif
+    }
+    s_fromSettings = false;
+    lv_async_call([](void *p) { app_shell::selectApp((int)(intptr_t)p); }, (void *)(intptr_t)to);
 }
 
 void onExit() {

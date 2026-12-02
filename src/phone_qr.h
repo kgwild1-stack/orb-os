@@ -7,7 +7,7 @@
 //   - JOIN: on the first-boot "Use my phone instead" page. Scanning it offers to join
 //     "The Orb Setup", and once joined the phone opens the Wi-Fi setup page by itself.
 //     Nobody has to find the network in Settings or spell its name.
-//   - CONTROL: on the Phone screen in the knob menu. Scanning it opens the Orb's own page in
+//   - CONTROL: on the Phone screen, opened from Settings > Phone app. Scanning it opens the Orb's own page in
 //     Safari, by the Orb's address rather than theorb.local (mesh Wi-Fi drops .local lookups),
 //     so the Home Screen icon they add from it keeps working.
 //
@@ -17,8 +17,10 @@
 // phone that did the setup is still finding its way back to home WiFi.
 //
 // Called from Zion's code in a few lines:
-//   - settings_view.cpp builds the first-boot phone page with buildJoinPage();
-//   - main.cpp and sim_main.cpp register the Phone screen (app_shell::APP_PHONE);
+//   - settings_view.cpp builds the first-boot phone page with buildJoinPage(), shows it first
+//     after a reset, and opens the Phone screen from its Phone app row (openFromSettings());
+//   - main.cpp and sim_main.cpp register the Phone screen (app_shell::APP_PHONE), hidden from
+//     the knob's rotation;
 //   - main.cpp calls rememberToShow() when the Orb needs setup, and takeRemembered() on a
 //     connected boot to decide whether to open the Phone screen.
 #include <lvgl.h>
@@ -46,6 +48,10 @@ lv_obj_t *build();
 void destroy();
 void onEnter();
 void onExit();
+// The knob's press on the Phone screen: back to Settings, or on to the start screen.
+void onPress();
+// Settings > Phone app.
+void openFromSettings();
 
 // Show the Phone screen once, on the next boot that reaches the home network. Kept in NVS
 // so it survives the reboot that ends setup.

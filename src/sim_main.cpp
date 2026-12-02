@@ -690,9 +690,10 @@ static void sim_register_apps(lv_obj_t *radarScreen) {
     // This fork: the alarm clock, just before Settings, matching main.cpp.
     app_shell::addLazy("Alarm", alarm_view::build, alarm_view::destroy, alarm_view::onPress,
                        alarm_view::onTurn, true, alarm_view::onEnter, alarm_view::onExit);
-    // This fork: the phone control QR code, after the Alarm (app_shell::APP_PHONE).
-    app_shell::addLazy("Phone", phone_qr::build, phone_qr::destroy, nullptr, nullptr, false,
-                       phone_qr::onEnter, phone_qr::onExit);
+    // This fork: the phone control QR code (app_shell::APP_PHONE). Hidden from the knob's
+    // rotation: Settings > Phone app opens it, and a press goes back.
+    app_shell::addLazy("Phone", phone_qr::build, phone_qr::destroy, phone_qr::onPress, nullptr, false,
+                       phone_qr::onEnter, phone_qr::onExit, true);
     app_shell::add(settingsview::screen(), theme_style::names().settings,
                    settingsview::onPress, settingsview::onTurn, true, settingsview::onEnter, settingsview::onExit, false);
     app_shell::verifySlots(settingsview::screen());   // same check the device runs, same reason

@@ -2957,9 +2957,10 @@ void setup() {
     // This fork: the alarm clock, just before Settings (app_shell::APP_ALARM).
     app_shell::addLazy("Alarm", alarm_view::build, alarm_view::destroy, alarm_view::onPress,
                        alarm_view::onTurn, true, alarm_view::onEnter, alarm_view::onExit);
-    // This fork: the phone control QR code, after the Alarm (app_shell::APP_PHONE).
-    app_shell::addLazy("Phone", phone_qr::build, phone_qr::destroy, nullptr, nullptr, false,
-                       phone_qr::onEnter, phone_qr::onExit);
+    // This fork: the phone control QR code (app_shell::APP_PHONE). Hidden from the knob's
+    // rotation: Settings > Phone app opens it, and a press goes back.
+    app_shell::addLazy("Phone", phone_qr::build, phone_qr::destroy, phone_qr::onPress, nullptr, false,
+                       phone_qr::onEnter, phone_qr::onExit, true);
     // Settings is built the first time somebody opens it, not here. It was the single
     // largest holder of internal RAM on the device — 909 LVGL allocations and ~24 KB,
     // measured 2026-10-06 — for the screen reached least often, and internal RAM is the
