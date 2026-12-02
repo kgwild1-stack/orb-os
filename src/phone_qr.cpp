@@ -211,7 +211,9 @@ void buildJoinPage(lv_obj_t *page) {
     lv_obj_align(code, LV_ALIGN_CENTER, 0, -26);
     add_text(page, "or join \"The Orb Setup\"", &lv_font_montserrat_18, grey, 92, 360);
     add_text(page, "A setup page opens by itself.", &lv_font_montserrat_18, grey, 118, 360);
-    add_text(page, LV_SYMBOL_LEFT "  Back", &lv_font_montserrat_26, grey, 158, 200);
+    // The code comes first after a reset; a press goes to the choice of setting it up with
+    // the knob instead.
+    add_text(page, "Or push to use the knob", &lv_font_montserrat_20, white, 160, 320);
 }
 
 lv_obj_t *build() {

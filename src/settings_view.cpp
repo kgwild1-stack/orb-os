@@ -1459,12 +1459,12 @@ void settingsview::onPress() {
     if (s_mode == MODE_NO_SDCARD) {
         // Said once. Where it goes next is whatever the boot would have shown anyway: the
         // WiFi choice if there is also no network, otherwise out to the app switcher.
-        if (s_pendingWifiSetup) { s_pendingWifiSetup = false; s_fbSel = FB_ONDEVICE; show_page(MODE_FIRSTBOOT); }
+        if (s_pendingWifiSetup) { s_pendingWifiSetup = false; s_fbSel = FB_ONDEVICE; show_page(MODE_FIRSTBOOT_PHONE); }   // this fork: the setup code first
         else { app_shell::setCaptured(false); app_shell::openSwitcher(); }
         return;
     }
     if (s_mode == MODE_FIRSTBOOT_PHONE) {
-        s_fbSel = FB_ONDEVICE;      // Back lands on the on-device row, as agreed
+        s_fbSel = FB_ONDEVICE;      // the press lands on the on-device row, as agreed
         show_page(MODE_FIRSTBOOT);
         return;
     }
@@ -2513,15 +2513,15 @@ void settingsview::openNoSdCardNotice(bool alsoNeedsWifi) {
 
 void settingsview::openWifiSetupPrompt() {
     if (!s_screen) return;   // not built; see the note above this function
-    // The choice screen first, not the scan. Both paths lead somewhere that works, and the
-    // on-device one is pre-selected so the default is still a single press — see the
-    // FB_LABELS block above for why this screen is allowed to ask at all.
+    // This fork: the phone's setup code first, not the choice. A gift Orb's owner sets it up
+    // with their phone; a press from the code goes to the choice, with "Choose a network
+    // here" pre-selected, for anyone who would rather use the knob (phone_qr.h).
     //
     // s_firstBootPrompt is set when the on-device row is taken rather than here, because it
     // is what swaps the WiFi list's hint text and the list is no longer where this lands.
     s_sel   = ITEM_WIFI;
     s_fbSel = FB_ONDEVICE;
-    show_page(MODE_FIRSTBOOT);
+    show_page(MODE_FIRSTBOOT_PHONE);
 }
 
 // Called once from main.cpp's setup() right after a Launch Kit push leaves a
