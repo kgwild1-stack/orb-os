@@ -35,7 +35,9 @@ int         selected();         // index into the current list
 void        select(int idx);    // persists the identity, loads the audio
 void        preview(int idx);   // play one now, ignoring mute, for the picker
 
-// The hour. Plays whatever is selected, from flash or from the card.
-void playSelected();
+// The hour. Plays whatever is selected, from flash or from the card. `hour` (0..23) is how
+// many times the Bell tower strikes: one at 1 o'clock, twelve at noon and midnight. A preview
+// strikes the hour it is now.
+void playSelected(int hour = -1);
 
 }  // namespace chime_library

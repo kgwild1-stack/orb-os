@@ -13,6 +13,7 @@
 #include "esp_heap_caps.h"
 #include <math.h>
 #include "chime_westminster.h"
+#include "chime_bell_tower.h"   // this fork: the Bell tower hour chime
 #include <SD.h>
 #include "theme_sd.h"
 
@@ -48,8 +49,11 @@ static SemaphoreHandle_t s_sem = nullptr;
 
 // Named chime library: real recorded audio baked into flash (see chime_westminster.h),
 // not synthesized. Add more entries here as more chime files get baked in the same way.
+// This fork: an entry with no pcm is the Bell tower, which is not one clip but a tune and a
+// strike, mixed as it plays (play_tower). First, so it is the chime an Orb starts with.
 struct ChimeInfo { const char *name; const uint8_t *pcm; size_t bytes; };
 static const ChimeInfo CHIMES[] = {
+    { "Bell tower",  nullptr, 0 },
     { "Westminster", CHIME_WESTMINSTER_PCM, CHIME_WESTMINSTER_BYTES },
 };
 static const int CHIME_COUNT = (int)(sizeof(CHIMES) / sizeof(CHIMES[0]));
@@ -79,6 +83,7 @@ static const uint8_t *volatile s_playingPcm = nullptr;
 static char s_filePath[96] = { 0 };
 static volatile bool s_sustained = false;
 static volatile int s_previewIdx = 0;   // cue 4 (preview) plays this one instead
+static volatile int s_strikes = 0;      // this fork: how many times the Bell tower strikes the hour
 
 static void es_write(uint8_t reg, uint8_t val) {
     Wire.beginTransmission(ES8311_ADDR);
@@ -268,6 +273,46 @@ static void play_file(const char *path, bool sustained) {
     theme_sd::unlock();
 }
 
+// This fork: the Bell tower. The tune, then the strike `strikes` times, each GAP after the
+// last and ringing on over the ones before it, the way a real tower sounds: so the strikes
+// are mixed here, sample by sample, rather than stored once for every hour. Mono in flash,
+// doubled to stereo on the way out. Sustained, and stopped only by a newer request, like
+// any other chime.
+static void play_tower(int strikes, float g) {
+    if (!s_buf) return;
+    if (strikes < 0) strikes = 0;
+    if (strikes > 12) strikes = 12;
+    const uint32_t myGen = s_gen;
+    const long tune = CHIME_TOWER_TUNE_SAMPLES, ring = CHIME_TOWER_STRIKE_SAMPLES, gap = CHIME_TOWER_GAP_SAMPLES;
+    const long total = tune + (strikes ? (strikes - 1) * gap + ring : 0);
+    const size_t frames = WRITE_CHUNK / 2;       // stereo out: two samples a frame
+    for (long t0 = 0; t0 < total; t0 += (long)frames) {
+        if (s_gen != myGen) { i2s_zero_dma_buffer(I2S_PORT); return; }
+        long n = total - t0;
+        if (n > (long)frames) n = (long)frames;
+        for (long k = 0; k < n; ++k) {
+            const long t = t0 + k;
+            float v = t < tune ? (float)CHIME_TOWER_TUNE[t] : 0.0f;
+            // Only the strikes still ringing at t: at most ring/gap + 1 of them.
+            const long since = t - tune;
+            if (since >= 0 && strikes) {
+                long last = since / gap;
+                if (last > strikes - 1) last = strikes - 1;
+                for (long j = last; j >= 0; --j) {
+                    const long at = since - j * gap;
+                    if (at >= ring) break;
+                    v += (float)CHIME_TOWER_STRIKE[at];
+                }
+            }
+            v *= g;
+            const int16_t o = (int16_t)(v > 32767.0f ? 32767 : v < -32768.0f ? -32768 : v);
+            s_buf[2 * k] = s_buf[2 * k + 1] = o;
+        }
+        size_t bw;
+        i2s_write(I2S_PORT, s_buf, (size_t)n * 2 * sizeof(int16_t), &bw, portMAX_DELAY);
+    }
+}
+
 static void play_cue(int cue) {
     const uint32_t myGen = s_gen;
     // Preview (4) and self-test (2) both ignore mute — they're a deliberate "let me hear
@@ -293,12 +338,21 @@ static void play_cue(int cue) {
         // Sustained, like a chime off the card. This was missed: the flash chimes went
         // straight to play_pcm and an aircraft beep could truncate Westminster just as easily.
         s_sustained = true;
-        play_pcm(CHIMES[idx].pcm, CHIMES[idx].bytes);
+        // This fork: at the CHIME level, like a chime off the card (play_file). It used to
+        // play at whatever trim the last sound left behind, which on the clock is the tick's,
+        // 20% squared: the hour rang at a twenty-fifth of its level, and the chime slider did
+        // nothing to it (2026-12-02).
+        const float g = (s_vol / 100.0f) * (s_chimePct / 100.0f);
+        if (!CHIMES[idx].pcm) play_tower(s_strikes, g);
+        else { s_trimGain = s_chimePct / 100.0f; play_pcm(CHIMES[idx].pcm, CHIMES[idx].bytes); }
         s_sustained = false;
     } else if (cue == 4) {                          // preview: a specific chime, for the picker UI
         const int idx = constrain(s_previewIdx, 0, CHIME_COUNT - 1);
         s_sustained = true;                         // this fork: see play_file()
-        play_pcm(CHIMES[idx].pcm, CHIMES[idx].bytes);
+        // At the device volume, as a preview off the card is (play_file); not whatever trim
+        // the tick left behind.
+        if (!CHIMES[idx].pcm) play_tower(s_strikes, s_vol / 100.0f);
+        else { s_trimGain = 1.0f; play_pcm(CHIMES[idx].pcm, CHIMES[idx].bytes); }
         s_sustained = false;
     } else if (cue == 8 || cue == 9) {              // streamed from the card, never preloaded
         play_file(s_filePath, cue == 8);
@@ -464,6 +518,7 @@ void audio_play_file(const char *path, bool preview) {
 }
 
 int  audio_chime_index() { return s_chimeIdx; }
+void audio_set_chime_strikes(int n) { s_strikes = n < 0 ? 0 : n > 12 ? 12 : n; }
 void audio_set_chime(int idx) { s_chimeIdx = constrain(idx, 0, CHIME_COUNT - 1); }
 
 void audio_preview_chime(int idx) {   // ignores mute, like audio_selftest() — see play_cue()

@@ -74,3 +74,6 @@ const char *audio_chime_name(int idx);    // display name, bounds-checked
 int         audio_chime_index();          // currently selected chime
 void        audio_set_chime(int idx);     // select active chime (caller persists the index)
 void        audio_preview_chime(int idx); // play a specific chime once, ignoring mute (picker UI)
+// This fork: how many times the Bell tower strikes the hour, 0..12, for the next AUDIO_CHIME
+// or preview of it. The other chimes ignore it.
+void        audio_set_chime_strikes(int n);

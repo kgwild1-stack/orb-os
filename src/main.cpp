@@ -4017,7 +4017,7 @@ void loop() {
                 // A limitation, deliberately taken, rather than a lock hoping to be enough.
                 const bool onClock = !app_shell::browsing()
                                   && app_shell::index() == app_shell::APP_CLOCK;
-                if (g_soundChime && onClock && audio_present()) chime_library::playSelected();
+                if (g_soundChime && onClock && audio_present()) chime_library::playSelected(ti.tm_hour);   // this fork: the hour, for the Bell tower
             }
         }
         const bool wifiUp = (WiFi.status() == WL_CONNECTED);

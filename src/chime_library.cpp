@@ -8,6 +8,7 @@
 #include <Arduino.h>
 #include <Preferences.h>
 #include <ArduinoJson.h>
+#include "orb_time.h"   // this fork: the hour, for the Bell tower's strikes
 #include <SD.h>
 #endif
 
@@ -191,10 +192,21 @@ void chime_library::select(int idx) {
     load_selected();
 }
 
+// This fork: the Bell tower strikes the hour, one at 1 o'clock to twelve at 12.
+static int strikes_for(int hour) {
+#ifdef ARDUINO
+    if (hour < 0) { struct tm ti; hour = orb_local_time(&ti) ? ti.tm_hour : 3; }
+#else
+    if (hour < 0) hour = 3;
+#endif
+    const int h = hour % 12;
+    return h ? h : 12;
+}
+
 void chime_library::preview(int idx) {
     if (idx < 0 || idx >= s_count) return;
     const Entry &e = s_list[idx];
-    if (e.builtin >= 0) { audio_preview_chime(e.builtin); return; }
+    if (e.builtin >= 0) { audio_set_chime_strikes(strikes_for(-1)); audio_preview_chime(e.builtin); return; }
     // Streamed, so scrolling the picker costs nothing but the reads, and there is no buffer
     // to keep alive or free under a task that might still be reading it.
     char path[64];
@@ -202,10 +214,10 @@ void chime_library::preview(int idx) {
     audio_play_file(path, true);
 }
 
-void chime_library::playSelected() {
+void chime_library::playSelected(int hour) {
     if (s_sel < 0 || s_sel >= s_count) return;
     const Entry &e = s_list[s_sel];
-    if (e.builtin >= 0) { audio_play(AUDIO_CHIME); return; }
+    if (e.builtin >= 0) { audio_set_chime_strikes(strikes_for(hour)); audio_play(AUDIO_CHIME); return; }
     char path[64];
     path_for(e, path, sizeof(path));
     audio_play_file(path, false);
