@@ -52,6 +52,13 @@ void onExit();
 void onPress();
 // Settings > Phone app.
 void openFromSettings();
+// The setup code (the JOIN page), on the Phone screen with the knob captured: after a reset,
+// after the no-SD-card notice, and from "Use my phone instead". Never inside Settings: the
+// phone's setup page is served by the Orb while this shows, and Settings holds so much
+// internal RAM that with it on screen the Orb had 2.4 KB left and could not answer the phone
+// (found 2026-12-02). A press goes to the knob's choice in Settings. Deferred, so it is safe
+// from inside Settings' own press handler.
+void openSetup();
 
 // Show the Phone screen once, on the next boot that reaches the home network. Kept in NVS
 // so it survives the reboot that ends setup.

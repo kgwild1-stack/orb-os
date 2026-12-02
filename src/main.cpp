@@ -3192,9 +3192,9 @@ void setup() {
         app_shell::setCaptured(true);
         settingsview::openNoSdCardNotice(wantWifiSetup);   // chains into WiFi setup if that is owed too
     } else if (wantWifiSetup) {
-        app_shell::selectApp(app_shell::APP_SETTINGS);
-        app_shell::setCaptured(true);   // Settings captures the knob on entry; match that
-        settingsview::openWifiSetupPrompt();
+        // This fork: the phone's setup code, on the Phone screen rather than in Settings,
+        // which leaves no memory for the setup page the phone is about to ask for.
+        phone_qr::openSetup();
     } else if (wifiUp && phone_qr::takeRemembered()) {
         app_shell::selectApp(app_shell::APP_PHONE);   // this fork: "scan to control", once
     } else if (const int start = phone_page::startScreen(); start > 0) {

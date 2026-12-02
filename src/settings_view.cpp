@@ -1454,14 +1454,14 @@ void settingsview::onPress() {
             start_wifi_scan();
             show_page(MODE_WIFI_LIST);
         } else {
-            show_page(MODE_FIRSTBOOT_PHONE);
+            phone_qr::openSetup();   // this fork: the setup code lives on the Phone screen (phone_qr.h)
         }
         return;
     }
     if (s_mode == MODE_NO_SDCARD) {
         // Said once. Where it goes next is whatever the boot would have shown anyway: the
         // WiFi choice if there is also no network, otherwise out to the app switcher.
-        if (s_pendingWifiSetup) { s_pendingWifiSetup = false; s_fbSel = FB_ONDEVICE; show_page(MODE_FIRSTBOOT_PHONE); }   // this fork: the setup code first
+        if (s_pendingWifiSetup) { s_pendingWifiSetup = false; s_fbSel = FB_ONDEVICE; phone_qr::openSetup(); }   // this fork: the setup code first, on the Phone screen
         else { app_shell::setCaptured(false); app_shell::openSwitcher(); }
         return;
     }
@@ -2523,15 +2523,17 @@ void settingsview::openNoSdCardNotice(bool alsoNeedsWifi) {
 
 void settingsview::openWifiSetupPrompt() {
     if (!s_screen) return;   // not built; see the note above this function
-    // This fork: the phone's setup code first, not the choice. A gift Orb's owner sets it up
-    // with their phone; a press from the code goes to the choice, with "Choose a network
-    // here" pre-selected, for anyone who would rather use the knob (phone_qr.h).
+    // The knob's choice. This fork shows the phone's setup code first, on the Phone screen
+    // (phone_qr::openSetup, called by main.cpp after a reset); a press there comes here,
+    // with "Choose a network here" pre-selected. The code is not shown inside Settings any
+    // more: with Settings on screen the Orb had too little memory to serve the phone's
+    // setup page (2026-12-02).
     //
     // s_firstBootPrompt is set when the on-device row is taken rather than here, because it
     // is what swaps the WiFi list's hint text and the list is no longer where this lands.
     s_sel   = ITEM_WIFI;
     s_fbSel = FB_ONDEVICE;
-    show_page(MODE_FIRSTBOOT_PHONE);
+    show_page(MODE_FIRSTBOOT);
 }
 
 // Called once from main.cpp's setup() right after a Launch Kit push leaves a

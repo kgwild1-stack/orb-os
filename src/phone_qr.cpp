@@ -1,5 +1,6 @@
 // QR codes for joining setup and for the phone control page. See phone_qr.h.
 #include "phone_qr.h"
+#include "settings_view.h"    // openWifiSetupPrompt(): the knob's choice, a press from setup
 #include "settings_art_users.h"   // settings_art_in_use(): one list of who wears the Settings art
 #include "alarm.h"            // ringing(): the ringing panel shares the Settings art
 #include "app_shell.h"        // index() and the Slot names, to know whose art is on screen
@@ -97,6 +98,10 @@ constexpr uint32_t AFTER_SETUP_PAUSE_MS = 15000;
 bool        s_pauseNext  = false;   // the next entry is the one straight after setup
 uint32_t    s_pauseUntil = 0;       // lv_tick_get() time the pause ends; 0 = no pause
 
+// Setup mode: the JOIN page instead of the control code. See openSetup() in phone_qr.h.
+bool        s_setup = false;
+lv_obj_t   *s_join  = nullptr;      // plain black, over everything else on this screen
+
 
 void attach_art() {
     if (!s_plate) {
@@ -134,6 +139,13 @@ bool pausing() {
 
 void refresh() {
     if (!s_screen) return;
+    if (s_setup) {
+        lv_obj_clear_flag(s_join, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_move_foreground(s_join);
+        s_shown = SHOWN_NONE;   // redraw the control side from scratch when setup ends
+        return;
+    }
+    lv_obj_add_flag(s_join, LV_OBJ_FLAG_HIDDEN);
     const Shown want = !on_home_network() ? SHOWN_OFFLINE : pausing() ? SHOWN_PAUSE : SHOWN_CODE;
     if (want == SHOWN_CODE) {
         // The address can change (a new router, a lease that ran out), so the code is checked
@@ -228,6 +240,17 @@ lv_obj_t *build() {
     s_addr  = add_text(s_screen, "", theme_font::settings_item(), lv_color_hex(ss.itemColor), 154, 320);
     lv_obj_set_style_text_opa(s_addr, (lv_opa_t)(ss.itemOpa * 3 / 4), 0);
 
+    // The setup code, as the first-boot page always showed it: plain black, no theme art.
+    s_join = lv_obj_create(s_screen);
+    lv_obj_remove_style_all(s_join);
+    lv_obj_set_size(s_join, lv_pct(100), lv_pct(100));
+    lv_obj_center(s_join);
+    lv_obj_set_style_bg_color(s_join, lv_color_black(), 0);
+    lv_obj_set_style_bg_opa(s_join, LV_OPA_COVER, 0);
+    lv_obj_clear_flag(s_join, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+    buildJoinPage(s_join);
+    lv_obj_add_flag(s_join, LV_OBJ_FLAG_HIDDEN);
+
     s_shown = SHOWN_NONE;
     snprintf(s_urlShown, sizeof(s_urlShown), "%s", CONTROL_URL);   // what addCode() just drew
     refresh();
@@ -240,7 +263,7 @@ void destroy() {
     release_art();
     if (!settings_art_in_use()) settings_sprite_release();
     if (s_screen) { lv_obj_del(s_screen); s_screen = nullptr; }
-    s_title = s_code = s_addr = nullptr;
+    s_title = s_code = s_addr = s_join = nullptr;
     s_shown = SHOWN_NONE;
 }
 
@@ -252,7 +275,7 @@ void onEnter() {
     if (getenv("ORB_PHONE_AFTER_SETUP")) s_pauseNext = true;
 #endif
     if (s_pauseNext) { s_pauseNext = false; s_pauseUntil = lv_tick_get() + AFTER_SETUP_PAUSE_MS; }
-    attach_art();
+    if (!s_setup) attach_art();   // the setup page is plain black and covers the screen
     refresh();
 }
 
@@ -261,12 +284,34 @@ void onEnter() {
 static bool s_fromSettings = false;
 void openFromSettings() {
     s_fromSettings = true;
+    s_setup = false;
     lv_async_call([](void *) { app_shell::selectApp(app_shell::APP_PHONE); }, nullptr);
 }
 
 // A press leaves: back to Settings if that is where it was opened, otherwise (the first time
 // after setup) on to the screen the Orb starts on.
+void openSetup() {
+    s_setup = true;
+    s_fromSettings = false;
+    lv_async_call([](void *) {
+        app_shell::selectApp(app_shell::APP_PHONE);
+        app_shell::setCaptured(true);   // turning the knob must not wander off setup
+        refresh();                      // already on this screen: onEnter did not run
+    }, nullptr);
+}
+
 void onPress() {
+    if (s_setup) {
+        // To the knob's choice, "Choose a network here" selected. Its "Use my phone instead"
+        // comes back here through openSetup().
+        s_setup = false;
+        lv_async_call([](void *) {
+            app_shell::selectApp(app_shell::APP_SETTINGS);
+            app_shell::setCaptured(true);
+            settingsview::openWifiSetupPrompt();
+        }, nullptr);
+        return;
+    }
     int to = app_shell::APP_SETTINGS;
     if (!s_fromSettings) {
         to = app_shell::APP_CLOCK;
