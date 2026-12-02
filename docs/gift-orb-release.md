@@ -81,7 +81,8 @@ The firmware only shows the version and checks it for an exact match, so a suffi
    `boot_app0.bin`, `firmware.bin` from that exact build, plus `SHA256SUMS` and a short
    `README.md` (version, date, commit). Every gift Orb is flashed from these files, never
    from a fresh build, so later code changes cannot creep into the gifts.
-4. Keep the looks with it: the 22 `.orb` files in `theme-backups/` (61 MB) are the gift set.
+4. Publish the install page (see "Coming back to our firmware" below) from the same files.
+5. Keep the looks with it: the 22 `.orb` files in `theme-backups/` (61 MB) are the gift set.
    `Steam Punk (1).orb` duplicates `Steam Punk.orb` and is skipped by the loader, so 21 go on.
 
 ## Step 4. The loading script: `tools/make_gift_orb.py`
@@ -107,7 +108,32 @@ What the script needs from the firmware, to be confirmed while writing it: a way
 starting look and screens over USB or Wi-Fi without the phone (the phone app's `/api/set`
 routes may already do it), and a factory reset that can be triggered from the script.
 
+## Coming back to our firmware: the install page
+
+Agreed with Kevin on 2026-12-02. Going to Zion's firmware is one button in Orb Studio, so
+coming back to ours must be one button too: a recipient who switched, on purpose or not,
+gets the Orb they were given, and the phone app works with it again.
+
+- **Where:** a page on GitHub Pages from Kevin's repo (github.com/kgwild1-stack/orb-os is
+  public, so Pages is free). One page, one big Install button, plain words.
+- **How:** ESP Web Tools, the standard way to flash these chips from a browser over USB, the
+  same way Orb Studio installs. Chrome or Edge on a computer; not phones or Safari.
+- **What it installs:** exactly the saved release in `releases/gift-v1/`, the four files
+  every gift Orb was loaded with. When there is a gift-v2, the page moves to it.
+- **What it keeps:** it must NOT erase the Orb. Our partition table is the same as Zion's
+  (checked 2026-12-02), so flashing either way leaves the memory card (looks) and the saved
+  settings (Wi-Fi, town, alarm) where they are. Their phone app link keeps working because
+  the Orb keeps its Wi-Fi and address.
+- **What it does not bring back:** looks are on the memory card, not in the firmware. Looks
+  they added stay; looks they deleted do not return. Bringing the gift set back would be a
+  separate "restore looks" step, over Wi-Fi from the phone app (the cable is too slow), and
+  is not part of version one.
+- **Test before it goes in the box:** on Kevin's Orb, the full round trip: our firmware ->
+  Zion's from Orb Studio -> ours from the install page. After it: same looks, Wi-Fi still
+  on, phone app reconnects by itself, alarm time and timer still set.
+
 ## Step 5. In the box
 
-A card with: how to set it up (scan the code), the phone app, Studio for looks only, and how
-to go back to Zion's firmware if they ever want to.
+A card with: how to set it up (scan the code), the phone app, Studio for looks only, how to
+go back to Zion's firmware if they ever want to, and the install page's address to come back
+to ours ("plug the Orb into a computer, open this page in Chrome, click Install").
