@@ -19,5 +19,10 @@ namespace phone_page {
 
 void begin(WebServer &web);
 
+// The screen chosen on the phone to start on, as an index for app_shell::selectApp(), or -1
+// to stay on the Clock. main.cpp calls it once at boot, when nothing else (setup, a missing
+// card, the first Phone screen) has claimed the start.
+int startScreen();
+
 }  // namespace phone_page
 #endif

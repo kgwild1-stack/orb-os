@@ -3170,6 +3170,8 @@ void setup() {
         settingsview::openWifiSetupPrompt();
     } else if (wifiUp && phone_qr::takeRemembered()) {
         app_shell::selectApp(app_shell::APP_PHONE);   // this fork: "scan to control", once
+    } else if (const int start = phone_page::startScreen(); start > 0) {
+        app_shell::selectApp(start);                  // this fork: the start screen picked on the phone
     }
 
     // --- OTA ---------------------------------------------------------------

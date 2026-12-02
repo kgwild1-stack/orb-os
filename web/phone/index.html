@@ -68,6 +68,17 @@ h2{font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;
   font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px}
 .pick:active{transform:scale(.97)}
 
+/* screens */
+.scr{display:flex;align-items:center;gap:14px;width:100%;border:0;background:none;color:var(--ink);font:inherit;
+  text-align:left;padding:12px 16px;min-height:68px;border-top:1px solid var(--line)}
+.scr:first-child{border-top:0}
+.scr .ic{width:44px;height:44px;border-radius:12px;background:var(--bg);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
+.scr .nm{flex:1;font-weight:600}
+.scr .nm small{display:block;font-weight:400;color:var(--soft);font-size:14px}
+.scr .now{background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px}
+.scr .go{color:var(--accent);font-weight:600;font-size:15px}
+.scr:active{background:var(--bg)}
+
 /* alarm */
 .clockbig{display:flex;flex-direction:column;align-items:center;padding:26px 16px 22px;position:relative}
 .timebtn{font:inherit;font-size:64px;font-weight:300;letter-spacing:-.02em;color:var(--ink);background:none;border:0;
@@ -169,6 +180,19 @@ nav button.on{color:var(--accent)}
     <p class="hint">Tap a look to put it on. The Orb restarts to change, which takes a minute or two.</p>
   </section>
 
+  <!-- SCREENS -->
+  <section id="tab-screens" hidden>
+    <h1>Screens</h1>
+    <p class="sub">Tap one to show it on the Orb now.</p>
+    <div class="card" id="screenList"></div>
+    <h2>When the Orb starts</h2>
+    <div class="card">
+      <div class="row"><div class="label">Start on<small>after a restart or power cut</small></div>
+        <select id="startOn"></select></div>
+    </div>
+    <p class="hint">On the Orb, turn the knob to move between screens at any time.</p>
+  </section>
+
   <!-- ALARM -->
   <section id="tab-alarm" hidden>
     <h1>Alarm</h1>
@@ -242,6 +266,7 @@ nav button.on{color:var(--accent)}
 
 <nav id="tabs" hidden>
   <button data-tab="themes"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18" fill="currentColor" opacity=".35"/></svg>Looks</button>
+  <button data-tab="screens"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Screens</button>
   <button data-tab="alarm"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 2M4 5.5 6.5 3M20 5.5 17.5 3"/></svg>Alarm</button>
   <button data-tab="settings"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>Settings</button>
 </nav>
@@ -362,6 +387,45 @@ function rangeSet(id, v) { const r = $(id); r.value = v; paintRange(r); }
 function paintRange(r) { r.style.setProperty("--p", ((r.value - r.min) / (r.max - r.min) * 100) + "%"); }
 function pct(b) { return Math.round(b / 255 * 100); }
 
+const TABS = ["themes", "screens", "alarm", "settings"];
+// An icon for each kind of screen the Orb reports (phone_page.cpp, kind_of()).
+const ICONS = {
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+  flight: '<path d="M21 15.5 13.5 11V5a1.5 1.5 0 0 0-3 0v6L3 15.5v2l7.5-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5l-2-1.5v-4l7.5 2.5z"/>',
+  weather: '<path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 11.5 3.3 3.3 0 0 0 7 18z"/>',
+  news: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M7 9h10M7 12.5h10M7 16h6"/>',
+  ticker: '<path d="M3 17l5.5-5.5 4 4L21 7M15 7h6v6"/>',
+  camera: '<rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/>',
+  alarm: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 2M4 5.5 6.5 3M20 5.5 17.5 3"/>',
+  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  other: '<circle cx="12" cy="12" r="8.5"/>'
+};
+const ABOUT = {clock: "The time", flight: "Planes overhead, live", weather: "Forecast and rain radar",
+  news: "Headlines", ticker: "Stock prices", camera: "Live webcams", alarm: "Your alarm", phone: "The code for this app"};
+
+function renderScreens() {
+  const list = $("screenList"); list.innerHTML = "";
+  for (const sc of S.screens.filter(x => x.show)) {
+    const b = document.createElement("button");
+    b.className = "scr";
+    const on = sc.i === S.screen;
+    b.innerHTML = '<span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">' +
+      (ICONS[sc.kind] || ICONS.other) + '</svg></span><span class="nm"></span>' +
+      (on ? '<span class="now">On now</span>' : '<span class="go">Show</span>');
+    b.querySelector(".nm").innerHTML = "";
+    b.querySelector(".nm").append(sc.name, Object.assign(document.createElement("small"), {textContent: ABOUT[sc.kind] || ""}));
+    b.onclick = async () => {
+      try { await api("/api/screen", {i: sc.i}); S.screen = sc.i; renderScreens(); toast(sc.name + " is on the Orb"); }
+      catch (e) { toast("Couldn't reach the Orb"); }
+    };
+    list.appendChild(b);
+  }
+  const st = $("startOn"); st.innerHTML = "";
+  for (const sc of S.screens.filter(x => x.boot)) {
+    const o = new Option(sc.name, sc.kind); o.selected = sc.kind === S.start; st.add(o);
+  }
+}
+
 function render() {
   const hr = new Date().getHours();
   $("greet").textContent = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
@@ -379,6 +443,8 @@ function render() {
     b.onclick = () => askTheme(t);
     grid.appendChild(b);
   }
+
+  renderScreens();
 
   // alarm
   const a = S.alarm, ht = hour12(a.h, a.m);
@@ -414,7 +480,7 @@ function render() {
 
 function show(which) {
   tab = which; localStorage.setItem("orb.tab", which);
-  for (const t of ["themes", "alarm", "settings"]) $("tab-" + t).hidden = t !== which;
+  for (const t of TABS) $("tab-" + t).hidden = t !== which;
   for (const b of $("tabs").querySelectorAll("button")) b.classList.toggle("on", b.dataset.tab === which);
   window.scrollTo(0, 0);
 }
@@ -429,7 +495,7 @@ async function load() {
     $("tip").hidden = standalone || localStorage.getItem("orb.tipDone") === "1";
   } catch (e) {
     $("loading").hidden = true; $("offline").hidden = false; $("tabs").hidden = true;
-    for (const t of ["themes", "alarm", "settings"]) $("tab-" + t).hidden = true;
+    for (const t of TABS) $("tab-" + t).hidden = true;
     setTimeout(() => { if (!S) load(); }, 4000);
   }
 }
@@ -546,6 +612,7 @@ slider("vol", "vol", v => v, v => v + "%");
 slider("chimeVol", "chimeVol", v => v, v => v + "%");
 slider("tick", "tick", v => v, v => v ? v + "%" : "Off");
 $("idle").onchange = e => save({idle: e.target.value});
+$("startOn").onchange = e => { S.start = e.target.value; save({start: e.target.value}, "The Orb will start on " + e.target.selectedOptions[0].text); };
 $("chimeOn").onchange = e => save({chimeOn: e.target.checked ? 1 : 0}, e.target.checked ? "Chime on" : "Chime off");
 $("chime").onchange = e => { save({chime: e.target.value}); api("/api/chime-preview", {i: e.target.value}).catch(() => {}); };
 $("chimePlay").onclick = () => api("/api/chime-preview", {i: $("chime").value}).then(() => toast("Playing on the Orb")).catch(() => {});

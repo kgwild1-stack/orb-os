@@ -4,6 +4,9 @@
 #include "phone_page_data.h"   // PHONE_PAGE (gzipped web/phone/index.html)
 #include "phone_icon_data.h"   // PHONE_ICON (180x180 PNG for the Home Screen)
 #include "alarm.h"
+#include "app_shell.h"
+#include "display.h"
+#include <Preferences.h>
 #include "alarm_sound.h"
 #include "config.h"
 #include "theme_sd.h"
@@ -98,6 +101,72 @@ void send_err(int code, const char *why) { s_web->send(code, "text/plain", why);
 
 int  arg_int(const char *k, int def) { return s_web->hasArg(k) ? (int)s_web->arg(k).toInt() : def; }
 
+// ---- screens -------------------------------------------------------------------------------------
+//
+// What each menu slot is, as a word the page can pick an icon for. Keyed by app_shell's Slot
+// names rather than by number, so the Slot enum stays the one place the order is written.
+const char *kind_of(int i) {
+    switch (i) {
+        case app_shell::APP_CLOCK:        return "clock";
+        case app_shell::APP_FLIGHT:       return "flight";
+#if !APPS_LAUNCH_ONE
+        case app_shell::APP_WEATHER:      return "weather";
+        case app_shell::APP_SURVEILLANCE: return "camera";
+        case app_shell::APP_TICKER:       return "ticker";
+#endif
+        case app_shell::APP_INTEL:        return "news";
+        case app_shell::APP_ALARM:        return "alarm";
+        case app_shell::APP_PHONE:        return "phone";
+        case app_shell::APP_SETTINGS:     return "settings";
+        default:                          return "other";
+    }
+}
+// Screens worth waking up on. Not Alarm, Phone or Settings: those are places you visit.
+bool can_start_on(const char *kind) {
+    return strcmp(kind, "alarm") && strcmp(kind, "phone") && strcmp(kind, "settings") && strcmp(kind, "other");
+}
+// Screens the phone can switch to. Settings is left to the knob: it takes the knob over.
+bool can_show(int i) {
+    return i >= 0 && i < app_shell::count() && !app_shell::hiddenAt(i) && strcmp(kind_of(i), "settings");
+}
+
+// The start screen is kept as its KIND ("flight"), never as a number: the numbers move
+// whenever a screen is added to the menu, and a stored number would quietly start meaning
+// another screen.
+constexpr const char *PREF_NS = "orbphone";
+void start_kind(char *out, size_t n) {
+    Preferences p;
+    out[0] = 0;
+    if (p.begin(PREF_NS, true)) { p.getString("start", out, n); p.end(); }
+    if (!out[0]) snprintf(out, n, "clock");
+}
+
+void screens_json() {
+    char start[16];
+    start_kind(start, sizeof(start));
+    jf(",\"screen\":%d,\"start\":", app_shell::index()); jstr(start);
+    jf(",\"screens\":[");
+    bool first = true;
+    for (int i = 0; i < app_shell::count(); ++i) {
+        if (app_shell::hiddenAt(i)) continue;
+        const char *k = kind_of(i);
+        jf("%s{\"i\":%d,\"kind\":", first ? "" : ",", i); jstr(k);
+        jf(",\"name\":"); jstr(app_shell::nameAt(i));
+        jf(",\"show\":%s,\"boot\":%s}", can_show(i) ? "true" : "false", can_start_on(k) ? "true" : "false");
+        first = false;
+    }
+    jf("]");
+}
+
+void handle_screen() {
+    log_req();
+    const int i = arg_int("i", -1);
+    if (!can_show(i)) { send_err(400, "not a screen the phone can show"); return; }
+    display::noteActivity();          // wake a dimmed screen: somebody wants to see this
+    app_shell::selectApp(i);
+    send_ok();
+}
+
 // ---- the state the page draws -----------------------------------------------------------------
 
 // Settings > Display's dim choices, worded for a phone.
@@ -147,7 +216,9 @@ void handle_state() {
     char place[96] = "";
     host_location_name(place, sizeof(place));
     jf("],\"place\":"); jstr(place);
-    jf(",\"wx\":%d}", host_wx_units_mode());
+    jf(",\"wx\":%d", host_wx_units_mode());
+    screens_json();
+    jf("}");
     json_send();
 }
 
@@ -168,6 +239,12 @@ void handle_set() {
         if (i >= 0 && i < host_chime_count()) host_chime_set(i);
     }
     if (s_web->hasArg("wx"))       host_wx_units_set(constrain(arg_int("wx", 0), 0, 2));
+    if (s_web->hasArg("start")) {
+        const String k = s_web->arg("start");
+        if (!can_start_on(k.c_str())) { send_err(400, "not a screen to start on"); return; }
+        Preferences p;
+        if (p.begin(PREF_NS, false)) { p.putString("start", k.c_str()); p.end(); }
+    }
     send_ok();
 }
 
@@ -443,6 +520,7 @@ void begin(WebServer &web) {
     web.on("/api/state", HTTP_GET, handle_state);
     web.on("/api/set", HTTP_POST, handle_set);
     web.on("/api/alarm", HTTP_POST, handle_alarm);
+    web.on("/api/screen", HTTP_POST, handle_screen);
     web.on("/api/alarm-test", HTTP_POST, handle_alarm_test);
     web.on("/api/chime-preview", HTTP_POST, handle_chime_preview);
     web.on("/api/places", HTTP_POST, handle_places);
@@ -451,6 +529,14 @@ void begin(WebServer &web) {
     web.on("/apple-touch-icon.png", HTTP_GET, handle_icon);
     web.on("/apple-touch-icon-precomposed.png", HTTP_GET, handle_icon);
     web.on("/favicon.ico", HTTP_GET, handle_icon);
+}
+
+int startScreen() {
+    char k[16];
+    start_kind(k, sizeof(k));
+    for (int i = 0; i < app_shell::count(); ++i)
+        if (!app_shell::hiddenAt(i) && !strcmp(kind_of(i), k) && can_start_on(k)) return i;
+    return -1;   // not on this Orb (the theme hides it, or this build leaves it out)
 }
 
 }  // namespace phone_page
