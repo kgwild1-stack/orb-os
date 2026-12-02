@@ -43,6 +43,9 @@ extern int         host_wx_units_mode();
 extern void        host_wx_units_set(int mode);
 extern bool        host_location_name(char *out, size_t n);
 extern int         host_geocode(const char *query, char names[][40], double *lats, double *lons, int maxN);
+extern void        host_flight_get(phone_page::Flight &f);
+extern float       host_get_range_km();
+extern void        host_set_range_km(float km);
 extern void        host_set_location_from_studio(const char *name, double lat, double lon,
                                                  long tzOffsetSec, bool haveTz);
 
@@ -218,6 +221,12 @@ void handle_state() {
     jf("],\"place\":"); jstr(place);
     jf(",\"wx\":%d", host_wx_units_mode());
     screens_json();
+    phone_page::Flight f;
+    host_flight_get(f);
+    jf(",\"flight\":{\"units\":%d,\"rangeKm\":%.1f,\"alert\":%d,\"minAlt\":%d,\"mil\":%s,\"airports\":%s,"
+       "\"ground\":%s,\"sweep\":%s,\"trail\":%d,\"maxAc\":%d,\"maxAcLimit\":%d}",
+       f.units, f.rangeKm, f.alertMode, f.minAltFt, f.milOnly ? "true" : "false", f.airports ? "true" : "false",
+       f.hideGround ? "true" : "false", f.sweep ? "true" : "false", f.trail, f.maxAc, f.maxAcLimit);
     jf("}");
     json_send();
 }
@@ -239,6 +248,10 @@ void handle_set() {
         if (i >= 0 && i < host_chime_count()) host_chime_set(i);
     }
     if (s_web->hasArg("wx"))       host_wx_units_set(constrain(arg_int("wx", 0), 0, 2));
+    if (s_web->hasArg("rangeKm")) {
+        const float km = s_web->arg("rangeKm").toFloat();
+        if (km >= 5 && km <= 500) host_set_range_km(km);
+    }
     if (s_web->hasArg("start")) {
         const String k = s_web->arg("start");
         if (!can_start_on(k.c_str())) { send_err(400, "not a screen to start on"); return; }

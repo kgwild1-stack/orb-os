@@ -798,6 +798,14 @@ static void onRangeChange(float km) {
 float host_get_range_km() { return g_settings.rangeKm; }
 void  host_set_range_km(float km) { onRangeChange(km); }
 
+// This fork: the Flight Tracker's settings for the phone app (phone_page.h). Read only.
+void host_flight_get(phone_page::Flight &f) {
+    f.units = g_units;            f.rangeKm = g_settings.rangeKm;  f.alertMode = g_alertMode;
+    f.minAltFt = g_minAltFt;      f.milOnly = g_milOnly;           f.airports = g_showAirports;
+    f.hideGround = g_hideGround;  f.sweep = g_showSweep;           f.trail = g_trailLen;
+    f.maxAc = g_maxAc;            f.maxAcLimit = ADSB_MAX_AIRCRAFT;
+}
+
 // Persist the visual theme in NVS (called when the user long-presses to switch).
 static void saveTheme(int t) {
     Preferences p;

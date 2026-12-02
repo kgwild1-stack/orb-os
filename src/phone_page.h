@@ -24,5 +24,18 @@ void begin(WebServer &web);
 // card, the first Phone screen) has claimed the start.
 int startScreen();
 
+// The Flight Tracker's settings, as the phone shows them. Filled by host_flight_get() in
+// main.cpp, which owns the variables; changes go through Zion's own routes (/units, /trail,
+// /milonly and so on, which take v= and save=1), so nothing about them is written twice.
+struct Flight {
+    int   units;        // 0 aviation (nm, ft, kt), 1 metric, 2 imperial
+    float rangeKm;
+    int   alertMode;    // 0 off, 1 emergencies, 2 new aircraft too
+    int   minAltFt;
+    bool  milOnly, airports, hideGround, sweep;
+    int   trail;        // 0 off .. 3 long
+    int   maxAc, maxAcLimit;
+};
+
 }  // namespace phone_page
 #endif

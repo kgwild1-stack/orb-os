@@ -255,6 +255,24 @@ nav button.on{color:var(--accent)}
         <div class="seg" id="wx"><button data-v="0">Automatic</button><button data-v="2">&deg;F</button><button data-v="1">&deg;C</button></div></div>
     </div>
 
+    <h2>Flight tracker</h2>
+    <div class="card">
+      <div class="row stack"><div>Units</div>
+        <div class="seg" id="fUnits"><button data-v="2">US</button><button data-v="0">Pilot</button><button data-v="1">Metric</button></div>
+        <small class="val" id="fUnitsNote" style="font-size:14px"></small></div>
+      <div class="row"><div class="label">How far to look</div><select id="fRange"></select></div>
+      <div class="row"><div class="label">Most planes shown</div><select id="fMax"></select></div>
+      <div class="row"><div class="label">Lowest planes shown<small>leave out the ones below this</small></div><select id="fAlt"></select></div>
+      <div class="row stack"><div>Plane trails</div>
+        <div class="seg" id="fTrail"><button data-v="0">Off</button><button data-v="1">Short</button><button data-v="2">Medium</button><button data-v="3">Long</button></div></div>
+      <div class="row stack"><div>Alert sound</div>
+        <div class="seg" id="fAlert"><button data-v="0">Off</button><button data-v="1">Emergencies</button><button data-v="2">New planes</button></div></div>
+      <div class="row"><div class="label">Military planes only</div><input type="checkbox" class="switch" id="fMil"></div>
+      <div class="row"><div class="label">Hide planes on the ground</div><input type="checkbox" class="switch" id="fGround"></div>
+      <div class="row"><div class="label">Show airports</div><input type="checkbox" class="switch" id="fAirports"></div>
+      <div class="row"><div class="label">Radar sweep line</div><input type="checkbox" class="switch" id="fSweep"></div>
+    </div>
+
     <h2>About this Orb</h2>
     <div class="card">
       <div class="row"><div class="label">Wi&#8209;Fi</div><span class="val" id="aboutWifi"></span></div>
@@ -426,6 +444,44 @@ function renderScreens() {
   }
 }
 
+// ---- the flight tracker -------------------------------------------------------------------
+const RANGES_KM = [10, 15, 25, 30, 50, 100, 150, 250];
+const UNIT = [{d: "nm", f: 0.539957, alt: "ft", af: 1, note: "Nautical miles, feet and knots, as pilots use"},
+              {d: "km", f: 1, alt: "m", af: 0.3048, note: "Kilometres, metres and km/h"},
+              {d: "mi", f: 0.621371, alt: "ft", af: 1, note: "Miles, feet and mph"}];
+const ALTS_FT = [0, 1000, 3000, 5000, 10000, 20000];
+function renderFlight() {
+  const F = S.flight; if (!F) return;
+  const u = UNIT[F.units] || UNIT[0];
+  segSet("fUnits", F.units); $("fUnitsNote").textContent = u.note;
+  const rg = $("fRange"); rg.innerHTML = "";
+  let best = 0;
+  RANGES_KM.forEach((km, i) => { if (Math.abs(km - F.rangeKm) < Math.abs(RANGES_KM[best] - F.rangeKm)) best = i; });
+  RANGES_KM.forEach((km, i) => { const o = new Option(Math.round(km * u.f) + " " + u.d, km); o.selected = i === best; rg.add(o); });
+  const mx = $("fMax"); mx.innerHTML = "";
+  for (const n of [4, 6, 8, 12, 16, 20, 30, 50].filter(n => n <= F.maxAcLimit))
+    { const o = new Option(n, n); o.selected = n === F.maxAc; mx.add(o); }
+  // A value set elsewhere (the knob, the old page) that is not one of these choices: show it as it is.
+  // Compared by value, because a browser marks the first option selected when none is.
+  if (![...mx.options].some(o => +o.value === F.maxAc)) { const o = new Option(F.maxAc, F.maxAc); o.selected = true; mx.add(o); }
+  const al = $("fAlt"); al.innerHTML = "";
+  for (const ft of ALTS_FT) {
+    const o = new Option(ft ? Math.round(ft * u.af).toLocaleString() + " " + u.alt : "Show all", ft);
+    o.selected = ft === F.minAlt; al.add(o);
+  }
+  if (!ALTS_FT.includes(F.minAlt)) {
+    const o = new Option(Math.round(F.minAlt * u.af).toLocaleString() + " " + u.alt, F.minAlt);
+    o.selected = true; al.add(o);
+  }
+  segSet("fTrail", F.trail); segSet("fAlert", F.alert);
+  $("fMil").checked = F.mil; $("fGround").checked = F.ground; $("fAirports").checked = F.airports; $("fSweep").checked = F.sweep;
+}
+// Zion's own routes for these (main.cpp): each takes v= and save=1 and applies at once.
+async function flightSet(route, key, v, msg) {
+  try { await api(route, {[route === "/alerts" ? "mode" : "v"]: v, save: 1}); S.flight[key] = v; renderFlight(); toast(msg || "Saved"); }
+  catch (e) { toast("Couldn't reach the Orb"); }
+}
+
 function render() {
   const hr = new Date().getHours();
   $("greet").textContent = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
@@ -474,6 +530,7 @@ function render() {
   rangeSet("tick", S.tick); $("tickVal").textContent = S.tick ? S.tick + "%" : "Off";
   $("placeName").textContent = S.place || "Not set";
   segSet("wx", S.wx);
+  renderFlight();
   $("aboutWifi").textContent = S.wifi;
   $("aboutFw").textContent = S.fw;
 }
@@ -612,6 +669,13 @@ slider("vol", "vol", v => v, v => v + "%");
 slider("chimeVol", "chimeVol", v => v, v => v + "%");
 slider("tick", "tick", v => v, v => v ? v + "%" : "Off");
 $("idle").onchange = e => save({idle: e.target.value});
+for (const [id, route, key] of [["fUnits", "/units", "units"], ["fTrail", "/trail", "trail"], ["fAlert", "/alerts", "alert"]])
+  $(id).onclick = e => { const b = e.target.closest("button"); if (b) flightSet(route, key, +b.dataset.v); };
+for (const [id, route, key] of [["fMil", "/milonly", "mil"], ["fGround", "/ground", "ground"], ["fAirports", "/airports", "airports"], ["fSweep", "/sweep", "sweep"]])
+  $(id).onchange = e => flightSet(route, key, e.target.checked ? 1 : 0);
+$("fMax").onchange = e => flightSet("/maxac", "maxAc", +e.target.value);
+$("fAlt").onchange = e => flightSet("/altmin", "minAlt", +e.target.value);
+$("fRange").onchange = e => { S.flight.rangeKm = +e.target.value; save({rangeKm: e.target.value}, "Looking " + e.target.selectedOptions[0].text + " out"); };
 $("startOn").onchange = e => { S.start = e.target.value; save({start: e.target.value}, "The Orb will start on " + e.target.selectedOptions[0].text); };
 $("chimeOn").onchange = e => save({chimeOn: e.target.checked ? 1 : 0}, e.target.checked ? "Chime on" : "Chime off");
 $("chime").onchange = e => { save({chime: e.target.value}); api("/api/chime-preview", {i: e.target.value}).catch(() => {}); };
