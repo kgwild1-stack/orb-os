@@ -289,7 +289,7 @@ void attach_art() {
         }
     }
     if (!s_glass) {
-        if (const lv_img_dsc_t *ov = settings_custom_overlay()) {
+        if (const lv_img_dsc_t *ov = settings_glass()) {
             s_glass = lv_img_create(s_screen);
             lv_img_set_src(s_glass, ov);
             lv_obj_center(s_glass);

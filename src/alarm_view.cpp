@@ -36,7 +36,7 @@ lv_obj_t *add_plate(lv_obj_t *parent) {
 }
 
 lv_obj_t *add_glass(lv_obj_t *parent) {
-    const lv_img_dsc_t *ov = settings_custom_overlay();
+    const lv_img_dsc_t *ov = settings_glass();
     if (!ov) return nullptr;
     lv_obj_t *img = lv_img_create(parent);
     lv_img_set_src(img, ov);
