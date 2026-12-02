@@ -56,8 +56,18 @@
   .note { color: var(--soft); font-size: 15px; margin-top: 30px; }
   .note h2 { color: var(--ink); font-size: 16px; margin: 22px 0 6px; }
   .note p { margin: 0 0 8px; }
-  .unsupported { display: none; background: #2a1d10; border: 1px solid #5a4020; color: #f4dcb0;
-    border-radius: 12px; padding: 14px 16px; margin-bottom: 18px; }
+  .wrong { display: none; background: #2a1d10; border: 2px solid var(--gold); color: #f4dcb0;
+    border-radius: 18px; padding: 26px 26px 22px; }
+  .wrong h2 { color: #fff3d6; font-size: 23px; line-height: 1.25; margin: 0 0 10px; }
+  .wrong p { margin: 0 0 14px; }
+  .wrong ol { margin: 0 0 6px; }
+  .wrong .addr { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+  .wrong code { font: 600 17px ui-monospace, Menlo, Consolas, monospace; color: #fff3d6; white-space: nowrap;
+    background: #0d1016; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+  @media (max-width: 480px) { .wrong { padding: 22px 16px 18px; } .wrong code { font-size: 13px; padding: 8px 9px; } }
+  .wrong button { width: auto; font-size: 16px; padding: 9px 16px; border-radius: 10px; }
+  body.no-serial .card { display: none; }
+  body.no-serial .wrong { display: block; }
   .ver { text-align: center; color: #5d667a; font-size: 13px; margin-top: 34px; }
 </style>
 </head>
@@ -69,11 +79,20 @@
     timer, weather and the Bell tower chime all work again. Your looks, Wi-Fi and settings
     stay just as they are.</p>
 
+  <div class="wrong" id="wrong" role="alert">
+    <h2>Please open this page in Chrome or Edge, on a computer</h2>
+    <p id="wrongWhy">This browser can't talk to the Orb through its cable, so the Install
+      button can't work here.</p>
+    <ol>
+      <li>On a <b>Windows, Mac or Chromebook</b> computer, open <b>Chrome</b> or <b>Edge</b>.
+        (Chrome is free from google.com/chrome.)</li>
+      <li>Type this address at the top:
+        <div class="addr"><code>kgwild1-stack.github.io/orb-os</code>
+          <button id="copy" type="button">Copy address</button></div></li>
+    </ol>
+  </div>
+
   <div class="card">
-    <div class="unsupported" id="unsupported">
-      This page needs <b>Chrome</b> or <b>Edge</b> on a computer (Windows, Mac or
-      Chromebook). It can't work on a phone, an iPad, Safari or Firefox.
-    </div>
     <ol>
       <li><b>Plug the Orb into this computer</b> with its USB-C cable.</li>
       <li><b>Click Install</b> below, pick the Orb in the list that pops up
@@ -87,6 +106,11 @@
   </div>
 
   <div class="note">
+    <h2>What is this doing?</h2>
+    <p>Your Orb can run one of two versions of its software: the one it came with (the
+      phone app, alarm, timer and weather) or Orb Studio's original. Orb Studio's
+      "update" button switches to the original. This page switches back. That's all
+      it changes.</p>
     <h2>Nothing shows up in the list?</h2>
     <p>Try another USB cable: some only charge and can't carry data. Then unplug the Orb,
       plug it back in, and click Install again.</p>
@@ -120,9 +144,28 @@ function progress(p) { bar.style.display = "block"; fill.style.width = Math.roun
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 
-if (!("serial" in navigator)) {
-  $("unsupported").style.display = "block";
+// No Web Serial (Safari, Firefox, any phone or iPad): the Install button could never work,
+// and a greyed-out button was easy to miss (Kevin's first try was in Safari). So the steps
+// and the button go away and the page says plainly where to open it instead.
+// Phones count even when they claim Web Serial: newer Android Chrome has the API but no way
+// to reach a USB serial device, so the button would only fail later.
+const ua = navigator.userAgent;
+const phone = /iPhone|iPad|iPod|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+if (!("serial" in navigator) || phone || location.hash === "#preview-unsupported") {
+  document.body.classList.add("no-serial");
   go.disabled = true;
+  const why = phone
+    ? "Phones and iPads can't talk to the Orb through its cable, so this has to be done on a computer."
+    : /Firefox\//.test(ua)
+    ? "Firefox can't talk to the Orb through its cable, so the Install button can't work here."
+    : /Safari\//.test(ua) && !/Chrome|Chromium|Edg\//.test(ua)
+    ? "Safari can't talk to the Orb through its cable, so the Install button can't work here."
+    : null;
+  if (why) $("wrongWhy").textContent = why;
+  $("copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText("https://kgwild1-stack.github.io/orb-os/"); $("copy").textContent = "Copied"; }
+    catch { $("copy").textContent = "Select the address to copy it"; }
+  });
 }
 
 async function download() {
