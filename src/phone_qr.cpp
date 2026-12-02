@@ -7,6 +7,7 @@
 #include "theme_font.h"       // the Settings screen's typefaces
 #include "theme_style.h"      // the Settings screen's colours
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -44,6 +45,28 @@ lv_obj_t *add_text(lv_obj_t *parent, const char *text, const lv_font_t *font,
     return l;
 }
 
+// Where the control code sends a phone: the Orb's own address on the home network, never its
+// .local name. The name is looked up by multicast, which mesh Wi-Fi (TP-Link Deco, found
+// 2026-12-01) drops often enough that a phone holding the name would intermittently lose the
+// Orb while its address kept working. A Home Screen icon keeps whatever this code says, so it
+// has to be the address. The simulator has no address of its own and keeps the name.
+void control_url(char *out, size_t n) {
+#ifdef ARDUINO
+    if (WiFi.status() == WL_CONNECTED) {
+        snprintf(out, n, "http://%s/", WiFi.localIP().toString().c_str());
+        return;
+    }
+#endif
+    snprintf(out, n, "%s", phone_qr::CONTROL_URL);
+}
+// The line under the code: the address itself, for typing into Safari if the camera won't.
+void control_addr(char *out, size_t n) {
+#ifdef ARDUINO
+    if (WiFi.status() == WL_CONNECTED) { snprintf(out, n, "%s", WiFi.localIP().toString().c_str()); return; }
+#endif
+    snprintf(out, n, "%s", ORB_MDNS_ADDR);
+}
+
 bool on_home_network() {
 #ifdef ARDUINO
     return WiFi.status() == WL_CONNECTED;
@@ -58,6 +81,7 @@ lv_obj_t   *s_screen = nullptr;
 lv_obj_t   *s_plate = nullptr, *s_glass = nullptr;
 lv_obj_t   *s_title = nullptr, *s_code = nullptr, *s_addr = nullptr;
 lv_timer_t *s_timer = nullptr;
+char        s_urlShown[48] = "";   // what the code on screen says now
 enum Shown { SHOWN_NONE = -1, SHOWN_OFFLINE, SHOWN_PAUSE, SHOWN_CODE };
 Shown       s_shown = SHOWN_NONE;
 
@@ -115,6 +139,19 @@ bool pausing() {
 void refresh() {
     if (!s_screen) return;
     const Shown want = !on_home_network() ? SHOWN_OFFLINE : pausing() ? SHOWN_PAUSE : SHOWN_CODE;
+    if (want == SHOWN_CODE) {
+        // The address can change (a new router, a lease that ran out), so the code is checked
+        // every pass, not only when the screen changes state.
+        char url[48];
+        control_url(url, sizeof(url));
+        if (strcmp(url, s_urlShown) != 0) {
+            snprintf(s_urlShown, sizeof(s_urlShown), "%s", url);
+            if (lv_obj_t *qr = lv_obj_get_child(s_code, 0)) lv_qrcode_update(qr, url, strlen(url));
+            char addr[40];
+            control_addr(addr, sizeof(addr));
+            lv_label_set_text(s_addr, addr);
+        }
+    }
     if (want == s_shown) return;
     s_shown = want;
     if (want == SHOWN_CODE) {
@@ -123,7 +160,9 @@ void refresh() {
         lv_obj_align(s_addr, LV_ALIGN_CENTER, 0, 154);
         lv_label_set_text(s_title, "Scan to control");
         lv_obj_clear_flag(s_code, LV_OBJ_FLAG_HIDDEN);
-        lv_label_set_text(s_addr, "from your home WiFi");
+        char addr[40];
+        control_addr(addr, sizeof(addr));
+        lv_label_set_text(s_addr, addr);
         return;
     }
     // Without the code, the main line sits where the theme paints its highlight band (the
@@ -192,6 +231,7 @@ lv_obj_t *build() {
     lv_obj_set_style_text_opa(s_addr, (lv_opa_t)(ss.itemOpa * 3 / 4), 0);
 
     s_shown = SHOWN_NONE;
+    snprintf(s_urlShown, sizeof(s_urlShown), "%s", CONTROL_URL);   // what addCode() just drew
     refresh();
     if (!s_timer) s_timer = lv_timer_create(watch, 1000, nullptr);
     return s_screen;

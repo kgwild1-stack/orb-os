@@ -162,8 +162,9 @@ nav button.on{color:var(--accent)}
   <section id="offline" class="offline" hidden>
     <div class="spin" style="margin:0 auto 22px"></div>
     <h3>Looking for your Orb</h3>
-    <p>Make sure your phone is on your home Wi&#8209;Fi, the same one as the Orb.</p>
-    <button class="btn ghost" onclick="load()">Try again</button>
+    <p>After the Orb restarts or loses power, this can take up to 2 minutes. It keeps trying by itself.</p>
+    <p style="margin-top:10px;font-size:14px">Make sure your phone is on your home Wi&#8209;Fi, the same one as the Orb.</p>
+    <button class="btn ghost" onclick="clearTimeout(retryTimer);load()">Try again</button>
   </section>
 
   <!-- THEMES -->
@@ -343,7 +344,10 @@ async function api(path, params, ms = 10000, via) {
   try { return await go(""); }
   catch (e) {
     // Never twice for a restart: that would restart the Orb again.
-    if (!S || !S.ip || path === "/theme" || /^\d+$/.test(String(e.message).split(" ").pop())) throw e;
+    // Not to the address this page came from (that is what just failed), and never for a
+    // restart, which would restart the Orb again.
+    if (!S || !S.ip || S.ip === location.hostname || path === "/theme" ||
+        /^\d+$/.test(String(e.message).split(" ").pop())) throw e;
     return go("http://" + S.ip);
   }
 }
@@ -542,18 +546,131 @@ function show(which) {
   window.scrollTo(0, 0);
 }
 
-async function load() {
+// ---- finding the Orb -------------------------------------------------------------------------
+// The Orb is reached by its address, which every router handles, rather than by theorb.local,
+// which mesh Wi-Fi drops (2026-12-01). The app remembers the address and the Orb's id. If the
+// Orb is not where it was (a new router, a lease that ran out), it tries the remembered
+// address, then the name, then asks every address on the home network for an Orb with that id,
+// and moves itself to wherever it answers.
+function remember(s) {
   try {
-    S = await api("/api/state");
+    if (s.ip) localStorage.setItem("orb.ip", s.ip);
+    if (s.id) localStorage.setItem("orb.id", s.id);
+  } catch (e) {}
+}
+const isAddr = h => /^\d+\.\d+\.\d+\.\d+$/.test(h);
+async function probe(base, ms) {
+  try { return await api("/api/state", null, ms, base); } catch (e) { return null; }
+}
+async function scanNetwork(prefix, id, isDone) {
+  let found = null, next = 1;
+  const worker = async () => {
+    while (!found && next <= 254 && !isDone()) {
+      const n = next++;
+      const s = await probe("http://" + prefix + "." + n, 1500);
+      if (s && s.ip && (!id || s.id === id)) found = s;
+    }
+  };
+  await Promise.all(Array.from({length: 24}, worker));
+  return found;
+}
+let finding = null;
+function findOrb(isDone = () => false) {
+  if (finding) return finding;
+  finding = (async () => {
+    const id = localStorage.getItem("orb.id") || "";
+    const saved = localStorage.getItem("orb.ip") || "";
+    const here = location.hostname;
+    const tries = [];
+    if (saved && saved !== here) tries.push("http://" + saved);
+    if (!/\.local$/.test(here)) tries.push("http://theorb.local");
+    for (const base of tries) {
+      const s = await probe(base, 4000);
+      if (s && s.ip && (!id || s.id === id)) return s;
+    }
+    const from = isAddr(here) ? here : saved;
+    if (!from) return null;
+    return scanNetwork(from.split(".").slice(0, 3).join("."), id, isDone);
+  })().finally(() => { finding = null; });
+  return finding;
+}
+// Found somewhere else: go there. The Home Screen icon still points at the old address, so the
+// page that opens says how to put a fresh icon on the Home Screen.
+function goTo(s) {
+  remember(s);
+  if (s.ip === location.hostname) { load(); return; }
+  location.replace("http://" + s.ip + "/?moved=1");
+}
+
+let loadFails = 0, loading = false;
+// A diary of one reconnect, sent to the Orb's log once it answers (see /api/clientlog).
+let diary = [], diaryT0 = 0;
+function note(what) {
+  if (!diaryT0) diaryT0 = Date.now();
+  if (diary.length < 60) diary.push(((Date.now() - diaryT0) / 1000).toFixed(1) + "s " + what);
+}
+async function load() {
+  if (loading) return;
+  loading = true;
+  try { await loadOnce(); } finally { loading = false; }
+}
+async function loadOnce() {
+  try {
+    // While "Looking for your Orb" is up, knock quickly and often: the Orb is usually just
+    // restarting, and a long wait here was what kept the app away for half a minute after
+    // it was back (2026-12-01).
+    const waiting = !$("offline").hidden, t = Date.now();
+    try { S = await api("/api/state", null, waiting ? 2500 : 10000); }
+    catch (err) { note("miss after " + (Date.now() - t) + "ms: " + (err.name || "") + " " + (err.message || err)); throw err; }
+    if (diary.length) {
+      note("back");
+      fetch("/api/clientlog", {method: "POST", body: (document.visibilityState) + " | " + diary.join(" ; ")}).catch(() => {});
+      diary = []; diaryT0 = 0;
+    }
     if (staleCheck(S)) return;
+    loadFails = 0;
+    remember(S);
     $("loading").hidden = true; $("offline").hidden = true; $("tabs").hidden = false;
     render(); show(tab);
     const standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
     $("tip").hidden = standalone || localStorage.getItem("orb.tipDone") === "1";
+    afterLoad();
   } catch (e) {
     $("loading").hidden = true; $("offline").hidden = false; $("tabs").hidden = true;
     for (const t of TABS) $("tab-" + t).hidden = true;
-    setTimeout(() => { if (!S) load(); }, 4000);
+    // Keep trying for as long as this screen is up, however long that is. (It used to retry
+    // only if the app had never connected, so coming back to the app while the Orb was
+    // restarting, after a power cut say, left it on this screen for good: 2026-12-01.)
+    // After a minute with no answer, also look for it elsewhere in case it moved, in the
+    // background, so the quick knocks at its usual address carry on meanwhile.
+    loadFails++;
+    if (loadFails >= 15 && Date.now() - lastSearch > 60000) {
+      lastSearch = Date.now();
+      findOrb(() => $("offline").hidden).then(s => {
+        if (s && s.ip !== location.hostname && !$("offline").hidden) goTo(s);   // moved: follow it
+      });
+    }
+    scheduleRetry();
+  }
+}
+let lastSearch = 0;
+let retryTimer = 0;
+function scheduleRetry() {
+  clearTimeout(retryTimer);
+  retryTimer = setTimeout(() => { if (!$("offline").hidden) load(); }, 2000);
+}
+// Once loaded: say so if we just followed the Orb to a new address, or if this page was opened
+// by name (an older icon), which the address now replaces.
+function afterLoad() {
+  if (/[?&]moved=1/.test(location.search)) {
+    history.replaceState(null, "", "/");
+    openSheet(null, "Found your Orb", "It has a new address on your Wi\u2011Fi. To keep your Home Screen icon working, add it again: Share, then Add to Home Screen.", "OK", null);
+    return;
+  }
+  if (/\.local$/.test(location.hostname) && S && S.ip && localStorage.getItem("orb.addrNudge") !== "1") {
+    localStorage.setItem("orb.addrNudge", "1");
+    openSheet(null, "A more reliable link", "Open the Orb by its address instead, then add that to your Home Screen. It connects every time, on any Wi\u2011Fi.", "Open it",
+              () => location.replace("http://" + S.ip + "/"));
   }
 }
 function hideTip() { $("tip").hidden = true; localStorage.setItem("orb.tipDone", "1"); }
@@ -586,15 +703,15 @@ async function restart(path, params, title, done) {
   say("The Orb is restarting. Keep this page open.");
   $("busyBack").hidden = true;
   $("busy").hidden = false;
-  const ip = S && S.ip ? "http://" + S.ip : null;
+  const ip = S && S.ip && S.ip !== location.hostname ? "http://" + S.ip : null;
   // Ask the Orb how it is, by name and then by number: whichever answers first.
   const ask = async () => {
-    try { return await api("/api/state", null, 5000, ""); } catch (e) {}
+    try { return await api("/api/state", null, 3000, ""); } catch (e) {}
     if (ip) try { return await api("/api/state", null, 4000, ip); } catch (e) {}
     return null;
   };
   const start = Date.now();
-  let askedAt = Date.now(), tries = 1;
+  let askedAt = Date.now(), tries = 1, searched = false;
   try { await api(path, params, 6000); } catch (e) {}
   await sleep(4000);
   while (Date.now() - start < 300000 && run === restartRun) {
@@ -620,8 +737,14 @@ async function restart(path, params, title, done) {
         await sleep(4000);
         continue;
       }
-    } else if (secs > 25) {
-      say("Getting the new look ready. This can take a minute or two.");
+    } else {
+      if (secs > 25) say("Getting the new look ready. This can take a minute or two.");
+      // Still nothing after a while: it may have come back at a new address.
+      if (secs > 90 && !searched) {
+        searched = true;
+        const f = await findOrb(() => run !== restartRun);
+        if (f && f.ip !== location.hostname) { goTo(f); return; }
+      }
     }
     await sleep(2000);
   }

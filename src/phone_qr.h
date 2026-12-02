@@ -7,8 +7,9 @@
 //   - JOIN: on the first-boot "Use my phone instead" page. Scanning it offers to join
 //     "The Orb Setup", and once joined the phone opens the Wi-Fi setup page by itself.
 //     Nobody has to find the network in Settings or spell its name.
-//   - CONTROL: on the Phone screen in the knob menu. Scanning it opens the Orb's own page
-//     (theorb.local) in Safari, which they can then add to their Home Screen.
+//   - CONTROL: on the Phone screen in the knob menu. Scanning it opens the Orb's own page in
+//     Safari, by the Orb's address rather than theorb.local (mesh Wi-Fi drops .local lookups),
+//     so the Home Screen icon they add from it keeps working.
 //
 // The Phone screen also opens by itself once, the first time the Orb comes up on a new
 // network after setup, so the second step follows the first without anyone looking for it.
@@ -26,7 +27,8 @@ namespace phone_qr {
 
 // The text the JOIN code carries: the standard Wi-Fi QR format for an open network.
 extern const char *const JOIN_TEXT;
-// The text the CONTROL code carries: the Orb's page on the home network.
+// The CONTROL code's text before the Orb has an address (and always in the simulator). On a
+// connected Orb the code carries http://<its address>/ instead: see control_url() in the .cpp.
 extern const char *const CONTROL_URL;
 
 // A scannable code: dark modules on a white card with the quiet border scanners need.

@@ -91,6 +91,7 @@
 #include "phone_qr.h"                // this fork: QR codes for setup and phone control
 #include "phone_page.h"              // this fork: the phone app at theorb.local
 #include "orb_web_server.h"          // this fork: WebServer that drops idle connections sooner
+#include "net_presence.h"            // this fork: tells the home network where the Orb is
 
 // ---- shared state ----
 static std::vector<Aircraft> g_aircraft;      // latest snapshot: g_acTable, flattened, every poll
@@ -3103,6 +3104,13 @@ void setup() {
     // failures, which is exactly the case that stranded the device — but it recovers the
     // common brief blip without waiting for the 20 s retry.
     WiFi.setAutoReconnect(true);
+    // This fork: join the STRONGEST access point with our network's name, not the first one
+    // the scan happens to hear. On a mesh (TP-Link Deco, 2026-12-01) the default left the Orb
+    // clinging to a distant unit at -77 dBm after a power cut, where phones on the same
+    // network could not reach it at all, while a restart that landed it on a near unit
+    // (-48 dBm) worked. Applies to every later WiFi.begin(), WiFiManager's included.
+    WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
+    WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
     // WHAT IS STORED, read properly, before anything tries to use it. The driver has to be
     // up for esp_wifi_get_config() to answer (it loads the saved network from NVS as part
     // of coming up), and the return code has to be checked, because an unchecked call
@@ -3753,22 +3761,43 @@ void loop() {
         theme_select::set(g_pendingSlug.c_str());
     }
 
+    net_presence::tick();           // this fork: so phones can reach the Orb right after it joins
+
     // mDNS (and OTA, when it is compiled in): set up once WiFi is up.
     // ArduinoOTA::setHostname() used to be what registered the .local name, because it
     // calls MDNS.begin() internally. Compiling OTA out therefore took the device's whole
     // .local name with it and broke Launch Kit's pushes, which address it by name.
     // MDNS.begin() is now called here explicitly and does not depend on OTA at all.
     static bool mdnsUp = false;
-    if (!mdnsUp && WiFi.status() == WL_CONNECTED) {
+    // This fork: started once was not enough. When WiFi drops and comes back (a mesh moving the
+    // Orb between units, a router restart) the responder was left as it was, and if the address
+    // changed it went on answering with the old one. So a reconnect, or a new address, restarts
+    // it, which also announces the name afresh to every phone's cache. The phone app does not
+    // depend on the name any more (it uses the address), but Launch Kit and old icons do.
+    static bool mdnsWasConn = false;
+    static IPAddress mdnsIp;
+    const bool mdnsConn = WiFi.status() == WL_CONNECTED;
+    if (mdnsUp && mdnsConn && (!mdnsWasConn || WiFi.localIP() != mdnsIp)) {
+        MDNS.end();
+        mdnsUp = false;
+        Serial.println("[mdns] WiFi came back: announcing the name again");
+    }
+    mdnsWasConn = mdnsConn;
+    if (!mdnsUp && mdnsConn) {
         if (!MDNS.begin(ORB_MDNS_HOST)) Serial.println("[mdns] begin failed");
         MDNS.addService("http", "tcp", 80);            // advertise the config web page
 #if ORB_OTA_ENABLED
+        static bool otaStarted = false;
         ArduinoOTA.setHostname(ORB_MDNS_HOST);
-        ArduinoOTA.begin();
-        Serial.println("[ota] ready: pio run -e esp32-s3-amoled-175-ota -t upload");
+        if (!otaStarted) {
+            ArduinoOTA.begin();
+            otaStarted = true;
+            Serial.println("[ota] ready: pio run -e esp32-s3-amoled-175-ota -t upload");
+        }
 #endif
         mdnsUp = true;
-        Serial.println("[mdns] http://" ORB_MDNS_ADDR "/");
+        mdnsIp = WiFi.localIP();
+        Serial.printf("[mdns] http://" ORB_MDNS_ADDR "/ (%s)\n", mdnsIp.toString().c_str());
     }
 #if ORB_OTA_ENABLED
     if (mdnsUp) ArduinoOTA.handle();

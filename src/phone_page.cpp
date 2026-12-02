@@ -4,6 +4,7 @@
 #include "phone_page_data.h"   // PHONE_PAGE (gzipped web/phone/index.html)
 #include "phone_icon_data.h"   // PHONE_ICON (180x180 PNG for the Home Screen)
 #include "alarm.h"
+#include "net_presence.h"
 #include "app_shell.h"
 #include "display.h"
 #include <Preferences.h>
@@ -88,6 +89,7 @@ void cors() { s_web->sendHeader("Access-Control-Allow-Origin", "*"); }
 
 // One line per phone request, so a stuck phone can be diagnosed from the serial log.
 void log_req() {
+    net_presence::noteClient((uint32_t)s_web->client().remoteIP());   // remembered for hellos after a restart
     Serial.printf("[phone] %s %s %s\n", s_web->client().remoteIP().toString().c_str(),
                   s_web->method() == HTTP_GET ? "GET" : "POST", s_web->uri().c_str());
 }
@@ -194,18 +196,46 @@ void handle_state() {
     jf(",\"fw\":"); jstr(FW_VERSION);
     jf(",\"wifi\":"); jstr(WiFi.SSID().c_str());
     jf(",\"ip\":"); jstr(WiFi.localIP().toString().c_str());
+    // Which Orb this is, for the phone app to recognise it when it has to search the network
+    // for an Orb whose address changed. The WiFi hardware address never changes.
+    jf(",\"id\":"); jstr(WiFi.macAddress().c_str());
+    // Which access point (which unit of a mesh) the Orb is on, and how well: for diagnosing
+    // the time it takes a home network to find the Orb after a power cut.
+    jf(",\"ap\":"); jstr(WiFi.BSSIDstr().c_str());
+    jf(",\"ch\":%d,\"rssi\":%d", WiFi.channel(), (int)WiFi.RSSI());
     jf(",\"theme\":"); jstr(theme_select::activeSlug());
 
-    static char slugs[theme_select::MAX_THEMES][theme_select::MAX_SLUG_LEN];
-    const int n = theme_select::listInstalled(slugs);
-    jf(",\"themes\":[");
-    for (int i = 0; i < n; ++i) {
-        char label[64];
-        theme_style::labelFor(slugs[i], label, sizeof(label));
-        jf("%s{\"slug\":", i ? "," : ""); jstr(slugs[i]);
-        jf(",\"name\":"); jstr(label); jf("}");
+    // The looks on the card, remembered for THEMES_KEEP_MS. Listing them reads the card's
+    // folder, a marker file per look and each look's theme.json, a dozen card reads and JSON
+    // parses on the loop that draws the screen; asked for every second or two (the app while
+    // it waits through a restart, a test harness), the second hand visibly stuttered
+    // (2026-12-01). The list changes only when a look is installed or removed, and a look
+    // change restarts the Orb, which empties this anyway.
+    constexpr uint32_t THEMES_KEEP_MS = 30000;
+    static char    *themesJson = nullptr;
+    static size_t   themesLen = 0;
+    static uint32_t themesAt = 0;
+    static bool     themesOk = false;   // a copy is kept and still fresh
+    if (!themesOk || millis() - themesAt > THEMES_KEEP_MS) {
+        static char slugs[theme_select::MAX_THEMES][theme_select::MAX_SLUG_LEN];
+        const int n = theme_select::listInstalled(slugs);
+        const size_t mark = s_len;
+        jf(",\"themes\":[");
+        for (int i = 0; i < n; ++i) {
+            char label[64];
+            theme_style::labelFor(slugs[i], label, sizeof(label));
+            jf("%s{\"slug\":", i ? "," : ""); jstr(slugs[i]);
+            jf(",\"name\":"); jstr(label); jf("}");
+        }
+        jf("]");
+        themesLen = s_len - mark;
+        if (!themesJson) themesJson = (char *)heap_caps_malloc(4096, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        themesOk = themesJson && themesLen < 4096;   // otherwise: not kept, listed afresh next time
+        if (themesOk) { memcpy(themesJson, s_json + mark, themesLen); themesAt = millis(); }
+    } else {
+        if (s_len + themesLen < JSON_CAP) { memcpy(s_json + s_len, themesJson, themesLen); s_len += themesLen; s_json[s_len] = 0; }
     }
-    jf("],\"alarm\":"); alarm_json();
+    jf(",\"alarm\":"); alarm_json();
 
     jf(",\"bright\":%d,\"idle\":%u,\"idleChoices\":[", host_get_brightness(), (unsigned)host_get_idle_ms());
     for (size_t i = 0; i < sizeof(IDLE_MS) / sizeof(IDLE_MS[0]); ++i) {
@@ -272,6 +302,15 @@ void handle_alarm() {
     if (!json_begin()) { send_ok(); return; }
     jf("{\"ok\":true,\"alarm\":"); alarm_json(); jf("}");
     json_send();
+}
+
+// The app's own diary of a reconnect (each failed knock: when, how long, what went wrong),
+// handed over once it is back, so a slow reconnect on a phone can be read in the serial log.
+void handle_client_log() {
+    String body = s_web->arg("plain");
+    if (body.length() > 1500) body = body.substring(0, 1500);
+    Serial.printf("[phone] %s app diary: %s\n", s_web->client().remoteIP().toString().c_str(), body.c_str());
+    send_ok();
 }
 
 void handle_alarm_test() { send_ok(); orb_alarm::ringNow(); }
@@ -533,6 +572,7 @@ void begin(WebServer &web) {
     web.on("/api/state", HTTP_GET, handle_state);
     web.on("/api/set", HTTP_POST, handle_set);
     web.on("/api/alarm", HTTP_POST, handle_alarm);
+    web.on("/api/clientlog", HTTP_POST, handle_client_log);
     web.on("/api/screen", HTTP_POST, handle_screen);
     web.on("/api/alarm-test", HTTP_POST, handle_alarm_test);
     web.on("/api/chime-preview", HTTP_POST, handle_chime_preview);
