@@ -24,7 +24,7 @@
   .content { position: absolute; inset: .62in .68in .6in; display: flex; flex-direction: column; }
 
   header { display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 2px solid var(--ink); padding-bottom: 8px; margin-bottom: 12px; }
-  h1 { font: 400 27pt/1 "Saira Stencil One", Impact, sans-serif; margin: 0; letter-spacing: .02em; }
+  h1 { font: 400 27pt/1 "Saira Stencil One", Impact, sans-serif; margin: 0; letter-spacing: .02em; white-space: nowrap; }
   .kick { font: 10pt "Special Elite", "Courier New", monospace; color: var(--soft); letter-spacing: .06em; }
   header .right { text-align: right; font: 9.5pt "Special Elite", monospace; color: var(--soft); line-height: 1.5; }
 
@@ -104,7 +104,7 @@
 
   <h2><span class="tag">Each Orb</span>Load it</h2>
   <ol class="steps">
-    <li><b>A microSD card is in the Orb.</b> <span class="why">The looks live on it. A card of 32 GB or less, formatted FAT32
+    <li><b>A microSD card is in the Orb.</b> <span class="why">The looks live on it, and the script replaces any look on it that has changed. A card of 32 GB or less, formatted FAT32
       ("MS-DOS (FAT)" in Disk Utility), is the safe choice.</span></li>
     <li><b>Plug in only this Orb</b> with the data cable. <span class="why">No other Orb or ESP32 board on the Mac: the script
       refuses if it finds more than one.</span></li>
@@ -121,12 +121,12 @@
         <div><b>4 · Start</b>Wipes the loading Wi-Fi; sets the starting state</div>
         <div><b>5 · Check</b>Tests everything and writes a log</div>
       </div></li>
-    <li><b>The last line says <code>READY TO BOX</code></b>, with eight PASS lines above it:
+    <li><b>The last line says <code>READY TO BOX</code></b>, with nine PASS lines above it:
       <ul class="passes">
         <li>firmware version</li><li>look-settings level</li><li>starting look worn</li><li>no Orb Studio account linked</li>
-        <li>exactly the 32 gift looks</li><li>no Wi-Fi saved</li><li>screens</li><li>internal memory</li>
+        <li>exactly the 32 gift looks</li><li>every look is the current version</li><li>no Wi-Fi saved</li><li>screens</li><li>internal memory</li>
       </ul>
-      <span class="why">If it says NOT READY instead, see the back.</span></li>
+      <span class="why">If it says NOT READY instead, see page 2.</span></li>
     <li><b>The Orb's screen shows the square phone setup code.</b> That's what the recipient should see first.</li>
   </ol>
   <div class="stop"><b>DON'T SCAN THE CODE.</b> Setting it up with your phone would save <i>your</i> Wi-Fi in it,
@@ -134,7 +134,7 @@
 
   <h2><span class="tag">Each Orb</span>Box it</h2>
   <ul class="check">
-    <li><b>Unplug the Orb</b> and write it on the record sheet (back page).</li>
+    <li><b>Unplug the Orb</b> and write it on the record sheet (page 3).</li>
     <li><b>In the box:</b> the Orb, a USB-C cable, a phone charger if you're including one, and <b>one insert</b>, Aviator side up.</li>
   </ul>
 
@@ -150,7 +150,7 @@
       <div class="kick">THE ORB · GIFT EDITION</div>
       <h1>If Something Goes Wrong</h1>
     </div>
-    <div class="right">Running the script again is always safe:<br>it erases the Orb and starts clean.</div>
+    <div class="right">Running it again is always safe:<br>it erases the Orb, starts clean.</div>
   </header>
 
   <table class="fix">
@@ -161,14 +161,15 @@
     <tr><td>It stops at "2 · Joining"</td><td>Check the Wi-Fi name (capitals count) and password, and that it's 2.4 GHz.
       Make sure the Orb is near the router. Then run the script again.</td></tr>
     <tr><td>It stops during "3 · Looks"</td><td>Is the Mac on the same Wi-Fi as the Orb? Is the microSD card in properly? Then run it again:
-      looks already on the card are skipped, so it picks up where it left off.</td></tr>
+      looks already on the card and up to date are skipped, so it picks up where it left off.</td></tr>
+    <tr><td>"…are the same look in two versions"</td><td>Two files in <code>theme-backups</code> are one look, old and new
+      (often "Name.orb" and "Name (1).orb"). Delete the old one, then run the script again.</td></tr>
     <tr><td>"No look named 'Aviator'"</td><td>Aviator.orb is missing from <code>theme-backups</code>. Put it back.</td></tr>
     <tr><td><code>NOT READY</code> with a FAIL line</td><td>Run the script again. If the same line fails twice, don't box that Orb:
       keep its log (next row) and ask Claude to look at it.</td></tr>
     <tr><td>Where is the log?</td><td>One file per Orb, named after its serial number (MAC), in
       <code>releases/gift-v1/log/</code>. It records every PASS and FAIL.</td></tr>
     <tr><td>Someone scanned the setup code</td><td>The Orb now has that phone's Wi-Fi saved. Plug it in and run the script again.</td></tr>
-    <tr><td>A different starting look</td><td>Add <code>--look "Steam Punk"</code> (or any look's name) to the end of the command.</td></tr>
   </table>
 
   <h2><span class="tag once">Never</span>Things that would spoil a gift</h2>
@@ -178,6 +179,34 @@
     <li>Never use the Orb's Settings ▸ Reset in place of the script. Reset keeps a copy of the Wi-Fi password.</li>
     <li>Never run Zion's publish or deploy tools, and never push to Zion's repository.</li>
   </ul>
+
+  <div class="foot"><span>docs/gift-checklist</span><span>Changing a look, and the record sheet: next page ⟶</span></div>
+</div>
+</section>
+
+<!-- =============================== PAGE 3 =============================== -->
+<section class="page">
+<div class="content">
+  <header>
+    <div>
+      <div class="kick">THE ORB · GIFT EDITION</div>
+      <h1>Looks &amp; the Record</h1>
+    </div>
+    <div class="right">A changed look only reaches an Orb<br>when it's loaded, or refreshed by USB.</div>
+  </header>
+
+  <h2 style="margin-top:4px"><span class="tag once">Any time</span>Changing a look (ticking, chime, winding…)</h2>
+  <ol class="steps">
+    <li><b>Change it in Orb Studio</b> and download it. Keep its name the same, or the insert's credits need updating.</li>
+    <li><b>Swap the file in <code>theme-backups</code>:</b> delete the old one and put the new one in. If the Mac saved it
+      as "Name (1).orb", delete the old one and remove " (1)" from the new one's name.</li>
+    <li><b>Orbs not yet boxed:</b> nothing else to do. The loading script replaces the changed look by itself.</li>
+    <li><b>Your own Orb, or one you don't want erased:</b> plug it in by USB (it must already be on Wi-Fi), open the
+      Orb Workshop folder in Finder and <b>double-click "Refresh My Orb"</b>. A window shows its progress and ends with
+      <code>DONE</code>; press any key to close it.
+      <span class="why">It compares every look, replaces only the changed ones, and keeps all settings. Orbs already given away keep the version they have.
+      (The same thing in Terminal: <code>.venv-gift/bin/python tools/load_looks.py usb theme-backups</code>)</span></li>
+  </ol>
 
   <h2><span class="tag">Record</span>Every Orb loaded</h2>
   <table class="log">
@@ -192,9 +221,11 @@
     <tr><td class="num">8</td><td></td><td></td><td class="box"></td><td class="box"></td><td class="box"></td></tr>
     <tr><td class="num">9</td><td></td><td></td><td class="box"></td><td class="box"></td><td class="box"></td></tr>
     <tr><td class="num">10</td><td></td><td></td><td class="box"></td><td class="box"></td><td class="box"></td></tr>
+    <tr><td class="num">11</td><td></td><td></td><td class="box"></td><td class="box"></td><td class="box"></td></tr>
+    <tr><td class="num">12</td><td></td><td></td><td class="box"></td><td class="box"></td><td class="box"></td></tr>
   </table>
 
-  <div class="foot"><span>The loading tools, if ever missing: python3 -m venv .venv-gift &amp;&amp; .venv-gift/bin/pip install esptool pyserial esp-idf-nvs-partition-gen</span></div>
+  <div class="foot"><span>docs/gift-checklist · from tools/make_gift_orb.py and tools/load_looks.py</span><span>Record more Orbs on another copy of this page.</span></div>
 </div>
 </section>
 
