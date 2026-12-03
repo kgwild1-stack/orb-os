@@ -13,7 +13,10 @@ What it does, in order (docs/gift-orb-release.md, step 4):
      ORB_WIFI_PASSWORD) and never printed or saved by this script.
   3. LOOKS: send the gift set (theme-backups/*.orb) the way tools/load_looks.py does, wear
      the starting look, then delete anything on the memory card that is not in the gift set
-     (Default, and whatever else the card came with).
+     (Default, and whatever else the card came with). The card survives the erase, so a
+     look already on it is compared with the folder over the cable (its theme.json) and
+     replaced if it changed: a look edited in Orb Studio keeps its slug, and a slug check
+     alone left the old version in place.
   4. STARTING STATE: the Orb's settings memory (nvs, 0x9000, 20 KB) is overwritten whole
      with a prepared image holding only the starting state: the starting look, the hourly
      chime on (the Bell tower is the first chime, so the default pick), every screen on.
@@ -33,7 +36,6 @@ import argparse
 import base64
 import datetime
 import getpass
-import glob
 import hashlib
 import json
 import os
@@ -46,12 +48,8 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
-import load_looks  # noqa: E402  (read_bundle, put_file, request)
-
-try:
-    import serial  # noqa: E402
-except ImportError:
-    sys.exit("pyserial missing: run this with .venv-gift/bin/python (see the top of this file)")
+import load_looks  # noqa: E402  (read_folder, compare, send, request)
+from orb_usb import Orb, find_port  # noqa: E402  (the cable; needs pyserial from .venv-gift)
 
 # Where each release file goes; the same four addresses PlatformIO writes.
 LAYOUT = [("0x0", "bootloader.bin"), ("0x8000", "partitions.bin"), ("0xe000", "boot_app0.bin"),
@@ -66,60 +64,7 @@ def say(msg): print(msg, flush=True)
 
 
 # ---------------------------------------------------------------- the Orb over USB
-
-class Orb:
-    """`?orb <command>` over the USB serial line; answers come back as `!orb {json}`."""
-
-    def __init__(self, port):
-        self.port = port
-        self.s = None
-
-    def close(self):
-        if self.s:
-            try: self.s.close()
-            except Exception: pass
-        self.s = None
-
-    def _open(self):
-        if self.s: return
-        self.s = serial.Serial(self.port, 115200, timeout=0.3)
-
-    def cmd(self, line, wait=8.0):
-        """Send one command and return its JSON answer, or None if none came in time."""
-        try:
-            self._open()
-            self.s.reset_input_buffer()
-            self.s.write(f"?orb {line}\n".encode())
-            end, buf = time.time() + wait, b""
-            while time.time() < end:
-                buf += self.s.read(4096)
-                for raw in buf.split(b"\n"):
-                    t = raw.decode("utf-8", "replace").strip()
-                    if t.startswith("!orb {") and t.endswith("}"):
-                        try: return json.loads(t[5:])
-                        except ValueError: pass
-            return None
-        except (serial.SerialException, OSError):
-            self.close()       # the port vanishes while the Orb restarts; reopen next time
-            return None
-
-    def wait_up(self, what, timeout=240):
-        """Until the Orb answers hello (it restarts after a flash, a look change, a reset)."""
-        end = time.time() + timeout
-        while time.time() < end:
-            h = self.cmd("hello", wait=3)
-            if h and h.get("ok"): return h
-            time.sleep(2)
-        raise SystemExit(f"The Orb did not come back {what} within {timeout} s.")
-
-
-def find_port(given):
-    if given: return given
-    ports = sorted(glob.glob("/dev/cu.usbmodem*"))
-    if len(ports) != 1:
-        sys.exit(f"Found {len(ports)} USB ports {ports}: plug in exactly one Orb, or pass --port.")
-    return ports[0]
-
+# (the Orb class and find_port are in tools/orb_usb.py, shared with tools/load_looks.py)
 
 def esptool(port, *args):
     cmd = [sys.executable, "-m", "esptool", "--chip", "esp32s3", "--port", port, "--baud", "921600", *args]
@@ -146,19 +91,9 @@ def check_release(rel):
 
 
 def gift_set(folder):
-    """{slug: (file, name, files)} for the gift looks. Where two files are the same look by
-    name, the one without a " (1)" style copy suffix wins, whatever the sort order says:
-    "Steam Punk (1).orb" sorts before "Steam Punk.orb" and is the copy."""
-    picked = {}
-    copy = re.compile(r" \(\d+\)\.orb$")
-    for fn in sorted(os.listdir(folder), key=lambda f: (bool(copy.search(f)), f)):
-        if not fn.endswith(".orb"): continue
-        slug, name, files = load_looks.read_bundle(os.path.join(folder, fn))
-        if name.strip().lower() in {n.strip().lower() for _, n, _ in picked.values()}:
-            say(f"  {fn}: same look as one already in the set, left out")
-            continue
-        picked[slug] = (fn, name, files)
-    return picked
+    """{slug: (file, name, files)} for the gift looks: load_looks.read_folder, which leaves
+    out " (1)" copies and refuses two versions of one look or more than the Orb can show."""
+    return load_looks.read_folder(folder, say)
 
 
 def nvs_image(start_slug, path):
@@ -197,20 +132,17 @@ def join_wifi(orb, ssid, password):
     sys.exit(f"The Orb did not get onto {ssid}.")
 
 
-def load(base, gifts):
+def load(base, gifts, orb):
+    """Send what is missing and replace what changed. Returns the looks that failed."""
     _, raw = load_looks.request(base + "/themes.json", timeout=20)
-    have = {t["slug"] for t in json.loads(raw)["themes"]}
-    todo = [(s, v) for s, v in gifts.items() if s not in have]
-    total = sum(len(d) for _, (_, _, files) in todo for _, d in files)
-    say(f"  {len(gifts) - len(todo)} already on the card; sending {len(todo)}, {total / 1e6:.1f} MB")
-    t0, sent = time.time(), 0
-    for slug, (fn, name, files) in todo:
-        for f, data in files:
-            load_looks.put_file(base, slug, f, data); sent += len(data)
-        say(f"    {name}: {sent / 1e6:.1f} of {total / 1e6:.1f} MB, {sent / 1e3 / max(time.time() - t0, 0.1):.0f} KB/s")
-    if todo:
-        try: load_looks.request(base + "/installed", b"", timeout=20)
-        except Exception: pass
+    on_card = json.loads(raw)
+    new, changed, same, _ = load_looks.compare(on_card, gifts, orb)
+    for _, (_, name, _) in changed: say(f"  changed since this card was loaded, replacing: {name}")
+    total = sum(len(d) for _, (_, _, files) in new + changed for _, d in files)
+    say(f"  {len(same)} already on the card and current; sending {len(new)} new and "
+        f"{len(changed)} changed, {total / 1e6:.1f} MB")
+    _, failed = load_looks.send(base, new, changed, on_card["active"], orb, say)
+    return failed
 
 
 # ---------------------------------------------------------------- the run
@@ -252,7 +184,7 @@ def main():
     say(f"  on Wi-Fi at {ip}")
 
     say("3. Looks")
-    load(f"http://{ip}", gifts)
+    load(f"http://{ip}", gifts, orb)
     if (orb.cmd("themes") or {}).get("active") != start:
         orb.cmd(f"theme {start}")
         time.sleep(3)
@@ -285,6 +217,9 @@ def main():
     check(f"exactly the {len(gifts)} gift looks", on_card == set(gifts),
           f"{len(on_card)} on the card" + (f"; extra {sorted(on_card - set(gifts))}" if on_card - set(gifts) else "")
           + (f"; missing {sorted(set(gifts) - on_card)}" if set(gifts) - on_card else ""))
+    stale = [n for slug, (_, n, files) in gifts.items()
+             if orb.read_file(slug, "theme.json") != load_looks.theme_json(files)]
+    check("every look is the current version", not stale, "; ".join(stale) or "all match the folder")
     ws = orb.cmd("wifisaved") or {}
     check("no Wi-Fi saved", ws.get("ok") and not ws.get("saved"), ws.get("saved") or "none")
     ap_ = orb.cmd("apps") or {}
