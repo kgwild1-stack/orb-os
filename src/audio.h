@@ -64,7 +64,7 @@ void audio_release_pcm(const uint8_t *pcm);
 // `preview` means somebody is browsing the picker: it ignores mute, and it is the one thing
 // allowed to cut a chime short. Otherwise a chime plays to the end, because an aircraft beep
 // arriving at ten past the hour has no business truncating it.
-void audio_play_file(const char *path, bool preview = false);
+void audio_play_file(const char *path, bool preview = false, int strikes = 0);   // this fork: strikes = the hour gong after it
 void audio_selftest();              // ~2 s continuous tone for by-ear verification
 
 // Named chime library (real recorded audio, baked into flash — see chime_westminster.h).

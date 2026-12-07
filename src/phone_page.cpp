@@ -43,6 +43,17 @@ extern const char *host_chime_name(int i);
 extern int         host_chime_index();
 extern void        host_chime_set(int i);
 extern void        host_chime_preview(int i);
+// This fork, 2026-12-07: the hour gong, quiet hours, and the Ticking and Winding switches.
+extern bool        host_gong_on();
+extern void        host_set_gong_on(bool on);
+extern bool        host_quiet_on();
+extern int         host_quiet_from();
+extern int         host_quiet_to();
+extern void        host_set_quiet(bool on, int from, int to);
+extern bool        host_tick_on();
+extern void        host_set_tick_on(bool on);
+extern bool        host_wind_on();
+extern void        host_set_wind_on(bool on);
 extern int         host_wx_units_mode();
 extern void        host_wx_units_set(int mode);
 extern bool        host_location_name(char *out, size_t n);
@@ -316,9 +327,12 @@ void handle_state() {
        host_sound_chime() ? "true" : "false", host_chime_index());
     const int nc = host_chime_count();
     for (int i = 0; i < nc; ++i) { if (i) jf(","); jstr(host_chime_name(i)); }
+    jf("],\"gong\":%s,\"quietOn\":%s,\"quietFrom\":%d,\"quietTo\":%d,\"tickOn\":%s,\"windOn\":%s",
+       host_gong_on() ? "true" : "false", host_quiet_on() ? "true" : "false", host_quiet_from(), host_quiet_to(),
+       host_tick_on() ? "true" : "false", host_wind_on() ? "true" : "false");
     char place[96] = "";
     host_location_name(place, sizeof(place));
-    jf("],\"place\":"); jstr(place);
+    jf(",\"place\":"); jstr(place);
     jf(",\"wx\":%d", host_wx_units_mode());
     screens_json();
     phone_page::Flight f;
@@ -347,6 +361,16 @@ void handle_set() {
         const int i = arg_int("chime", -1);
         if (i >= 0 && i < host_chime_count()) host_chime_set(i);
     }
+    // This fork, 2026-12-07.
+    if (s_web->hasArg("gong"))     host_set_gong_on(arg_int("gong", 1) != 0);
+    if (s_web->hasArg("quietOn") || s_web->hasArg("quietFrom") || s_web->hasArg("quietTo")) {
+        const bool on = s_web->hasArg("quietOn") ? arg_int("quietOn", 1) != 0 : host_quiet_on();
+        const int from = s_web->hasArg("quietFrom") ? constrain(arg_int("quietFrom", 22), 0, 23) : -1;
+        const int to   = s_web->hasArg("quietTo")   ? constrain(arg_int("quietTo", 7), 0, 23)    : -1;
+        host_set_quiet(on, from, to);
+    }
+    if (s_web->hasArg("tickOn"))   host_set_tick_on(arg_int("tickOn", 0) != 0);
+    if (s_web->hasArg("windOn"))   host_set_wind_on(arg_int("windOn", 0) != 0);
     if (s_web->hasArg("wx"))       host_wx_units_set(constrain(arg_int("wx", 0), 0, 2));
     if (s_web->hasArg("rangeKm")) {
         const float km = s_web->arg("rangeKm").toFloat();

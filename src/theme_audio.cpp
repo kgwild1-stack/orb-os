@@ -10,6 +10,7 @@
 #include "theme_sd.h"
 #include "theme_select.h"
 #include "theme_style.h"
+#include "tick_default.h"   // this fork: the tick for a look that ships none (a real recording)
 
 #ifdef ARDUINO
 #include <Arduino.h>
@@ -26,6 +27,9 @@ uint8_t *s_tick[theme_audio::TICK_SLOTS_MAX] = { nullptr };
 size_t   s_tickLen[theme_audio::TICK_SLOTS_MAX] = { 0 };
 int      s_tickN = 0;
 int      s_tickAt = 0;
+// This fork: true while the bank is the built-in default tick, whose takes live in flash and
+// must never be handed to theme_sd::free.
+bool     s_tickBuiltin = false;
 
 // A ceiling with real headroom over what Studio can produce, which is the only number that
 // matters here. It was 64 KB on the arithmetic that this format runs at 32 KB per second. It
@@ -78,9 +82,13 @@ void theme_audio::load() {
     // clock names the files, and a gap just ends the bank rather than being an error: five
     // good takes are a perfectly good bank.
     for (int i = 0; i < theme_audio::TICK_SLOTS_MAX; ++i) {
-        if (s_tick[i]) { audio_release_pcm(s_tick[i]); theme_sd::free(s_tick[i]); s_tick[i] = nullptr; s_tickLen[i] = 0; }
+        if (s_tick[i]) {
+            audio_release_pcm(s_tick[i]);
+            if (!s_tickBuiltin) theme_sd::free(s_tick[i]);
+            s_tick[i] = nullptr; s_tickLen[i] = 0;
+        }
     }
-    s_tickN = 0; s_tickAt = 0;
+    s_tickN = 0; s_tickAt = 0; s_tickBuiltin = false;
     for (int i = 0; i < theme_audio::TICK_SLOTS_MAX; ++i) {
         char nm[16]; snprintf(nm, sizeof(nm), "tick%d.pcm", i + 1);
         size_t len = 0;
@@ -88,8 +96,20 @@ void theme_audio::load() {
         if (!buf || !len) break;
         s_tick[s_tickN] = buf; s_tickLen[s_tickN] = len; s_tickN++;
     }
+    // This fork: a look with no tick of its own gets the built-in one, so switching ticking on
+    // always makes the clock tick (Kevin, 2026-12-07). Whether it ticks at all is the device's
+    // Ticking switch, checked where the tick is played (clock_view), not here.
+    if (s_tickN == 0) {
+        for (int i = 0; i < TICK_DEFAULT_TAKES && i < theme_audio::TICK_SLOTS_MAX; ++i) {
+            s_tick[i] = const_cast<uint8_t *>(TICK_DEFAULT[i]);
+            s_tickLen[i] = TICK_DEFAULT_BYTES[i];
+            s_tickN++;
+        }
+        s_tickBuiltin = s_tickN > 0;
+    }
 #ifdef ARDUINO
-    if (s_tickN) Serial.printf("[theme_audio] tick set: %d take(s), played in order\n", s_tickN);
+    if (s_tickN) Serial.printf("[theme_audio] tick set: %d take(s)%s, played in order\n", s_tickN,
+                               s_tickBuiltin ? " (built-in default)" : "");
 #endif
     // The chime is NOT loaded here any more. It belongs to the device rather than to the worn
     // theme (chime_library), and it is streamed off the card when it rings rather than held,

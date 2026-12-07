@@ -124,6 +124,11 @@ static bool                  g_muted  = false;                       // mute ale
 static int                   g_chimeIdx = 0;                         // selected chime (Settings/NVS)
 static bool                  g_soundRadar = false;                   // on-device: radar pings on/off
 static bool                  g_soundChime = false;                   // on-device: top-of-hour clock chime
+// This fork, 2026-12-07 (Kevin): two switches that belong to the device, both OFF by default.
+// Ticking: the clock ticks (the look's own tick, or the built-in one). Winding: every look's
+// clock runs down and is wound with the knob, whatever the look's designer chose.
+static bool                  g_tickOn = false;
+static bool                  g_windOn = false;
 static int                   g_alertMode = 2;                        // 0=off 1=emergencies 2=new+emergencies (web/NVS)
 static float                 g_proximityKm = 0.0f;                   // proximity alert radius, km (0=off) (web/NVS)
 static uint32_t              g_idleDimMs = IDLE_DIM_MS;              // dim after this idle time (0 = never)
@@ -622,7 +627,10 @@ static void applyThemeSettings() {
     // applied. A theme without one can never leave the clock stopped.
     {
         const theme_style::Clock &cs = theme_style::clock();
-        clock_wind::applyTheme(cs.windOn, cs.windSecs, cs.windTurns, cs.windSound, cs.windNotice);
+        // This fork: whether there is a mainspring at all is the device's Winding switch, not the
+        // look's windOn. The look still decides how long a wind lasts, how many turns it takes,
+        // its click and its panel; a look that never set them gets theme_style's defaults.
+        clock_wind::applyTheme(g_windOn, cs.windSecs, cs.windTurns, cs.windSound, cs.windNotice);
         // Its sounds come with it, on the same path, so a theme can never be half applied:
         // wearing one design's clock while clicking in another's voice.
         theme_audio::load();
@@ -688,6 +696,8 @@ static void loadSettings() {
     g_muted            = p.getBool("mute", false);
     g_soundRadar       = p.getBool("sndRadar", false);
     g_soundChime       = p.getBool("sndChime", false);
+    g_tickOn           = p.getBool("tickOn", false);   // this fork
+    g_windOn           = p.getBool("windOn", false);   // this fork
     g_alertMode        = p.getInt("alertmode", 2);
     g_proximityKm      = p.getFloat("proxkm", 0.0f);
     g_trailLen         = p.getInt("traillen", 2);
@@ -1226,7 +1236,33 @@ void host_sound_set_chime(bool on) {
     g_soundChime = on;
     Preferences p; p.begin("capsuleradar", false); p.putBool("sndChime", on); p.end();
 }
-void host_sound_preview_chime() { if (audio_present()) audio_play(AUDIO_CHIME); }
+// This fork: through chime_library, so it is the chime actually picked (a look's, or Match the
+// look) with the hour gong if it is on, not whichever flash chime was last handed to audio.
+void host_sound_preview_chime() { if (audio_present()) chime_library::preview(chime_library::selected()); }
+
+// This fork, 2026-12-07: the device's Ticking and Winding switches, the hour gong and quiet
+// hours. The phone app and Settings > Sound both come through here.
+bool host_tick_on() { return g_tickOn; }
+void host_set_tick_on(bool on) {
+    g_tickOn = on;
+    Preferences p; p.begin("capsuleradar", false); p.putBool("tickOn", on); p.end();
+}
+bool host_wind_on() { return g_windOn; }
+void host_set_wind_on(bool on) {
+    g_windOn = on;
+    Preferences p; p.begin("capsuleradar", false); p.putBool("windOn", on); p.end();
+    const theme_style::Clock &cs = theme_style::clock();
+    clock_wind::applyTheme(on, cs.windSecs, cs.windTurns, cs.windSound, cs.windNotice);
+    // Switched on means wound, not run down: the first thing somebody sees after turning it on
+    // should be a running clock, not a panel asking them to wind it.
+    if (on) clock_wind::windFull();
+}
+bool host_gong_on() { return chime_library::gongOn(); }
+void host_set_gong_on(bool on) { chime_library::setGong(on); }
+bool host_quiet_on() { return chime_library::quietOn(); }
+int  host_quiet_from() { return chime_library::quietFrom(); }
+int  host_quiet_to() { return chime_library::quietTo(); }
+void host_set_quiet(bool on, int from, int to) { chime_library::setQuiet(on, from, to); }
 void host_sound_preview_beep()  { if (audio_present()) audio_play(AUDIO_NEW); }
 
 // The chime picker (Settings > Sound > Chime sound), now spanning every theme on the card as
@@ -4022,7 +4058,9 @@ void loop() {
                 // A limitation, deliberately taken, rather than a lock hoping to be enough.
                 const bool onClock = !app_shell::browsing()
                                   && app_shell::index() == app_shell::APP_CLOCK;
-                if (g_soundChime && onClock && audio_present()) chime_library::playSelected(ti.tm_hour);   // this fork: the hour, for the Bell tower
+                // This fork: and not in quiet hours (chime_library::isQuiet, 10 PM to 7 AM by default).
+                if (g_soundChime && onClock && audio_present() && !chime_library::isQuiet(ti.tm_hour))
+                    chime_library::playSelected(ti.tm_hour);   // this fork: the hour, for the Bell tower
             }
         }
         const bool wifiUp = (WiFi.status() == WL_CONNECTED);

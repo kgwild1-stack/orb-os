@@ -53,6 +53,17 @@ extern const char *host_chime_name(int idx);
 extern int  host_chime_index();
 extern void host_chime_set(int idx);
 extern void host_chime_preview(int idx);
+// This fork, 2026-12-07: the hour gong, quiet hours, and the Ticking and Winding switches.
+extern bool host_gong_on();
+extern void host_set_gong_on(bool on);
+extern bool host_quiet_on();
+extern int  host_quiet_from();
+extern int  host_quiet_to();
+extern void host_set_quiet(bool on, int from, int to);
+extern bool host_tick_on();
+extern void host_set_tick_on(bool on);
+extern bool host_wind_on();
+extern void host_set_wind_on(bool on);
 extern void host_wifi_scan_start();
 extern int  host_wifi_scan_result(char names[][33], int8_t *rssi, bool *isOpen, int maxN);
 extern void host_wifi_connect(const char *ssid, const char *pass);
@@ -194,7 +205,9 @@ namespace {
     #define WHEEL_FADE     (chrome().wheelFade)
 
     // --- sound submenu ---
-    enum { SND_RADAR = 0, SND_CHIME, SND_CHIME_SEL, SND_CHIME_VOL, SND_TICK_VOL, SND_VOLUME, SND_BACK, SND_COUNT };
+    // This fork, 2026-12-07: Hour gong, Quiet hours, Ticking and Winding join the list.
+    enum { SND_RADAR = 0, SND_CHIME, SND_CHIME_SEL, SND_GONG, SND_QUIET, SND_CHIME_VOL,
+           SND_TICK, SND_TICK_VOL, SND_WIND, SND_VOLUME, SND_BACK, SND_COUNT };
     // Which level the one slider page is adjusting. Three sliders that look identical and
     // behave identically do not want three pages: the page is the control, and this is what
     // it is pointed at.
@@ -715,6 +728,21 @@ namespace {
         lv_label_set_text(s_sndItems[SND_CHIME], b);
         snprintf(b, sizeof(b), "Audio: %s", host_chime_name(host_chime_index()));
         lv_label_set_text(s_sndItems[SND_CHIME_SEL], b);
+        snprintf(b, sizeof(b), "Hour gong   %s", host_gong_on() ? "ON" : "OFF");
+        lv_label_set_text(s_sndItems[SND_GONG], b);
+        if (host_quiet_on()) {
+            // The hours are set in the phone app; the Orb shows them and switches them on or off.
+            const int f = host_quiet_from(), t = host_quiet_to();
+            snprintf(b, sizeof(b), "Quiet %d%s-%d%s   ON", f % 12 ? f % 12 : 12, f < 12 ? "am" : "pm",
+                     t % 12 ? t % 12 : 12, t < 12 ? "am" : "pm");
+        } else {
+            snprintf(b, sizeof(b), "Quiet hours   OFF");
+        }
+        lv_label_set_text(s_sndItems[SND_QUIET], b);
+        snprintf(b, sizeof(b), "Ticking   %s", host_tick_on() ? "ON" : "OFF");
+        lv_label_set_text(s_sndItems[SND_TICK], b);
+        snprintf(b, sizeof(b), "Winding   %s", host_wind_on() ? "ON" : "OFF");
+        lv_label_set_text(s_sndItems[SND_WIND], b);
         // OFF rather than 0%, because zero is a state and not a quantity: somebody scanning
         // this menu wants to know whether the clock ticks, not what number it ticks at.
         const int cv = host_chime_volume();
@@ -1580,6 +1608,20 @@ void settingsview::onPress() {
             host_sound_set_chime(on);
             refresh_sound();
             if (on) host_sound_preview_chime();
+        } else if (s_sndSel == SND_GONG) {
+            const bool on = !host_gong_on();
+            host_set_gong_on(on);
+            refresh_sound();
+            host_chime_preview(host_chime_index());     // hear the chime, with or without its gong
+        } else if (s_sndSel == SND_QUIET) {
+            host_set_quiet(!host_quiet_on(), -1, -1);
+            refresh_sound();
+        } else if (s_sndSel == SND_TICK) {
+            host_set_tick_on(!host_tick_on());
+            refresh_sound();
+        } else if (s_sndSel == SND_WIND) {
+            host_set_wind_on(!host_wind_on());
+            refresh_sound();
         } else if (s_sndSel == SND_CHIME_SEL) {
             s_chimeSel = host_chime_index();
             show_page(MODE_CHIME_SELECT);

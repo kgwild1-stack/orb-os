@@ -86,6 +86,18 @@ void clock_wind::applyTheme(bool on, int seconds, int turns, bool sound, bool no
     s_justWound = false;
 }
 
+// This fork, 2026-12-07: the device's Winding switch, turned on, starts the clock fully wound.
+// Without this, a first switch-on found "never wound" and stopped the clock at once.
+void clock_wind::windFull() {
+    if (!s_on || !time_known()) return;
+    s_woundUntil = now_epoch() + (int64_t)s_secs;
+    s_progress = 0;
+    save();
+#ifdef ARDUINO
+    Serial.printf("[wind] switched on: wound to %lld\n", (long long)s_woundUntil);
+#endif
+}
+
 bool clock_wind::enabled()  { return s_on; }
 bool clock_wind::soundOn()  { return s_sound; }
 bool clock_wind::noticeOn() { return s_notice; }

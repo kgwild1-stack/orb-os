@@ -8,6 +8,7 @@
 #include "clock_view.h"
 #include "display.h"      // orb_screen_covered(): do not redraw under a cover
 #include "theme_audio.h"  // the theme's tick bank
+extern bool host_tick_on();   // this fork: Settings > Sound > Ticking (main.cpp; a stub in sim_main)
 #ifdef ARDUINO
 #include "audio.h"
 #else
@@ -3017,6 +3018,7 @@ static void beat_cb(lv_timer_t * /*t*/) {
     if (showing && !wasShowing) s_faceShownMs = lv_tick_get();
     wasShowing = showing;
     if (!showing) return;
+    if (!host_tick_on()) return;                     // this fork: the Ticking switch, off by default
     if (theme_audio::tickCount() <= 0) return;
     // s_noTime READ, not refreshed. The drawing callback maintains it; calling time_for_face
     // again here would be a second clock read per wake for an answer that changes about never.

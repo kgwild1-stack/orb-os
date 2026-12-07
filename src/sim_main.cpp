@@ -191,6 +191,18 @@ const char *host_chime_name(int) { return "Westminster"; }
 int  host_chime_index() { return 0; }
 void host_chime_set(int) {}
 void host_chime_preview(int) {}
+// This fork, 2026-12-07: the gong, quiet hours, Ticking and Winding (main.cpp on the device).
+static bool s_simGong = true, s_simQuiet = true, s_simTick = true, s_simWind = false;
+bool host_gong_on() { return s_simGong; }
+void host_set_gong_on(bool on) { s_simGong = on; }
+bool host_quiet_on() { return s_simQuiet; }
+int  host_quiet_from() { return 22; }
+int  host_quiet_to() { return 7; }
+void host_set_quiet(bool on, int, int) { s_simQuiet = on; }
+bool host_tick_on() { return s_simTick; }
+void host_set_tick_on(bool on) { s_simTick = on; }
+bool host_wind_on() { return s_simWind; }
+void host_set_wind_on(bool on) { s_simWind = on; }
 void host_wifi_scan_start() {}
 // A plausible scan, so --wifishot can photograph the network list with something in it.
 // Deliberately includes a name too long for the dial: truncation is a layout decision and a

@@ -90,6 +90,7 @@ static volatile bool s_sustained = false;
 static volatile bool s_pendingSustained = false;
 static volatile int s_previewIdx = 0;   // cue 4 (preview) plays this one instead
 static volatile int s_strikes = 0;      // this fork: how many times the Bell tower strikes the hour
+static volatile int s_fileStrikes = 0;  // this fork: the hour gong after a chime streamed off the card (0 = none)
 
 static void es_write(uint8_t reg, uint8_t val) {
     Wire.beginTransmission(ES8311_ADDR);
@@ -284,17 +285,24 @@ static void play_file(const char *path, bool sustained) {
 // are mixed here, sample by sample, rather than stored once for every hour. Mono in flash,
 // doubled to stereo on the way out. Sustained, and stopped only by a newer request, like
 // any other chime.
-static void play_tower(int strikes, float g) {
+//
+// This fork, 2026-12-07: withTune false plays the strikes ALONE after a short pause, which is the
+// hour gong after any other chime (Westminster, or a look's chime off the card). Kevin: "turning
+// the hourly gong on or off after the chime". Same strike, same spacing, same mixing.
+static const long STRIKE_PAUSE_SAMPLES = 16000 * 8 / 10;   // 0.8 s between a chime and its gong
+static void play_tower(int strikes, float g, bool withTune = true) {
     if (!s_buf) return;
     if (strikes < 0) strikes = 0;
     if (strikes > 12) strikes = 12;
+    if (!withTune && strikes == 0) return;
     const uint32_t myGen = s_gen;
-    const long tune = CHIME_TOWER_TUNE_SAMPLES, ring = CHIME_TOWER_STRIKE_SAMPLES, gap = CHIME_TOWER_GAP_SAMPLES;
+    const long tune = withTune ? CHIME_TOWER_TUNE_SAMPLES : STRIKE_PAUSE_SAMPLES;
+    const long ring = CHIME_TOWER_STRIKE_SAMPLES, gap = CHIME_TOWER_GAP_SAMPLES;
     const long total = tune + (strikes ? (strikes - 1) * gap + ring : 0);
     const size_t frames = WRITE_CHUNK / 2;       // stereo out: two samples a frame
     // Said in the log, because whether the hour was struck is otherwise only known to whoever
     // was in the room at the top of the hour (the strikes went missing once, 2026-12-02).
-    Serial.printf("[chime] Bell tower: %d strike(s), %.1f s\n", strikes, total / 16000.0f);
+    Serial.printf("[chime] %s: %d strike(s), %.1f s\n", withTune ? "Bell tower" : "Hour gong", strikes, total / 16000.0f);
     for (long t0 = 0; t0 < total; t0 += (long)frames) {
         if (s_gen != myGen) {
             i2s_zero_dma_buffer(I2S_PORT);
@@ -305,7 +313,7 @@ static void play_tower(int strikes, float g) {
         if (n > (long)frames) n = (long)frames;
         for (long k = 0; k < n; ++k) {
             const long t = t0 + k;
-            float v = t < tune ? (float)CHIME_TOWER_TUNE[t] : 0.0f;
+            float v = (withTune && t < tune) ? (float)CHIME_TOWER_TUNE[t] : 0.0f;
             // Only the strikes still ringing at t: at most ring/gap + 1 of them.
             const long since = t - tune;
             if (since >= 0 && strikes) {
@@ -358,7 +366,10 @@ static void play_cue(int cue) {
         // nothing to it (2026-12-02).
         const float g = (s_vol / 100.0f) * (s_chimePct / 100.0f);
         if (!CHIMES[idx].pcm) play_tower(s_strikes, g);
-        else { s_trimGain = s_chimePct / 100.0f; play_pcm(CHIMES[idx].pcm, CHIMES[idx].bytes); }
+        else {
+            s_trimGain = s_chimePct / 100.0f; play_pcm(CHIMES[idx].pcm, CHIMES[idx].bytes);
+            if (!superseded(myGen)) play_tower(s_strikes, g, false);   // this fork: the hour gong
+        }
         s_sustained = false;
     } else if (cue == 4) {                          // preview: a specific chime, for the picker UI
         const int idx = constrain(s_previewIdx, 0, CHIME_COUNT - 1);
@@ -366,10 +377,20 @@ static void play_cue(int cue) {
         // At the device volume, as a preview off the card is (play_file); not whatever trim
         // the tick left behind.
         if (!CHIMES[idx].pcm) play_tower(s_strikes, s_vol / 100.0f);
-        else { s_trimGain = 1.0f; play_pcm(CHIMES[idx].pcm, CHIMES[idx].bytes); }
+        else {
+            s_trimGain = 1.0f; play_pcm(CHIMES[idx].pcm, CHIMES[idx].bytes);
+            if (!superseded(myGen)) play_tower(s_strikes, s_vol / 100.0f, false);   // this fork: the hour gong
+        }
         s_sustained = false;
     } else if (cue == 8 || cue == 9) {              // streamed from the card, never preloaded
+        const int strikes = s_fileStrikes;
         play_file(s_filePath, cue == 8);
+        // This fork: the hour gong after a look's chime. Its level is the chime's (play_file).
+        if (strikes > 0 && !superseded(myGen)) {
+            s_sustained = true;
+            play_tower(strikes, (s_vol / 100.0f) * (cue == 8 ? s_chimePct / 100.0f : 1.0f), false);
+            s_sustained = false;
+        }
     } else if (cue == 6 || cue == 7) {              // a theme's own sound, from the SD card
         if (s_pcm && s_pcmLen >= 2) {
             s_playingPcm = s_pcm;
@@ -524,12 +545,13 @@ void audio_release_pcm(const uint8_t *pcm) {
     for (int i = 0; i < 100 && s_playingPcm == pcm; ++i) delay(2);
 }
 
-void audio_play_file(const char *path, bool preview) {
+void audio_play_file(const char *path, bool preview, int strikes) {
     if (!s_ok || (s_muted && !preview) || !path || !*path) return;
     // A preview is somebody in the picker asking to hear this one, so it is the single thing
     // allowed to interrupt a chime already ringing.
     if ((s_sustained || s_pendingSustained) && !preview) return;
     snprintf(s_filePath, sizeof(s_filePath), "%s", path);
+    s_fileStrikes = strikes < 0 ? 0 : strikes > 12 ? 12 : strikes;
     s_cue = preview ? 9 : 8;
     s_pendingSustained = true;
     ++s_gen;

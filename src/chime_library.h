@@ -40,4 +40,16 @@ void        preview(int idx);   // play one now, ignoring mute, for the picker
 // strikes the hour it is now.
 void playSelected(int hour = -1);
 
+// This fork, 2026-12-07. The hour gong (strikes after whichever chime rings, on by default) and
+// quiet hours (no chime from `from` to `to` o'clock, on by default, 22 to 7). Persisted in NVS.
+// "Match the look" is an entry in the list like any chime: the worn look's own, else Bell tower.
+void loadSoundPrefs();
+bool gongOn();
+void setGong(bool on);
+bool quietOn();
+int  quietFrom();
+int  quietTo();
+void setQuiet(bool on, int from = -1, int to = -1);   // -1 leaves that hour as it is
+bool isQuiet(int hour);                               // true: the chime stays silent this hour
+
 }  // namespace chime_library

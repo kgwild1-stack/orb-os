@@ -45,8 +45,9 @@ void load();
 // is held in memory like the winding tick rather than streamed like a chime.
 constexpr int TICK_SLOTS_MAX = 8;
 
-// How many takes the worn theme actually shipped. Zero means it does not tick, which is every
-// theme written before this one.
+// How many takes are in the bank: the worn theme's own, or (this fork) the built-in default
+// tick when the theme ships none, so this is never zero once a theme has loaded. Whether the
+// clock ticks at all is the device's Ticking switch (host_tick_on), off by default.
 int tickCount();
 
 // The next click to play, taking them in order and looping. Null when the theme ships none.

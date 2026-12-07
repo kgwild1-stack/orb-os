@@ -42,6 +42,7 @@ void begin();
 // design with no mainspring stops the clock ever being stopped.
 void applyTheme(bool on, int seconds, int turns, bool sound, bool notice);
 
+void windFull();         // this fork: start a full wind now (the device's Winding switch turned on)
 bool enabled();          // this theme has a mainspring at all
 bool soundOn();          // click while winding
 bool noticeOn();         // put the full-screen "please wind" panel up when it stops
