@@ -48,3 +48,6 @@ themes/unpacked/
 # This fork: saved gift releases are kept, binaries and all (releases/*/README.md).
 !releases/**/*.bin
 .venv-gift/
+
+# per-Orb loading logs (MAC addresses), kept on the Mac only
+releases/*/log/

@@ -112,10 +112,13 @@ way, and Kevin chose USB for all of it).
   itself (theme.json and studio.json `name`, both in theme-backups and theme-backups-original
   on the Mac, now `Steampunk Knight.orb`); its slug `untitled-theme-2kqw` is unchanged, so
   nothing on an Orb keys off the old name. The app and the Orb read the name from the look.
-- Still to do: run Make Gift Orb on Kevin's own Orb first (the firmware rule: it boots on
-  real hardware before anyone else gets it), then commit releases/gift-v2, point the
-  install page (install/index.html RELEASE, .github/workflows/install-page.yml) at it,
-  merge to main and tag gift-v2.
+- DONE 2026-12-08: Make Gift Orb ran on Kevin's own Orb: READY TO BOX, every check PASS
+  (2.18.01-gift2, caps 57, Aviator worn, 32 current looks, no Wi-Fi, no Studio link, all
+  seven screens), then set up from the sheet and the app connected. releases/gift-v2
+  (built from 9c42b37) committed; the install page and its workflow now publish gift-v2
+  (bootloader, partitions and boot_app0 are byte-identical to gift-v1, so the page's
+  four-file write still keeps an Orb's settings); merged to main; tagged gift-v2.
+  gift-v1 stays in releases/ and under its tag as the fallback.
 
 ## Status, 2026-12-08 (gift-v2 test10): screens that feel part of the look
 
