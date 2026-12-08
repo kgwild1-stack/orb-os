@@ -1,3 +1,4 @@
+#include "text_lift.h"   // this fork: words lifted off the dial by a drop shadow
 #include "settings_view.h"
 #include "phone_qr.h"   // this fork: the join QR code on the first-boot phone page
 #include "app_shell.h"
@@ -1765,6 +1766,7 @@ void settingsview::init() {
 
     for (int i = 0; i < ITEM_COUNT; ++i) {
         s_items[i] = lv_label_create(s_menu);
+        text_lift::apply(s_items[i]);   // this fork: the rows stand up off the dial
         lv_label_set_text(s_items[i], ITEM_LABELS[i]);
         // Font, opacity, and position are all set dynamically in refresh_menu() —
         // they depend on distance from the current selection (the wheel effect).

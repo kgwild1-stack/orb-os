@@ -5,6 +5,7 @@
 // background, and the rows above and below lean and fade the way Settings' rows do. That is
 // what makes it look like part of whichever theme is worn, rather than something placed on
 // top of it.
+#include "text_lift.h"   // this fork: words lifted off the dial by a drop shadow
 #include "alarm_view.h"
 #include "settings_art_users.h"   // settings_art_in_use(): one list of who wears the Settings art
 #include "alarm.h"
@@ -47,6 +48,7 @@ lv_obj_t *add_glass(lv_obj_t *parent) {
 
 lv_obj_t *add_label(lv_obj_t *parent, const lv_font_t *font, uint32_t color, int opa) {
     lv_obj_t *l = lv_label_create(parent);
+    text_lift::apply(l);
     lv_obj_set_style_text_font(l, font, 0);
     lv_obj_set_style_text_color(l, hex(color), 0);
     lv_obj_set_style_text_opa(l, (lv_opa_t)opa, 0);

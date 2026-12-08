@@ -58,7 +58,7 @@ R = N / 2.0
 
 # Orb Studio's stock faces. A look whose date is set in one of these has no typeface of its
 # own to carry, and keeps its fonts as they are.
-STOCK_FONTS = {"inter", "montserrat", "space-mono"}
+STOCK_FONTS = {"inter", "space-mono"}
 
 # Which of the look's font files take the face's lettering, at the size the look already
 # uses for each (read from the file, so a designer's size choice stands). Headline slots
@@ -85,6 +85,12 @@ LOOK_FIXES = {
     "Rusty": {"glass_from": "menu_overlay.png"},
     "RLX DAY-DATE (Cyclopped)": {"erase_glass": (340, 178, 452, 275)},
 }
+
+# Looks whose designer chose no lettering of their own (only Orb Studio's stock faces): a
+# typeface picked to suit the dial, the way Steam Punk sets its Roman dial in Cormorant.
+for _n, _f in {"Clock 1": "cormorant", "Magical": "cinzel", "Star Trek": "antonio",
+               "Top Gun theme": "bebas-neue", "Skeleton (gorb-os)": "cinzel"}.items():
+    LOOK_FIXES.setdefault(_n, {})["typeface"] = _f
 
 # Looks whose designer drew matching screens already. Left alone without --force.
 DESIGNED = {"Aviator", "Steam Punk", "Steam Punk Animated"}
@@ -321,12 +327,22 @@ def palette(f, mode):
     dial = f["dial"]
     if mode == "light":
         ink = f["dark"]
+        # Dark enough to read across a room on a pale dial (Clock 1's darkest tone is a
+        # soft grey, which read faintly once the dial was lifted).
+        for _ in range(8):
+            if luma(ink) <= 0.12:
+                break
+            ink = mix(ink, [0, 0, 0], 0.35)
         soft = mix(ink, dial, 0.35)
         glow = None
     else:
         ink = f["light"]
-        if luma(ink) < 0.75:
-            ink = mix(ink, [245, 240, 228], 0.5)
+        # Light enough to read across a room on a dimmed dial (MUSEUM Watch's lightest tone
+        # is a mid grey, which first came out as grey words on black).
+        for _ in range(8):
+            if luma(ink) >= 0.72:
+                break
+            ink = mix(ink, [245, 240, 228], 0.35)
         soft = mix(ink, [0, 0, 0], 0.3)
         glow = [0, 0, 0]
     # The selection band: the face's own accent colour, made deep enough (dark dial) or
@@ -343,7 +359,9 @@ def palette(f, mode):
     elif f["hue"] is not None:
         accent = f["hue"]
     elif mode == "dark":
-        accent = mix(dial, [0, 0, 0], 0.55)
+        # No colour of its own: a bar of the dial's tone, raised and so a shade LIGHTER than
+        # a dark dial (a black dial's darker shade is still black; Bridge Watch).
+        accent = mix(dial, [255, 255, 255], 0.20)
     else:
         accent, band_opa = ink, 55
     if band_opa > 100:
@@ -353,7 +371,7 @@ def palette(f, mode):
                 break
             accent = mix(accent, target, 0.12)
         if contrast(ink, accent) < 2.8:
-            accent, band_opa = (mix(dial, [0, 0, 0], 0.6), 225) if mode == "dark" else (ink, 55)
+            accent, band_opa = (mix(dial, [255, 255, 255], 0.2), 225) if mode == "dark" else (ink, 55)
     return {"ink": ink, "soft": soft, "accent": accent, "sel": sel, "glow": glow, "dial": dial, "band_opa": band_opa}
 
 
@@ -374,9 +392,12 @@ def restyle(files, p, mode):
             "itemColor": ink, "itemOpa": 255,
             # Rows fade with distance by opacity, which on a light dial lightens dark ink fast.
             "wheelFade": 1.4 if mode == "light" else s.get("wheelFade", 2),
-            "glow": gl, "glowColor": glc, "selGlow": 0, "selGlowColor": glc,
-            "itemGlow": gl, "itemGlowColor": glc,
-            "hlShow": True, "hlColor": acc, "hlOpacity": p["band_opa"],
+            # The words stand off the dial with a drop shadow now (firmware, text_lift), so no
+            # glow; and the selection band is part of the background (bake_plaque), the way
+            # Aviator's brass bar is, so the firmware draws none.
+            "glow": 0, "glowColor": glc, "selGlow": 0, "selGlowColor": glc,
+            "itemGlow": 0, "itemGlowColor": glc,
+            "hlShow": False, "hlColor": acc, "hlOpacity": p["band_opa"],
         })
         save("settings_style.json", s)
 
@@ -425,13 +446,19 @@ def font_size(blob):
     return struct.unpack_from("<H", blob, 14)[0]
 
 
-def fetch_font(family, cache):
-    """The family's regular TTF from Google Fonts' own repository (OFL), cached."""
+STATIC_WEIGHT_NAMES = {300: "Light", 400: "Regular", 500: "Medium", 600: "SemiBold", 700: "Bold", 800: "ExtraBold"}
+
+
+def fetch_font(family, cache, weight=400):
+    """The family's TTF from Google Fonts' own repository (OFL), cached: the variable font
+    when the family has one (pinned to a weight later), else the static file nearest the
+    weight asked for, else its regular."""
     os.makedirs(cache, exist_ok=True)
     camel = "".join(w.capitalize() for w in family.split("-"))
     folder = family.replace("-", "")
-    for name in (f"{camel}-Regular.ttf", f"{camel}[wght].ttf", f"{camel}[opsz,wght].ttf",
-                 f"{camel}-Regular[wght].ttf"):
+    statics = [f"{camel}-{STATIC_WEIGHT_NAMES[w]}.ttf" for w in sorted(STATIC_WEIGHT_NAMES, key=lambda w: abs(w - weight))]
+    for name in [f"{camel}[wght].ttf", f"{camel}[opsz,wght].ttf", f"{camel}[wdth,wght].ttf",
+                 f"{camel}-Regular[wght].ttf"] + statics:
         local = os.path.join(cache, name)
         if os.path.exists(local):
             return local
@@ -508,6 +535,92 @@ def settings_family(files):
         return st.get("font"), int(st.get("weight", 400))
     except Exception:
         return None, 400
+
+
+# Decorative faces are right for one word at a glance (the menu, the splash) and hard work
+# in a list; rows take the family's plain sibling. Light-drawn faces get a heavier weight in
+# rows, so they read at a glance across a room the way Steam Punk's and Aviator's do.
+ROW_FAMILY = {"cinzel-decorative": "cinzel", "big-shoulders-stencil-display": "big-shoulders-display",
+              "saira-stencil-one": "saira"}
+ROW_WEIGHT = {"cormorant": 600, "playfair-display": 500, "josefin-sans": 500, "newsreader": 500}
+ROW_SIZE, SEL_SIZE = 30, 34   # Studio's default was 27 for both; Aviator uses 29, Steam Punk 47
+
+
+def look_typeface(files, name):
+    """The typeface the look's designer chose for its own lettering: the face's date or
+    title first, then Settings, the menu, the splash and the news screen, skipping Orb
+    Studio's stock faces. LOOK_FIXES can name one for a look whose designer picked none."""
+    fix = LOOK_FIXES.get(name, {}).get("typeface")
+    if fix:
+        return fix
+    try:
+        t = json.loads(files["studio.json"].decode())["theme"]
+    except Exception:
+        return None
+    cands = []
+    for key in ("banner1", "banner2"):
+        b = (t.get("clock") or {}).get(key) or {}
+        if b.get("show") and b.get("font"):
+            cands.append(b["font"])
+
+    def walk(o):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if k in ("font", "titleFont", "selFont") and isinstance(v, str) and v:
+                    cands.append(v)
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+    for sec in ("settings", "menu", "splash", "intel", "clock"):
+        walk(t.get(sec))
+    for f in cands:
+        if f not in STOCK_FONTS:
+            return f
+    return None
+
+
+def menu_family(files):
+    try:
+        m = json.loads(files["studio.json"].decode())["theme"]["menu"]
+    except Exception:
+        return None
+    for k in ("current", "font"):
+        v = m.get(k)
+        if isinstance(v, dict) and v.get("font"):
+            return v["font"]
+        if isinstance(v, str) and v:
+            return v
+    return None
+
+
+def carry_look_typeface(files, name, cache):
+    """Every row of Settings, Alarm, Timer and the Weather screen in the look's own
+    typeface, at a size that reads across a room; the menu's word and the winding title
+    in the face itself. Steam Punk and Aviator are the standard here: one typeface of the
+    look's own throughout, large."""
+    family = look_typeface(files, name)
+    if not family:
+        fam, _ = settings_family(files)
+        family = fam or "inter"
+    row = ROW_FAMILY.get(family, family)
+    made = []
+    plan = [("font_settings.bin", row, ROW_SIZE, ROW_WEIGHT.get(row, 400)),
+            ("font_settings_sel.bin", row, SEL_SIZE, 700),
+            ("font_wind_title.bin", row, font_size(files.get("font_wind_title.bin")) or 28, 700),
+            ("font_menu_current.bin", family, font_size(files.get("font_menu_current.bin")) or 46, 400)]
+    if menu_family(files) not in (None, "inter", "montserrat"):
+        plan.pop()   # the designer chose the menu's face already (Leonardorb, Iron Sphere): keep it
+    for slot, fam, size, weight in plan:
+        ttf = fetch_font(fam, cache, weight)
+        if not ttf:
+            print(f"    (could not fetch {fam}; {slot} left as it is)")
+            continue
+        blob = convert_font(ttf, size, weight)
+        if blob:
+            files[slot] = blob
+            made.append(slot)
+    return family, made
 
 
 def carry_typeface(files, cache):
@@ -679,6 +792,51 @@ def thumbnail_only(path, outdir, slug, files, order, meta):
     return out
 
 
+def bake_plaque(plate, files, p, mode, bezel_r):
+    """The selection band, made part of the dial the way Aviator's brass bar is: a raised
+    bar right across the dial from rim to rim, in the look's accent colour, carrying the
+    grain of the dial under it, lit from above with a shadow beneath. A rectangle the
+    firmware draws on top floats; this one is built in."""
+    from scipy import ndimage
+    try:
+        ss = json.loads(files["settings_style.json"].decode())
+    except Exception:
+        ss = {}
+    cy = N / 2 + ss.get("wheelCy", 0)
+    h = max(36, int(ss.get("hlH", 50)))
+    y0, y1 = int(round(cy - h / 2)), int(round(cy + h / 2))
+    a = np.asarray(plate, dtype=float)
+    yy, xx = np.mgrid[0:N, 0:N]
+    r = np.hypot(xx - R + 0.5, yy - R + 0.5)
+    inner = r < bezel_r - 1
+    bar = (yy >= y0) & (yy < y1) & inner
+    # Shadow under the bar: soft, a little below, on the dial only.
+    sh = ndimage.gaussian_filter(((yy >= y0 + 4) & (yy < y1 + 4) & inner).astype(float), 4) * inner
+    a[..., :3] *= (1 - 0.45 * sh)[..., None]
+    # The bar: accent colour, modulated by the dial's own grain.
+    lum = luma(a)
+    grain = lum - ndimage.gaussian_filter(lum, 6)
+    acc = np.asarray(p["accent"][:3], dtype=float)
+    face = acc[None, None, :] * (1 + 1.4 * grain[..., None])
+    # Lit from above: lighter at the top edge, darker at the bottom, a bright lip and a dark lip.
+    t = np.clip((yy - y0) / max(1, h - 1), 0, 1)
+    shade = 1.18 - 0.36 * t
+    shade = np.where(yy - y0 < 2, 1.45, shade)
+    shade = np.where(y1 - 1 - yy < 2, 0.62, shade)
+    face = face * shade[..., None]
+    if p.get("band_opa", 225) < 100:
+        # A light dial with no colour of its own for the bar (Clock 1, Trench): the bar is a
+        # strip of the dial itself, raised, so a shade LIGHTER where it catches the light,
+        # and lit the same way; the dark ink reads on it even better than on the dial.
+        face = (a[..., :3] * 0.7 + 255 * 0.3) * shade[..., None]
+        k = 1.0
+    else:
+        k = 0.88
+    sel = bar[..., None]
+    a[..., :3] = np.where(sel, a[..., :3] * (1 - k) + face * k, a[..., :3])
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA")
+
+
 def match(path, outdir, bezel_r, mode_arg, dim, force, fontcache="/tmp/orb-fonts"):
     slug, files, order = read_orb(path)
     meta = json.loads(files["theme.json"].decode())
@@ -712,14 +870,19 @@ def match(path, outdir, bezel_r, mode_arg, dim, force, fontcache="/tmp/orb-fonts
         c = arr[133:333, 133:333]
         base = float(np.percentile(c[..., 3], 20))
         if base > 20 and c[..., :3][c[..., 3] > 10].mean() < 40:
-            al = np.clip(arr[..., 3] - base, 0, 255) * 255.0 / max(1.0, 255.0 - base)
-            im.putalpha(Image.fromarray(al.astype(np.uint8)))
-            files[g] = png_bytes(im)
+            # Smoked glass: a dark tint over the whole middle (Bridge Watch, Clock 1, Trench,
+            # Silly Walks, Rebel Alliance, RLX DAY-DATE). Drawn over the words it greys them
+            # out, and it cannot be split cleanly from its highlights (the tint is a grey,
+            # not black, so the remainder turns to a milky haze). The tint moves into the
+            # background instead, and the screens get the stock glass dome below.
+            files[g] = b""
             if g == "settings_overlay.png":
                 tint = base / 255.0
     if tint:
         pa = np.asarray(plate, dtype=float)
-        pa[..., :3] *= 1 - tint
+        # A light dial keeps more of its light: under smoked glass a white enamel reads grey,
+        # and the ink on it needs the contrast.
+        pa[..., :3] *= 1 - (tint * 0.5 if mode == "light" else tint)
         plate = Image.fromarray(pa.astype(np.uint8), "RGBA")
     if fix.get("glass_from") in files:
         files["settings_overlay.png"] = files[fix["glass_from"]]
@@ -734,16 +897,35 @@ def match(path, outdir, bezel_r, mode_arg, dim, force, fontcache="/tmp/orb-fonts
                 al *= 1 - np.clip(d / 6.0, 0, 1)
                 im.putalpha(Image.fromarray(al.astype(np.uint8)))
                 files[g] = png_bytes(im)
+    # A glass dome over every screen, as the clock has: the look's own where it has one, and
+    # Orb Studio's stock dome (tools/assets/glass_dome.png, the glass most looks were made
+    # with) where the look's screens had none or only a tint. Kevin asked for the screens to
+    # feel like they sit under a glass bubble.
+    dome = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "glass_dome.png"), "rb").read()
+    for g in ("settings_overlay.png", "menu_overlay.png", "intel_overlay.png", "radar_overlay.png"):
+        cover = 0.0
+        if files.get(g):
+            cover = float((np.asarray(rgba(files, g).getchannel("A")) > 8).mean())
+        if cover < 0.05:
+            files[g] = dome
+            if g not in order:
+                order.insert(order.index("theme.json") if "theme.json" in order else len(order), g)
+            if g not in meta.setdefault("assets", []):
+                meta["assets"].append(g)
     pb = png_bytes(plate)
+    # The bar goes only on the Settings family (Settings, Alarm, Timer, Weather, Phone): those
+    # put their selected or main line on it. The menu, Flights and News keep the plain dial,
+    # as Aviator's do.
+    sb = png_bytes(bake_plaque(plate, files, p, mode, bezel_r))
 
-    new = {"menu_plate.png": pb, "settings_plate.png": pb, "radar_plate.png": pb, "intel_plate.png": pb,
+    new = {"menu_plate.png": pb, "settings_plate.png": sb, "radar_plate.png": pb, "intel_plate.png": pb,
            }
     for k, v in new.items():
         files[k] = v
         if k not in order:
             order.insert(order.index("theme.json") if "theme.json" in order else len(order), k)
     restyle(files, p, mode)
-    family, fonts = carry_typeface(files, fontcache)
+    family, fonts = carry_look_typeface(files, name, fontcache)
     new["splash.png"] = files["splash.png"] = png_bytes(
         splash_title(plate, files, family, p["ink"], p["glow"], fontcache))
     if "splash.png" not in order:

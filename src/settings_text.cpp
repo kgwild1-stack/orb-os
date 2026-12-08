@@ -1,3 +1,4 @@
+#include "text_lift.h"   // this fork: words lifted off the dial by a drop shadow
 #include "settings_text.h"
 #include "config.h"             // SCREEN_W / SCREEN_H
 #include "custom_settings.h"    // CUSTOM_HAS_SETTINGS / theme_font::settings_item()
@@ -202,6 +203,11 @@ void draw_item(const char *strIn, float x, float y, lv_color_t color, lv_opa_t o
             if (bmp && g.box_w && g.box_h) {
                 const float destCx = cx + (float)g.ofs_x + (float)g.box_w * 0.5f;
                 const float destCy = y + halfMid - (float)g.ofs_y - (float)g.box_h * 0.5f;
+                // This fork: the same drop shadow the plain-label rows get (text_lift.h).
+                text_lift::for_each_tap([&](int sx, int sy, lv_opa_t so) {
+                    blit_glyph(bmp, g.box_w, g.box_h, destCx + sx, destCy + sy, lv_color_black(),
+                               (lv_opa_t)((int)so * opa / 255));
+                }, text_lift::luma_of(color));
                 blit_glyph_glow(bmp, g.box_w, g.box_h, destCx, destCy, glowCol, glow, opa);
                 blit_glyph(bmp, g.box_w, g.box_h, destCx, destCy, color, opa);
             }

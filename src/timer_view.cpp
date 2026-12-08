@@ -3,6 +3,7 @@
 // Three rows on the Settings wheel, from the same theme numbers as the Alarm screen
 // (alarm_view.cpp): the length, Start / Pause / Go on, and Cancel. Press the length to
 // change it, turn to set it, press again to keep it.
+#include "text_lift.h"   // this fork: words lifted off the dial by a drop shadow
 #include "timer_view.h"
 #include "settings_art_users.h"   // settings_art_in_use(): one list of who wears the Settings art
 #include "orb_timer.h"
@@ -21,6 +22,7 @@ lv_color_t hex(uint32_t c) { return lv_color_hex(c); }
 
 lv_obj_t *add_label(lv_obj_t *parent, const lv_font_t *font, uint32_t color, int opa) {
     lv_obj_t *l = lv_label_create(parent);
+    text_lift::apply(l);
     lv_obj_set_style_text_font(l, font, 0);
     lv_obj_set_style_text_color(l, hex(color), 0);
     lv_obj_set_style_text_opa(l, (lv_opa_t)opa, 0);

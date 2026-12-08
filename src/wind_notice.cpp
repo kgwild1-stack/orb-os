@@ -1,3 +1,4 @@
+#include "text_lift.h"   // this fork: words lifted off the dial by a drop shadow
 #include "wind_notice.h"
 
 #include "clock_wind.h"
@@ -180,7 +181,7 @@ lv_obj_t *line_one(lv_obj_t *parent, const char *text, int px, uint32_t color, i
 
 // This fork: true while the words sit on the look's own face (wind_look.h) rather than on a
 // flat colour. A face is busier and brighter than the black the words were chosen for, so
-// each line gets a soft dark copy under it, and a colour too dark to read over a face (the
+// each line gets a drop shadow (text_lift.h), and a colour too dark to read over a face (the
 // "turns" line is a dark grey in most looks) is lifted to the look's own "ask" colour.
 bool s_onFace = false;
 
@@ -191,8 +192,9 @@ lv_obj_t *line(lv_obj_t *parent, const char *text, int px, uint32_t color, int y
     if (!s_onFace) return line_one(parent, text, px, color, y, ml, mr, slot, opa, 0);
     if (luma(color) < 0x70) color = theme_style::clock().windAskCol;
     if (luma(color) < 0x70) color = 0xD8D8D8;
-    line_one(parent, text, px, 0x000000, y + 2, ml, mr, slot, opa * 3 / 4, 2);
-    return line_one(parent, text, px, color, y, ml, mr, slot, opa, 0);
+    lv_obj_t *l = line_one(parent, text, px, color, y, ml, mr, slot, opa, 0);
+    text_lift::apply(l);   // the same drop shadow as every other screen's words
+    return l;
 }
 
 lv_obj_t *line_one(lv_obj_t *parent, const char *text, int px, uint32_t color, int y,

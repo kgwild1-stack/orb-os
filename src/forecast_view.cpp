@@ -5,6 +5,7 @@
 // icon, high / low, chance of rain). A press flips between them. Layout from Kevin's Aviator
 // mock-up, drawn with the worn look's two Settings typefaces, scaled to size, and its
 // colours: the selected-row colour for what matters, the row colour for labels.
+#include "text_lift.h"   // this fork: words lifted off the dial by a drop shadow
 #include "forecast_view.h"
 #include "settings_art_users.h"   // settings_art_in_use()
 #include "settings_sprite.h"
@@ -53,6 +54,7 @@ lv_obj_t *page(lv_obj_t *parent) {
 
 lv_obj_t *label(lv_obj_t *parent) {
     lv_obj_t *l = lv_label_create(parent);
+    text_lift::apply(l);
     lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
     lv_label_set_text(l, "");
     return l;

@@ -89,6 +89,36 @@ winding settings (test2), the built-in tick after the amp fix (test3: Clock 1 an
 both audible). Built but not yet confirmed: winding length 1/7/14 days in three turns (test4),
 the winding explanation in the app (test5), ask-to-wind on switch-on and Wind it now (test6).
 
+## Status, 2026-12-08 (gift-v2 test10): screens that feel part of the look
+
+Kevin: words on the app screens should stand off the background ("a drop shadow... a more 3D
+look") under a glass bubble, and Zion's Steam Punk and Aviator are the gold standard: not
+that every look should look like them, but that the screens feel part of the theme, with
+type big enough to read. What those two do, and what every matched look now does:
+
+- **One typeface of the look's own, throughout, large.** match_look.py takes the typeface
+  the look's designer chose (the clock's date, else Settings, menu, splash, news; never
+  Studio's stock Inter/Space Mono) for every row of Settings, Alarm, Timer and Weather, at
+  30 px rows / 34 px bold selected (Studio's default was 27). Decorative faces keep the menu
+  and splash; rows take the plain sibling (Cinzel Decorative -> Cinzel). Five looks whose
+  designer picked nothing get a face chosen to suit the dial (LOOK_FIXES "typeface": Clock 1
+  Cormorant, Magical and Skeleton Cinzel, Star Trek Antonio, Top Gun Bebas Neue). The menu's
+  own face is kept where the designer chose one.
+- **The selection bar is part of the dial,** as Aviator's brass bar is: baked into the
+  Settings background rim to rim, in the look's accent, with the dial's grain, lit from
+  above, a shadow below (bake_plaque); the firmware draws none (hlShow false). On a pale dial
+  with no colour of its own it is a raised strip of the dial itself. Menu, Flights and News
+  keep the plain dial.
+- **Drop shadows under the words** (firmware, src/text_lift.*): every label on Weather,
+  Alarm, Timer, Settings, the phone screen and the winding screen, and Settings' own glyph
+  renderer, gets a soft shadow from the same light as the clock's hand shadows; fainter under
+  dark ink, divided back by a label's zoom. Glow is switched off in matched looks.
+- **A glass dome over every screen**: the look's own glass, or Orb Studio's stock dome
+  (tools/assets/glass_dome.png) where its screens had none or only a smoked tint (the tint
+  goes into the background instead; an attempt to split it from its highlights left a milky
+  haze). Aviator and the Steam Punks are left as drawn.
+- Ink pushed further from the dial (light dials to near black, dark dials to near cream).
+
 ## Status, 2026-12-07 late night (gift-v2 test9)
 
 - **Thumbnails.** Kevin: The Watcher's thumbnail in the app was a red patch, the Knight's was

@@ -1,4 +1,5 @@
 // QR codes for joining setup and for the phone control page. See phone_qr.h.
+#include "text_lift.h"   // this fork: words lifted off the dial by a drop shadow
 #include "phone_qr.h"
 #include "settings_view.h"    // openWifiSetupPrompt(): the knob's choice, a press from setup
 #include "settings_art_users.h"   // settings_art_in_use(): one list of who wears the Settings art
@@ -39,6 +40,7 @@ constexpr int QUIET_PX = 14;
 lv_obj_t *add_text(lv_obj_t *parent, const char *text, const lv_font_t *font,
                    lv_color_t color, int y, int width = 320) {
     lv_obj_t *l = lv_label_create(parent);
+    text_lift::apply(l);
     lv_label_set_text(l, text);
     lv_obj_set_style_text_font(l, font, 0);
     lv_obj_set_style_text_color(l, color, 0);
