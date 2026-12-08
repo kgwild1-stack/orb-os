@@ -28,6 +28,9 @@ gift-v2 is not solid on Kevin's Orb in time, the gifts go out on gift-v1. Same r
   Punk, Star Trek, Sunken Treasure), then the other 28. Kept outside /themes on the card
   (Studio clears /themes), which needs a firmware command for the loader. NOT STARTED.
   Note: Aviator, Steam Punk and Iron Sphere ship the same tick recordings.
+  Lesson from the built-in tick (2026-12-07): a tick much shorter than a second was nearly
+  silent, because the speaker amp switched off after each click and missed the next one waking
+  up. Fixed in firmware (amp held on while ticking), so new tick sets may be short.
 
 ## Looks
 

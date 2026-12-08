@@ -91,6 +91,7 @@ static volatile bool s_pendingSustained = false;
 static volatile int s_previewIdx = 0;   // cue 4 (preview) plays this one instead
 static volatile int s_strikes = 0;      // this fork: how many times the Bell tower strikes the hour
 static volatile int s_fileStrikes = 0;  // this fork: the hour gong after a chime streamed off the card (0 = none)
+static bool s_paOn = false;             // this fork: the speaker amp is on (audio task only)
 
 static void es_write(uint8_t reg, uint8_t val) {
     Wire.beginTransmission(ES8311_ADDR);
@@ -342,8 +343,17 @@ static void play_cue(int cue) {
     if (!s_ok || !s_buf || (s_muted && cue != 2 && cue != 4 && cue != 7 && cue != 9) || s_vol <= 0) return;
     int16_t *buf = s_buf;
     const float amp = (s_vol / 100.0f) * 17000.0f;
-    digitalWrite(PIN_AUDIO_PA, HIGH);              // enable speaker amp
-    delay(8);                                      // let the amp power up
+    // This fork, 2026-12-07: the amp is left ON between a theme's short sounds (cue 6: the tick,
+    // the winding click) and switched off once a second and a half pass with nothing to play.
+    // A tick shorter than the gap to the next one used to switch the amp off after every click
+    // and wake it again for the next, and the click landed in the wake-up: Kevin's Orb with the
+    // built-in tick (third of a second takes) was barely audible at 100%, while Zion's ticks,
+    // nearly a second long, kept the amp on through the whole second and were loud and clear.
+    if (!s_paOn) {
+        digitalWrite(PIN_AUDIO_PA, HIGH);          // enable speaker amp
+        delay(8);                                  // let the amp power up
+        s_paOn = true;
+    }
     size_t bw;
     if (cue == 2) {                                // self-test: ~2 s continuous tone, PA held
         size_t ns = gen_beep(buf, S_BUF_LEN, 1000.0f, 480, amp);
@@ -411,12 +421,19 @@ static void play_cue(int cue) {
         i2s_write(I2S_PORT, buf, ns * 2, &bw, portMAX_DELAY);
     }
     delay(90);                                     // let the DMA clock the tail out before cutting the amp
+    if (cue == 6) return;                          // this fork: a tick, another is coming; audio_task cuts it
     digitalWrite(PIN_AUDIO_PA, LOW);               // mute amp between pings (saves power, kills hiss)
+    s_paOn = false;
 }
 
 static void audio_task(void *) {
     for (;;) {
-        if (xSemaphoreTake(s_sem, portMAX_DELAY) != pdTRUE) continue;
+        // This fork: while the amp is held on for ticks, wait at most 1.5 s, and cut it when
+        // nothing came: ticking switched off, the clock left, or a look with no ticks.
+        if (xSemaphoreTake(s_sem, s_paOn ? pdMS_TO_TICKS(1500) : portMAX_DELAY) != pdTRUE) {
+            if (s_paOn) { digitalWrite(PIN_AUDIO_PA, LOW); s_paOn = false; }
+            continue;
+        }
         // Drain anything that arrived while the last one was playing. The semaphore is binary
         // so at most one is ever pending, and s_cue already holds the newest request, so
         // honouring that token would replay a sound whose turn has passed. One playback per
