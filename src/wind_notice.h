@@ -21,6 +21,9 @@
 namespace wind_notice {
     // Up on the glass right now.
     bool showing();
+// This fork, 2026-12-07: open the winding screen now, over the clock, even though the clock is
+// still running: "Wind it now" in the phone app. Closes when the wind is done or on a rock.
+void requestOpen();
     // Called every frame from the main loop: raises the panel when the clock is the app on
     // screen and its mainspring has run out, lowers it when either stops being true.
     void tick();

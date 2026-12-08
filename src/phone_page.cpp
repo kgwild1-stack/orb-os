@@ -56,6 +56,7 @@ extern bool        host_wind_on();
 extern void        host_set_wind_on(bool on);
 extern int         host_wind_days();
 extern void        host_set_wind_days(int days);
+extern void        host_wind_now();
 extern int         host_wx_units_mode();
 extern void        host_wx_units_set(int mode);
 extern bool        host_location_name(char *out, size_t n);
@@ -374,6 +375,7 @@ void handle_set() {
     if (s_web->hasArg("tickOn"))   host_set_tick_on(arg_int("tickOn", 0) != 0);
     if (s_web->hasArg("windDays")) host_set_wind_days(arg_int("windDays", 1));
     if (s_web->hasArg("windOn"))   host_set_wind_on(arg_int("windOn", 0) != 0);
+    if (s_web->hasArg("windNow"))  host_wind_now();
     if (s_web->hasArg("wx"))       host_wx_units_set(constrain(arg_int("wx", 0), 0, 2));
     if (s_web->hasArg("rangeKm")) {
         const float km = s_web->arg("rangeKm").toFloat();

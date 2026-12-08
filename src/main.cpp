@@ -636,7 +636,9 @@ static void applyThemeSettings() {
         // look's windOn. The look still decides how long a wind lasts, how many turns it takes,
         // its click and its panel; a look that never set them gets theme_style's defaults.
         // And the device's length and turns (1, 7 or 14 days in three turns), not the look's.
-        clock_wind::applyTheme(g_windOn, g_windDays * 86400, WIND_TURNS, cs.windSound, cs.windNotice);
+        // The "please wind" screen always shows when it runs down: with winding a device choice,
+        // a look that switched its notice off would leave a stopped clock and no way to tell.
+        clock_wind::applyTheme(g_windOn, g_windDays * 86400, WIND_TURNS, cs.windSound, true);
         // Its sounds come with it, on the same path, so a theme can never be half applied:
         // wearing one design's clock while clicking in another's voice.
         theme_audio::load();
@@ -1259,10 +1261,10 @@ void host_set_wind_on(bool on) {
     g_windOn = on;
     Preferences p; p.begin("capsuleradar", false); p.putBool("windOn", on); p.end();
     const theme_style::Clock &cs = theme_style::clock();
-    clock_wind::applyTheme(on, g_windDays * 86400, WIND_TURNS, cs.windSound, cs.windNotice);
-    // Switched on means wound, not run down: the first thing somebody sees after turning it on
-    // should be a running clock, not a panel asking them to wind it.
-    if (on) clock_wind::windFull();
+    clock_wind::applyTheme(on, g_windDays * 86400, WIND_TURNS, cs.windSound, true);
+    // Switched on means the Orb asks to be wound now: the winding screen over the clock, and
+    // three turns of the knob with its clicks start it (Kevin, 2026-12-07).
+    if (on) clock_wind::runDown();
 }
 int  host_wind_days() { return g_windDays; }
 void host_set_wind_days(int days) {
@@ -1271,7 +1273,13 @@ void host_set_wind_days(int days) {
     const theme_style::Clock &cs = theme_style::clock();
     // A shorter length trims a longer wind already given (clock_wind does that on its own);
     // a longer one waits for the next three turns, like a real clock with a stronger spring.
-    clock_wind::applyTheme(g_windOn, g_windDays * 86400, WIND_TURNS, cs.windSound, cs.windNotice);
+    clock_wind::applyTheme(g_windOn, g_windDays * 86400, WIND_TURNS, cs.windSound, true);
+}
+// "Wind it now" (phone app): to the clock, and the winding screen over it, running or not.
+void host_wind_now() {
+    if (!g_windOn) return;
+    app_shell::selectApp(app_shell::APP_CLOCK);
+    wind_notice::requestOpen();
 }
 bool host_gong_on() { return chime_library::gongOn(); }
 void host_set_gong_on(bool on) { chime_library::setGong(on); }

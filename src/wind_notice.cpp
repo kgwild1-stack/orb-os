@@ -31,6 +31,7 @@
 namespace {
 
 lv_obj_t *s_panel = nullptr;
+bool s_forced = false;   // this fork: asked for ("Wind it now"), not because it ran down
 lv_obj_t *s_ring  = nullptr;
 lv_obj_t *s_crank = nullptr;
 lv_obj_t *s_shadow = nullptr;
@@ -355,8 +356,7 @@ void wind_notice::tick() {
     // Only over the clock. The mainspring belongs to that screen, and covering the flight
     // tracker with a demand about a different app would be the device interrupting itself.
     const bool want = clock_wind::enabled()
-                   && clock_wind::noticeOn()
-                   && clock_wind::stopped()
+                   && ((clock_wind::noticeOn() && clock_wind::stopped()) || s_forced)
                    && !app_shell::browsing()
                    && app_shell::index() == app_shell::APP_CLOCK;
 
@@ -422,7 +422,10 @@ void wind_notice::turn(int delta) {
     }
 }
 
+void wind_notice::requestOpen() { s_forced = clock_wind::enabled(); }
+
 void wind_notice::dismiss() {
+    s_forced = false;   // this fork: a requested wind ends with the panel, however it closed
     if (!s_panel) return;
     lv_obj_del(s_panel);
     s_panel = nullptr;

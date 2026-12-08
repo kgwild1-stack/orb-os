@@ -98,6 +98,15 @@ void clock_wind::windFull() {
 #endif
 }
 
+// This fork, 2026-12-07: switched on means the Orb asks to be wound straight away, with the
+// winding screen and its clicks, rather than starting silently wound (Kevin: "shouldn't I get
+// a prompt on the screen ... as you're actually winding it?").
+void clock_wind::runDown() {
+    s_woundUntil = 0;
+    s_progress = 0;
+    save();
+}
+
 bool clock_wind::enabled()  { return s_on; }
 bool clock_wind::soundOn()  { return s_sound; }
 bool clock_wind::noticeOn() { return s_notice; }

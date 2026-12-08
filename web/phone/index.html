@@ -346,8 +346,9 @@ nav button.on{color:var(--accent)}
     <div class="card">
       <div class="row"><div class="label">Wind the clock with the knob<small>like an old-fashioned clock with a spring</small></div><input type="checkbox" class="switch" id="windOn"></div>
       <div class="row" id="windDaysRow"><div class="label">One wind lasts</div><select id="windDays"><option value="1">1 day</option><option value="7">7 days</option><option value="14">14 days</option></select></div>
+      <div class="row" id="windNowRow"><div class="label">Wind it now<small>shows the winding screen on the Orb</small></div><button class="btn" id="windNow" style="width:auto;min-height:44px;padding:10px 18px">Wind</button></div>
     </div>
-    <p class="hint">How it works: on the clock, turn the knob <b>three full turns</b> to wind it. It then runs for the time you chose. When it runs down, the hands stop and the Orb asks to be wound; three turns start it again. You never have to set the time: the Orb keeps the right time on its own, so the hands jump straight back to it.</p>
+    <p class="hint">How it works: when you switch winding on, the Orb asks to be wound. Turn the knob <b>three full turns</b> to wind it, and you will hear it click as you go. It then runs for the time you chose. When it runs down, the hands stop and the Orb asks to be wound; three turns start it again. You never have to set the time: the Orb keeps the right time on its own, so the hands jump straight back to it.</p>
 
     <h2>Weather</h2>
     <div class="card">
@@ -857,7 +858,7 @@ function render() {
     for (let i = 0; i < 24; i++) { const o = new Option(hourName(i), i); o.selected = i === h; q.add(o); }
   }
   $("tickOn").checked = S.tickOn; $("tickRow").hidden = !S.tickOn;
-  $("windOn").checked = S.windOn; $("windDaysRow").hidden = !S.windOn;
+  $("windOn").checked = S.windOn; $("windDaysRow").hidden = !S.windOn; $("windNowRow").hidden = !S.windOn;
   $("windDays").value = String(S.windDays || 1);
   $("placeName").textContent = S.place || "Not set";
   segSet("wx", S.wx);
@@ -1190,7 +1191,8 @@ $("quietOn").onchange = e => { $("quietRow").hidden = !e.target.checked; save({q
 $("quietFrom").onchange = e => save({quietFrom: e.target.value}, "Quiet from " + hourName(+e.target.value));
 $("quietTo").onchange = e => save({quietTo: e.target.value}, "Quiet until " + hourName(+e.target.value));
 $("tickOn").onchange = e => { $("tickRow").hidden = !e.target.checked; save({tickOn: e.target.checked ? 1 : 0}, e.target.checked ? "Ticking on" : "Ticking off"); };
-$("windOn").onchange = e => { $("windDaysRow").hidden = !e.target.checked; save({windOn: e.target.checked ? 1 : 0}, e.target.checked ? "Winding on: the clock is wound" : "Winding off"); };
+$("windOn").onchange = e => { $("windDaysRow").hidden = $("windNowRow").hidden = !e.target.checked; save({windOn: e.target.checked ? 1 : 0}, e.target.checked ? "Winding on: wind it on the Orb" : "Winding off"); };
+$("windNow").onclick = () => save({windNow: 1}, "Wind it on the Orb: three turns");
 $("windDays").onchange = e => save({windDays: e.target.value}, "One wind lasts " + e.target.selectedOptions[0].text);
 $("chime").onchange = e => { save({chime: e.target.value}); api("/api/chime-preview", {i: e.target.value}).catch(() => {}); };
 $("chimePlay").onclick = () => api("/api/chime-preview", {i: $("chime").value}).then(() => toast("Playing on the Orb")).catch(() => toast("Couldn't reach the Orb"));
