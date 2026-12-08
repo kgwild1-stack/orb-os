@@ -58,7 +58,7 @@ gift-v2 is not solid on Kevin's Orb in time, the gifts go out on gift-v1. Same r
   Weather screen's main lines and the winding title; the splash is the softened face with
   "The Orb" set in that typeface, as Studio bakes a splash. Looks with designer-drawn
   screens (Aviator, both Steam Punks) are skipped. Needs Node's lv_font_conv and fetches
-  the typeface from Google Fonts' own repository (OFL). Pilot files: Steampunk Kight (2)
+  the typeface from Google Fonts' own repository (OFL). Pilot files: Steampunk Knight
   and Clock 1, in the Orb Workshop folder's `theme-pilot/`, loaded with
   `Put Pilot Looks On My Orb.command`; `Refresh My Orb.command` puts the originals back.
 - **The winding screen is one of those screens** (Kevin, 2026-12-07: do it all together). Only
@@ -108,6 +108,10 @@ way, and Kevin chose USB for all of it).
   build cache .pio/build was left behind; the next build remakes it). Obsolete copies in
   Downloads and the repo's leftovers were deleted with Kevin's OK.
 - Owner's manual: the phone app section has the five tabs; version gift2; front still at 100%.
+- The Steampunk Knight look was named "Steampunk Kight" (a typo, Kevin's). Fixed in the look
+  itself (theme.json and studio.json `name`, both in theme-backups and theme-backups-original
+  on the Mac, now `Steampunk Knight.orb`); its slug `untitled-theme-2kqw` is unchanged, so
+  nothing on an Orb keys off the old name. The app and the Orb read the name from the look.
 - Still to do: run Make Gift Orb on Kevin's own Orb first (the firmware rule: it boots on
   real hardware before anyone else gets it), then commit releases/gift-v2, point the
   install page (install/index.html RELEASE, .github/workflows/install-page.yml) at it,

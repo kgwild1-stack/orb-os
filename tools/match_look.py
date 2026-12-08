@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make every screen of a look match its clock face, from the look's own art.
 
-    python3 tools/match_look.py "theme-backups/Steampunk Kight (2).orb" out/ [--bezel 212] [--mode auto|light|dark]
+    python3 tools/match_look.py "theme-backups/Steampunk Knight.orb" out/ [--bezel 212] [--mode auto|light|dark]
 
 Writes a new version of the look (same slug, same name, same designer credit) into out/.
 This fork, gift-v2 (2026-12-07). Kevin: every screen (menu, Settings, Flights, News, Alarm,
