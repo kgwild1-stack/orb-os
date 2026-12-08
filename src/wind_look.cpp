@@ -84,9 +84,34 @@ const lv_img_dsc_t *wind_look::background() {
     // every frame, which is the cost the winding screen was rebuilt to avoid.
     const uint8_t *glass = custom_overlay();   // lo, hi, alpha per pixel; nullptr if none
     const lv_color_t black = lv_color_black();
+    for (size_t i = 0; i < px; ++i) s_buf[i] = plate[i];
+    // A "hand" the size of the whole dial is really the face: The Watcher's eyeball is its
+    // second hand, turning on a plain red plate. It goes in at rest, under the glass.
+    const theme_style::Clock &cs = theme_style::clock();
+    for (int k = 0; k < 3; ++k) {
+        if (!cs.hand[k].show) continue;
+        const CustomSprite h = custom_hand(k);
+        if (!h.data || h.w < SCREEN_W * 85 / 100 || h.h < SCREEN_H * 85 / 100) continue;
+        const int ox = cs.hand[k].centerX - cs.hand[k].pivotX;
+        const int oy = cs.hand[k].centerY - cs.hand[k].pivotY;
+        for (int y = 0; y < h.h; ++y) {
+            const int sy = y + oy;
+            if (sy < 0 || sy >= SCREEN_H) continue;
+            for (int x = 0; x < h.w; ++x) {
+                const int sx = x + ox;
+                if (sx < 0 || sx >= SCREEN_W) continue;
+                const uint8_t *q = h.data + ((size_t)y * h.w + x) * 3;
+                if (!q[2]) continue;
+                lv_color_t hc, d;
+                hc.full = (uint16_t)(q[0] | (q[1] << 8));
+                d.full = s_buf[(size_t)sy * SCREEN_W + sx];
+                s_buf[(size_t)sy * SCREEN_W + sx] = lv_color_mix(hc, d, q[2]).full;
+            }
+        }
+    }
     for (size_t i = 0; i < px; ++i) {
         lv_color_t c;
-        c.full = plate[i];
+        c.full = s_buf[i];
         if (glass) {
             const uint8_t a = glass[i * 3 + 2];
             if (a) {

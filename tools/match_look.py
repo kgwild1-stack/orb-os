@@ -64,6 +64,26 @@ STOCK_FONTS = {"inter", "montserrat", "space-mono"}
 FACE_FONT_SLOTS = ["font_menu_current.bin", "font_settings_sel.bin", "font_wind_title.bin"]
 FALLBACK_SIZE = {"font_menu_current.bin": 46, "font_settings_sel.bin": 27, "font_wind_title.bin": 28}
 
+# The few looks that need a hand, by name. Kept here, in one place, so a fix is visible and
+# reversible rather than buried as a special case in the code below.
+#   mode           force the light or dark treatment
+#   bezel          where the sharp rim starts, for a look whose numerals run out to the edge
+#   watermark      keep the dial's central figure as a faint watermark behind the words
+#                  (Silly Walks: the walking man, whose legs are the hands)
+#   glass_from     use another of the look's own glass layers for the Settings-family screens
+#                  (Rusty: its Settings glass has the word SETTINGS cracked into it, which
+#                  then showed on Weather, Alarm and Timer too; its menu glass is the same
+#                  shattered crystal without the word)
+#   erase_glass    a box (x0, y0, x1, y1) cleared out of the screens' glass (Rolex1 and RLX
+#                  DAY-DATE Cyclopped: the date magnifier belongs over the date window, and on a screen of words it
+#                  is a bump over nothing)
+LOOK_FIXES = {
+    "Silly Walks": {"mode": "light", "watermark": True, "bezel": 230},
+    "Rolex1": {"mode": "light", "erase_glass": (332, 180, 455, 285)},
+    "Rusty": {"glass_from": "menu_overlay.png"},
+    "RLX DAY-DATE (Cyclopped)": {"erase_glass": (340, 178, 452, 275)},
+}
+
 # Looks whose designer drew matching screens already. Left alone without --force.
 DESIGNED = {"Aviator", "Steam Punk", "Steam Punk Animated"}
 
@@ -140,6 +160,24 @@ def read_face(files, bezel_r):
     plate = rgba(files, "clock_plate.png")
     face = Image.new("RGBA", (N, N), (0, 0, 0, 255))
     face.alpha_composite(plate)
+    # A "hand" the size of the whole dial, turning about its middle, is really the face
+    # (The Watcher's eyeball is its second hand, on a plain red plate). It goes into the
+    # face at rest.
+    try:
+        hands = json.loads(files["clock_style.json"].decode()).get("hands", {})
+    except Exception:
+        hands = {}
+    for k, kind in (("hour", "clock_hand_hour.png"), ("minute", "clock_hand_minute.png"),
+                    ("second", "clock_hand_second.png")):
+        h = hands.get(k) or {}
+        if kind in files and h.get("show"):
+            im = rgba(files, kind)
+            if im.size[0] >= 0.85 * N and im.size[1] >= 0.85 * N:
+                x = int(h.get("centerX", 233) - h.get("pivotX", im.size[0] // 2))
+                y = int(h.get("centerY", 233) - h.get("pivotY", im.size[1] // 2))
+                layer = Image.new("RGBA", (N, N), (0, 0, 0, 0))
+                layer.paste(im, (x, y), im)
+                face.alpha_composite(layer)
     arr = np.asarray(face.convert("RGB"), dtype=float)
     r = radius_grid()
 
@@ -161,7 +199,24 @@ def read_face(files, bezel_r):
         strong = rim[sat >= np.percentile(sat, 70)]
         if len(strong):
             rim_c = np.median(strong, axis=0)
+    # The face's characteristic colour, if it has one: the strongest hue among its
+    # clearly coloured pixels, provided that hue covers a real part of the face.
+    whole = arr[r < R * 0.97]
+    mx, mn = whole.max(axis=1), whole.min(axis=1)
+    sat = mx - mn
+    coloured = whole[(sat > 60) & (mx > 60)]
+    hue_c = None
+    if len(coloured) > 0.01 * len(whole):
+        import colorsys
+        hs = np.array([colorsys.rgb_to_hsv(*(c / 255.0))[0] for c in coloured[::max(1, len(coloured) // 4000)]])
+        hist, edges = np.histogram(hs, bins=12, range=(0, 1))
+        k = int(np.argmax(hist))
+        pick = coloured[::max(1, len(coloured) // 4000)][(hs >= edges[k]) & (hs < edges[k + 1])]
+        if len(pick):
+            hue_c = list(np.median(pick, axis=0))
+    rim_sat = float(np.median(rim.max(axis=1) - rim.min(axis=1))) if len(rim) else 0.0
     return {
+        "hue": hue_c, "rim_sat": rim_sat,
         "face": face,
         "dial": list(dial), "dial_l": dial_l,
         "dark": list(dark_end), "light": list(light_end),
@@ -170,33 +225,82 @@ def read_face(files, bezel_r):
     }
 
 
-def make_plate(face, bezel_r, mode, dim):
-    """The face with its markings softened away inside the bezel, the bezel left sharp."""
+def marking_mask(a, dial_l):
+    """Where the dial carries print rather than its own surface: anything that stands out
+    from the dial's broad tone (numerals, indices, logos, lume dots, a date window, a
+    silhouette), widened a little so no anti-aliased fringe is left behind."""
+    from scipy import ndimage
+    lum = luma(a)
+    back = ndimage.median_filter(lum, size=41)
+    dev = np.abs(lum - back)
+    sat = a.max(axis=2) - a.min(axis=2)
+    m = (dev > 0.10) | (np.abs(lum - dial_l) > 0.28) | (sat > 60)
+    return ndimage.binary_dilation(m, iterations=4)
+
+
+def inpaint(a, mask):
+    """Fill the masked pixels from the dial around them (normalised convolution at the
+    smallest scale that has enough surface nearby), so a printed mark of any size becomes
+    the surface it was printed on, rather than a blur of itself."""
+    from scipy import ndimage
+    known = (~mask).astype(float)
+    out = a.copy()
+    todo = mask.copy()
+    for sigma in (3, 6, 12, 24, 48, 96):
+        den = ndimage.gaussian_filter(known, sigma)
+        ok = todo & (den > 0.25)
+        if ok.any():
+            for c in range(3):
+                num = ndimage.gaussian_filter(a[..., c] * known, sigma)
+                out[..., c][ok] = (num[ok] / den[ok])
+            todo &= ~ok
+        if not todo.any():
+            break
+    if todo.any():
+        out[todo] = np.median(a[~mask], axis=0)
+    return out
+
+
+def make_plate(face, bezel_r, mode, dim, dial_l=0.7, watermark=False):
+    """The face with its markings taken away inside the bezel, the bezel left sharp."""
     src = face.convert("RGB")
-    # Markings out first, then smooth. A blur alone leaves every numeral as a grey smudge on
-    # a plain dial; a median at quarter size removes anything thinner than about twenty
-    # pixels (numerals, indices, hands' text) and keeps the dial's own tone and shading.
-    #
-    # A dark or busy dial (a painting, a skeleton movement) is a picture rather than a plain
-    # surface with marks on it. A median turns a picture into blotches, so it is frosted
-    # instead: a light blur and a dim, which keeps it recognisably the same picture behind
-    # the words, as the winding screen does.
-    if mode == "dark":
-        soft = src.filter(ImageFilter.GaussianBlur(5))
-    else:
-        small = src.resize((N // 4, N // 4), Image.BOX)
-        small = small.filter(ImageFilter.MedianFilter(9)).filter(ImageFilter.MedianFilter(9))
-        soft = small.resize((N, N), Image.BICUBIC).filter(ImageFilter.GaussianBlur(8))
     a = np.asarray(src, dtype=float)
-    b = np.asarray(soft, dtype=float)
-    if mode == "dark":
-        b = b * dim
-    else:
-        # A light dial stays light; the blur already took the markings, and a touch toward
-        # its own median tone keeps a mottled face (enamel, parchment) calm under words.
-        med = np.median(b.reshape(-1, 3), axis=0)
-        b = b * 0.8 + med * 0.2
     r = radius_grid()
+    #
+    # A light dial is a surface with print on it, so the print is lifted off and the
+    # surface filled back in from around it: numerals, a logo, a date window or a whole
+    # silhouette all become plain dial, with the dial's own grain and shading kept.
+    #
+    # The same goes for a dark dial that is a surface with print on it (a green Rolex, a
+    # TAG, a black bridge watch). Only where the "print" covers so much of the face that
+    # it is really a picture (the Knight's painting, a skeleton movement, a film poster) is
+    # it frosted instead: a light blur and a dim, which keeps it recognisably the same
+    # picture behind the words, as the winding screen does.
+    inside = r < bezel_r - 2
+    mask = marking_mask(a, dial_l) & inside
+    coverage = float(mask.sum()) / float(inside.sum())
+    if mode == "dark" and coverage > 0.32:
+        # A picture: frost it.
+        b = np.asarray(src.filter(ImageFilter.GaussianBlur(5)), dtype=float) * dim
+    else:
+        b = inpaint(a, mask)
+        if mode == "dark":
+            # A dark dial stays its own colour, brought down only as far as the words need.
+            med = float(np.median(luma(b[inside])))
+            if med > 0.30:
+                b = b * (0.30 / med)
+        b = np.asarray(Image.fromarray(np.clip(b, 0, 255).astype(np.uint8)).filter(
+            ImageFilter.GaussianBlur(1.5)), dtype=float)
+        if watermark:
+            # The dial's central figure, faint, the way paper carries a watermark: the
+            # largest printed shape near the middle, at a tenth of its strength.
+            from scipy import ndimage
+            lab, n = ndimage.label(mask & (r < bezel_r * 0.6))
+            if n:
+                sizes = ndimage.sum(np.ones_like(lab), lab, range(1, n + 1))
+                fig = lab == (1 + int(np.argmax(sizes)))
+                fig = ndimage.gaussian_filter(fig.astype(float), 1.0)[..., None]
+                b = b * (1 - 0.12 * fig) + a * (0.12 * fig)
     feather = np.clip((r - bezel_r) / 6.0, 0.0, 1.0)[..., None]
     out = b * (1 - feather) + a * feather
     out[r >= R] = 0
@@ -223,16 +327,31 @@ def palette(f, mode):
             ink = mix(ink, [245, 240, 228], 0.5)
         soft = mix(ink, [0, 0, 0], 0.3)
         glow = [0, 0, 0]
-    accent = f["rim"]
-    # The selected word is always the ink: the Weather, Alarm and Timer screens print their
-    # main lines in the selected colour straight onto the dial, so it has to read there.
+    # The selection band: the face's own accent colour, made deep enough (dark dial) or
+    # pale enough (light dial) that the ink reads on it.
+    #   1. the rim, when it is a colour of its own (the Knight's purple)
+    #   2. else the face's characteristic colour: its most saturated hue that covers a
+    #      real part of the face (a Rolex green, a Star Trek blue, gold hands and markers)
+    #   3. else, on a dark dial, a smoked band of the dial's own tone; on a light dial, a
+    #      light wash of the ink, as a printed face would mark something (Clock 1)
     sel = ink
-    # The band behind it is the rim's colour when that is its own colour (not the dial's
-    # tone again) and the ink reads on it. Otherwise a light wash of the ink itself, the way
-    # a printed face marks something.
-    band_opa = 215
-    if dist(accent, dial) < 70 or contrast(ink, accent) < 2.5:
+    band_opa = 225
+    if dist(f["rim"], dial) >= 70 and f["rim_sat"] >= 40:
+        accent = f["rim"]
+    elif f["hue"] is not None:
+        accent = f["hue"]
+    elif mode == "dark":
+        accent = mix(dial, [0, 0, 0], 0.55)
+    else:
         accent, band_opa = ink, 55
+    if band_opa > 100:
+        target = [0, 0, 0] if mode == "dark" else [255, 255, 255]
+        for _ in range(20):
+            if contrast(ink, accent) >= 2.8:
+                break
+            accent = mix(accent, target, 0.12)
+        if contrast(ink, accent) < 2.8:
+            accent, band_opa = (mix(dial, [0, 0, 0], 0.6), 225) if mode == "dark" else (ink, 55)
     return {"ink": ink, "soft": soft, "accent": accent, "sel": sel, "glow": glow, "dial": dial, "band_opa": band_opa}
 
 
@@ -325,8 +444,32 @@ def fetch_font(family, cache):
     return None
 
 
-def convert_font(ttf, size):
+def static_instance(ttf, weight):
+    """A variable font pinned at one weight. lv_font_conv draws a variable font at its
+    default instance, which for Inter and others is the hairline end of the axis; that is
+    what made the first converted rows nearly invisible."""
     from fontTools.ttLib import TTFont
+    f = TTFont(ttf)
+    if "fvar" not in f:
+        return ttf
+    from fontTools.varLib import instancer
+    loc = {}
+    for ax in f["fvar"].axes:
+        if ax.axisTag == "wght":
+            loc["wght"] = max(ax.minValue, min(ax.maxValue, weight))
+        elif ax.axisTag == "opsz":
+            loc["opsz"] = max(ax.minValue, min(ax.maxValue, 24))
+        else:
+            loc[ax.axisTag] = ax.defaultValue
+    out = ttf.replace(".ttf", f"-static{int(weight)}.ttf")
+    if not os.path.exists(out):
+        instancer.instantiateVariableFont(f, loc).save(out)
+    return out
+
+
+def convert_font(ttf, size, weight=400):
+    from fontTools.ttLib import TTFont
+    ttf = static_instance(ttf, weight)
     have = set(TTFont(ttf).getBestCmap().keys())
     want = list(range(0x20, 0x7F)) + [0xB0, 0x2019, 0x2013, 0x2014, 0x2022, 0x2026]
     cps = [c for c in want if c in have]
@@ -352,13 +495,36 @@ def face_typeface(files):
     for key in ("banner1", "banner2"):
         b = t.get(key) or {}
         if b.get("show") and b.get("font") and b["font"] not in STOCK_FONTS:
-            return b["font"]
+            return b["font"], int(b.get("weight", 400) or 400)
     return None
 
 
+def settings_family(files):
+    """The family and weight the look set its Settings rows in."""
+    try:
+        st = json.loads(files["studio.json"].decode())["theme"]["settings"]
+        return st.get("font"), int(st.get("weight", 400))
+    except Exception:
+        return None, 400
+
+
 def carry_typeface(files, cache):
-    family = face_typeface(files)
+    ft = face_typeface(files)
+    family, fweight = ft if ft else (None, 400)
     if not family:
+        # No lettering of its own on the face. Many such looks' Settings face came out of
+        # Studio as a hairline (Sunken Treasure, TAG wanna be, RLX DAY-DATE), which is fine
+        # for a row and too faint for the Weather screen's big numbers and the selected row
+        # over a dial. The selected row gets the look's own Settings family at its regular
+        # weight, which is also the weight the designer asked for (Studio's selWeight).
+        fam, weight = settings_family(files)
+        if fam and "font_settings_sel.bin" not in files:
+            ttf = fetch_font(fam, cache)
+            size = font_size(files.get("font_settings.bin")) or FALLBACK_SIZE["font_settings_sel.bin"]
+            blob = convert_font(ttf, size, max(400, weight)) if ttf else None
+            if blob:
+                files["font_settings_sel.bin"] = blob
+                return f"{fam} regular (selected row)", ["font_settings_sel.bin"]
         return None, []
     ttf = fetch_font(family, cache)
     if not ttf:
@@ -371,7 +537,7 @@ def carry_typeface(files, cache):
         if size is None and slot == "font_settings_sel.bin":
             size = font_size(files.get("font_settings.bin"))
         size = size or FALLBACK_SIZE[slot]
-        blob = convert_font(ttf, size)
+        blob = convert_font(ttf, size, fweight)
         if blob:
             files[slot] = blob
             made.append(slot)
@@ -422,10 +588,49 @@ def match(path, outdir, bezel_r, mode_arg, dim, force, fontcache="/tmp/orb-fonts
         print(f"  {name}: no clock face to match, left as it is")
         return None
 
+    fix = LOOK_FIXES.get(name, {})
+    bezel_r = fix.get("bezel", bezel_r)
     f = read_face(files, bezel_r)
-    mode = mode_arg if mode_arg != "auto" else ("light" if f["dial_l"] > 0.55 and f["busy"] < 0.22 else "dark")
+    mode = mode_arg if mode_arg != "auto" else fix.get("mode") or (
+        "light" if f["dial_l"] > 0.55 and f["busy"] < 0.22 else "dark")
     p = palette(f, mode)
-    plate = make_plate(f["face"], bezel_r, mode, dim)
+    plate = make_plate(f["face"], bezel_r, mode, dim, f["dial_l"], fix.get("watermark", False))
+    # Some looks' screen glass carries a dark tint across its whole middle (Bridge Watch,
+    # Rebel Alliance, RLX DAY-DATE, Trench, Clock 1). Glass is drawn OVER the words, so on a
+    # dark dial that tint greys the words out. The tint moves into the background instead,
+    # where it darkens the same pixels but sits under the words; the glass keeps its
+    # reflections.
+    tint = 0.0
+    for g in ("settings_overlay.png", "menu_overlay.png", "intel_overlay.png", "radar_overlay.png"):
+        if g not in files:
+            continue
+        im = rgba(files, g)
+        arr = np.asarray(im, dtype=float)
+        c = arr[133:333, 133:333]
+        base = float(np.percentile(c[..., 3], 20))
+        if base > 20 and c[..., :3][c[..., 3] > 10].mean() < 40:
+            al = np.clip(arr[..., 3] - base, 0, 255) * 255.0 / max(1.0, 255.0 - base)
+            im.putalpha(Image.fromarray(al.astype(np.uint8)))
+            files[g] = png_bytes(im)
+            if g == "settings_overlay.png":
+                tint = base / 255.0
+    if tint:
+        pa = np.asarray(plate, dtype=float)
+        pa[..., :3] *= 1 - tint
+        plate = Image.fromarray(pa.astype(np.uint8), "RGBA")
+    if fix.get("glass_from") in files:
+        files["settings_overlay.png"] = files[fix["glass_from"]]
+    if fix.get("erase_glass"):
+        x0, y0, x1, y1 = fix["erase_glass"]
+        for g in ("menu_overlay.png", "settings_overlay.png", "intel_overlay.png", "radar_overlay.png"):
+            if g in files:
+                im = rgba(files, g)
+                al = np.asarray(im.getchannel("A"), dtype=float)
+                yy, xx = np.mgrid[0:N, 0:N]
+                d = np.minimum.reduce([xx - x0, x1 - xx, yy - y0, y1 - yy]).astype(float)
+                al *= 1 - np.clip(d / 6.0, 0, 1)
+                im.putalpha(Image.fromarray(al.astype(np.uint8)))
+                files[g] = png_bytes(im)
     pb = png_bytes(plate)
 
     new = {"menu_plate.png": pb, "settings_plate.png": pb, "radar_plate.png": pb, "intel_plate.png": pb,
@@ -452,7 +657,7 @@ def match(path, outdir, bezel_r, mode_arg, dim, force, fontcache="/tmp/orb-fonts
         if k not in assets:
             assets.append(k)
     fh = meta.setdefault("fileHashes", {})
-    for k in list(new) + ["settings_style.json", "menu_style.json", "intel_style.json",
+    for k in list(new) + ["settings_overlay.png", "menu_overlay.png", "intel_overlay.png", "radar_overlay.png", "settings_style.json", "menu_style.json", "intel_style.json",
                           "radar_style.json", "splash_style.json"]:
         if k in files:
             fh[k] = zlib.crc32(files[k])

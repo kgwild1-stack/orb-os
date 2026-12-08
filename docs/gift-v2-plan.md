@@ -89,6 +89,36 @@ winding settings (test2), the built-in tick after the amp fix (test3: Clock 1 an
 both audible). Built but not yet confirmed: winding length 1/7/14 days in three turns (test4),
 the winding explanation in the app (test5), ask-to-wind on switch-on and Wind it now (test6).
 
+## Status, 2026-12-07 night (gift-v2 test8, all looks matched)
+
+Kevin approved the pilot on his Orb ("exactly what I was looking for") and asked for the rest
+plus imaginative fixes for the four problems the first pass showed. Done:
+
+- All 29 looks without designer-drawn screens matched (Aviator and both Steam Punks are left
+  as their designers drew them). The matched set REPLACES the gift set in the Orb Workshop's
+  `theme-backups/`; the originals are kept in `theme-backups-original/`. Load with
+  `Refresh My Orb.command`.
+- Fixes in `tools/match_look.py` (LOOK_FIXES and general rules):
+  - Light dials (Clock 1, Rolex1, Trench, Silly Walks) and plain dark dials (the green
+    Rolexes, TAG, Bridge Watch, Orb Master) have their print LIFTED OFF and the surface
+    filled back in (inpainting), instead of blurred: no ghost numerals, no date-window blob.
+    Pictures (the Knight, Top Gun, Leonardorb, skeleton movements) are still frosted.
+  - Highlight bar: the rim's colour, else the face's own characteristic hue (Rolex green,
+    Star Trek blue, Rolex1 sapphire), deepened until the words read on it.
+  - Silly Walks: the walking man kept as a faint watermark behind the words (his legs are
+    the hands, so the winding crank is a leg).
+  - Rolex1 and RLX DAY-DATE Cyclopped: the date magnifier cut out of the screens' glass.
+  - Rusty: its Settings glass had SETTINGS cracked into it, which also showed on Weather,
+    Alarm and Timer; those screens now use its menu glass (same crystal, no word).
+  - Glass with a dark tint over its middle (Bridge Watch, Rebel Alliance, RLX DAY-DATE,
+    Trench, Clock 1): the tint moved into the background, under the words.
+  - Selected row in each look's own Settings family at regular weight (several looks'
+    Studio exports were hairline, too faint for the Weather screen's big numbers); variable
+    fonts are pinned to a weight first, since lv_font_conv draws their thinnest instance.
+  - The Watcher: its eyeball is its SECOND HAND (on a plain red plate), so a hand the size
+    of the whole dial now counts as part of the face, in the tool and in the firmware's
+    winding screen (test8). The winding screen is the eye with a vein for a crank.
+
 ## Status, 2026-12-07 late (gift-v2 test7)
 
 Built: the look-made winding screen (firmware, test7) and the look-matching pilot on
