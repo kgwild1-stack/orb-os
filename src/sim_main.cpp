@@ -203,6 +203,9 @@ bool host_tick_on() { return s_simTick; }
 void host_set_tick_on(bool on) { s_simTick = on; }
 bool host_wind_on() { return s_simWind; }
 void host_set_wind_on(bool on) { s_simWind = on; }
+static int s_simWindDays = 1;
+int  host_wind_days() { return s_simWindDays; }
+void host_set_wind_days(int d) { s_simWindDays = d; }
 void host_wifi_scan_start() {}
 // A plausible scan, so --wifishot can photograph the network list with something in it.
 // Deliberately includes a name too long for the dial: truncation is a layout decision and a

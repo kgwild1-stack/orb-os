@@ -64,6 +64,8 @@ extern bool host_tick_on();
 extern void host_set_tick_on(bool on);
 extern bool host_wind_on();
 extern void host_set_wind_on(bool on);
+extern int  host_wind_days();
+extern void host_set_wind_days(int days);
 extern void host_wifi_scan_start();
 extern int  host_wifi_scan_result(char names[][33], int8_t *rssi, bool *isOpen, int maxN);
 extern void host_wifi_connect(const char *ssid, const char *pass);
@@ -207,7 +209,7 @@ namespace {
     // --- sound submenu ---
     // This fork, 2026-12-07: Hour gong, Quiet hours, Ticking and Winding join the list.
     enum { SND_RADAR = 0, SND_CHIME, SND_CHIME_SEL, SND_GONG, SND_QUIET, SND_CHIME_VOL,
-           SND_TICK, SND_TICK_VOL, SND_WIND, SND_VOLUME, SND_BACK, SND_COUNT };
+           SND_TICK, SND_TICK_VOL, SND_WIND, SND_WIND_LEN, SND_VOLUME, SND_BACK, SND_COUNT };
     // Which level the one slider page is adjusting. Three sliders that look identical and
     // behave identically do not want three pages: the page is the control, and this is what
     // it is pointed at.
@@ -743,6 +745,9 @@ namespace {
         lv_label_set_text(s_sndItems[SND_TICK], b);
         snprintf(b, sizeof(b), "Winding   %s", host_wind_on() ? "ON" : "OFF");
         lv_label_set_text(s_sndItems[SND_WIND], b);
+        const int wd = host_wind_days();
+        snprintf(b, sizeof(b), "Wind lasts   %d day%s", wd, wd == 1 ? "" : "s");
+        lv_label_set_text(s_sndItems[SND_WIND_LEN], b);
         // OFF rather than 0%, because zero is a state and not a quantity: somebody scanning
         // this menu wants to know whether the clock ticks, not what number it ticks at.
         const int cv = host_chime_volume();
@@ -1621,6 +1626,10 @@ void settingsview::onPress() {
             refresh_sound();
         } else if (s_sndSel == SND_WIND) {
             host_set_wind_on(!host_wind_on());
+            refresh_sound();
+        } else if (s_sndSel == SND_WIND_LEN) {
+            const int wd = host_wind_days();
+            host_set_wind_days(wd == 1 ? 7 : wd == 7 ? 14 : 1);   // 1 -> 7 -> 14 -> 1 days
             refresh_sound();
         } else if (s_sndSel == SND_CHIME_SEL) {
             s_chimeSel = host_chime_index();

@@ -22,6 +22,9 @@ gift-v2 is not solid on Kevin's Orb in time, the gifts go out on gift-v1. Same r
   built-in real tick (public-domain recording) when the look has none. DONE in firmware, to test.
 - **Winding switch**, on the Orb and in the app, OFF by default, for every look (overrides the
   look's own windOn). Switched on, the clock starts fully wound. DONE in firmware, to test.
+- **Winding length**, on the Orb and in the app: one wind lasts **1, 7 or 14 days**, always
+  **three full turns** of the knob, for every look (overrides the look's own windSecs and
+  windTurns). Default 1 day. DONE in firmware, to test.
 - **New sounds for all 32 looks**, from real recordings: a chime, a tick set and a winding click
   for each, distinct per look, matching its character. Offered as OPTIONS: a look's designer
   sound stays its default where it has one. Sample round first on four looks (Aviator, Steam

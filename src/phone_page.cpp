@@ -54,6 +54,8 @@ extern bool        host_tick_on();
 extern void        host_set_tick_on(bool on);
 extern bool        host_wind_on();
 extern void        host_set_wind_on(bool on);
+extern int         host_wind_days();
+extern void        host_set_wind_days(int days);
 extern int         host_wx_units_mode();
 extern void        host_wx_units_set(int mode);
 extern bool        host_location_name(char *out, size_t n);
@@ -327,9 +329,9 @@ void handle_state() {
        host_sound_chime() ? "true" : "false", host_chime_index());
     const int nc = host_chime_count();
     for (int i = 0; i < nc; ++i) { if (i) jf(","); jstr(host_chime_name(i)); }
-    jf("],\"gong\":%s,\"quietOn\":%s,\"quietFrom\":%d,\"quietTo\":%d,\"tickOn\":%s,\"windOn\":%s",
+    jf("],\"gong\":%s,\"quietOn\":%s,\"quietFrom\":%d,\"quietTo\":%d,\"tickOn\":%s,\"windOn\":%s,\"windDays\":%d",
        host_gong_on() ? "true" : "false", host_quiet_on() ? "true" : "false", host_quiet_from(), host_quiet_to(),
-       host_tick_on() ? "true" : "false", host_wind_on() ? "true" : "false");
+       host_tick_on() ? "true" : "false", host_wind_on() ? "true" : "false", host_wind_days());
     char place[96] = "";
     host_location_name(place, sizeof(place));
     jf(",\"place\":"); jstr(place);
@@ -370,6 +372,7 @@ void handle_set() {
         host_set_quiet(on, from, to);
     }
     if (s_web->hasArg("tickOn"))   host_set_tick_on(arg_int("tickOn", 0) != 0);
+    if (s_web->hasArg("windDays")) host_set_wind_days(arg_int("windDays", 1));
     if (s_web->hasArg("windOn"))   host_set_wind_on(arg_int("windOn", 0) != 0);
     if (s_web->hasArg("wx"))       host_wx_units_set(constrain(arg_int("wx", 0), 0, 2));
     if (s_web->hasArg("rangeKm")) {

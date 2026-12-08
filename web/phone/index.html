@@ -344,7 +344,8 @@ nav button.on{color:var(--accent)}
 
     <h2>Winding</h2>
     <div class="card">
-      <div class="row"><div class="label">Wind the clock with the knob<small>it runs for a day, then stops until you turn the knob to wind it</small></div><input type="checkbox" class="switch" id="windOn"></div>
+      <div class="row"><div class="label">Wind the clock with the knob<small>three full turns of the knob wind it; when it runs down, the clock stops until it is wound again</small></div><input type="checkbox" class="switch" id="windOn"></div>
+      <div class="row" id="windDaysRow"><div class="label">One wind lasts</div><select id="windDays"><option value="1">1 day</option><option value="7">7 days</option><option value="14">14 days</option></select></div>
     </div>
 
     <h2>Weather</h2>
@@ -855,7 +856,8 @@ function render() {
     for (let i = 0; i < 24; i++) { const o = new Option(hourName(i), i); o.selected = i === h; q.add(o); }
   }
   $("tickOn").checked = S.tickOn; $("tickRow").hidden = !S.tickOn;
-  $("windOn").checked = S.windOn;
+  $("windOn").checked = S.windOn; $("windDaysRow").hidden = !S.windOn;
+  $("windDays").value = String(S.windDays || 1);
   $("placeName").textContent = S.place || "Not set";
   segSet("wx", S.wx);
   renderFlight();
@@ -1187,7 +1189,8 @@ $("quietOn").onchange = e => { $("quietRow").hidden = !e.target.checked; save({q
 $("quietFrom").onchange = e => save({quietFrom: e.target.value}, "Quiet from " + hourName(+e.target.value));
 $("quietTo").onchange = e => save({quietTo: e.target.value}, "Quiet until " + hourName(+e.target.value));
 $("tickOn").onchange = e => { $("tickRow").hidden = !e.target.checked; save({tickOn: e.target.checked ? 1 : 0}, e.target.checked ? "Ticking on" : "Ticking off"); };
-$("windOn").onchange = e => save({windOn: e.target.checked ? 1 : 0}, e.target.checked ? "Winding on: the clock is wound" : "Winding off");
+$("windOn").onchange = e => { $("windDaysRow").hidden = !e.target.checked; save({windOn: e.target.checked ? 1 : 0}, e.target.checked ? "Winding on: the clock is wound" : "Winding off"); };
+$("windDays").onchange = e => save({windDays: e.target.value}, "One wind lasts " + e.target.selectedOptions[0].text);
 $("chime").onchange = e => { save({chime: e.target.value}); api("/api/chime-preview", {i: e.target.value}).catch(() => {}); };
 $("chimePlay").onclick = () => api("/api/chime-preview", {i: $("chime").value}).then(() => toast("Playing on the Orb")).catch(() => toast("Couldn't reach the Orb"));
 $("wx").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.wx = +b.dataset.v; segSet("wx", S.wx); save({wx: S.wx}); };

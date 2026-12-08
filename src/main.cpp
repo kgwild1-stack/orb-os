@@ -129,6 +129,11 @@ static bool                  g_soundChime = false;                   // on-devic
 // clock runs down and is wound with the knob, whatever the look's designer chose.
 static bool                  g_tickOn = false;
 static bool                  g_windOn = false;
+// How long a full wind lasts: 1, 7 or 14 days, always three full turns of the knob (Kevin,
+// 2026-12-07). The device's choice, like the switch, so every look winds the same way.
+static int                   g_windDays = 1;
+static const int             WIND_TURNS = 3;
+static int wind_days_valid(int d) { return d == 7 || d == 14 ? d : 1; }
 static int                   g_alertMode = 2;                        // 0=off 1=emergencies 2=new+emergencies (web/NVS)
 static float                 g_proximityKm = 0.0f;                   // proximity alert radius, km (0=off) (web/NVS)
 static uint32_t              g_idleDimMs = IDLE_DIM_MS;              // dim after this idle time (0 = never)
@@ -630,7 +635,8 @@ static void applyThemeSettings() {
         // This fork: whether there is a mainspring at all is the device's Winding switch, not the
         // look's windOn. The look still decides how long a wind lasts, how many turns it takes,
         // its click and its panel; a look that never set them gets theme_style's defaults.
-        clock_wind::applyTheme(g_windOn, cs.windSecs, cs.windTurns, cs.windSound, cs.windNotice);
+        // And the device's length and turns (1, 7 or 14 days in three turns), not the look's.
+        clock_wind::applyTheme(g_windOn, g_windDays * 86400, WIND_TURNS, cs.windSound, cs.windNotice);
         // Its sounds come with it, on the same path, so a theme can never be half applied:
         // wearing one design's clock while clicking in another's voice.
         theme_audio::load();
@@ -698,6 +704,7 @@ static void loadSettings() {
     g_soundChime       = p.getBool("sndChime", false);
     g_tickOn           = p.getBool("tickOn", false);   // this fork
     g_windOn           = p.getBool("windOn", false);   // this fork
+    g_windDays         = wind_days_valid(p.getInt("windDays", 1));   // this fork
     g_alertMode        = p.getInt("alertmode", 2);
     g_proximityKm      = p.getFloat("proxkm", 0.0f);
     g_trailLen         = p.getInt("traillen", 2);
@@ -1252,10 +1259,19 @@ void host_set_wind_on(bool on) {
     g_windOn = on;
     Preferences p; p.begin("capsuleradar", false); p.putBool("windOn", on); p.end();
     const theme_style::Clock &cs = theme_style::clock();
-    clock_wind::applyTheme(on, cs.windSecs, cs.windTurns, cs.windSound, cs.windNotice);
+    clock_wind::applyTheme(on, g_windDays * 86400, WIND_TURNS, cs.windSound, cs.windNotice);
     // Switched on means wound, not run down: the first thing somebody sees after turning it on
     // should be a running clock, not a panel asking them to wind it.
     if (on) clock_wind::windFull();
+}
+int  host_wind_days() { return g_windDays; }
+void host_set_wind_days(int days) {
+    g_windDays = wind_days_valid(days);
+    Preferences p; p.begin("capsuleradar", false); p.putInt("windDays", g_windDays); p.end();
+    const theme_style::Clock &cs = theme_style::clock();
+    // A shorter length trims a longer wind already given (clock_wind does that on its own);
+    // a longer one waits for the next three turns, like a real clock with a stronger spring.
+    clock_wind::applyTheme(g_windOn, g_windDays * 86400, WIND_TURNS, cs.windSound, cs.windNotice);
 }
 bool host_gong_on() { return chime_library::gongOn(); }
 void host_set_gong_on(bool on) { chime_library::setGong(on); }
