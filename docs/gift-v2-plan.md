@@ -35,6 +35,12 @@ gift-v2 is not solid on Kevin's Orb in time, the gifts go out on gift-v1. Same r
   silent, because the speaker amp switched off after each click and missed the next one waking
   up. Fixed in firmware (amp held on while ticking), so new tick sets may be short.
 
+- **Winding screen and its click.** Switching winding on makes the Orb ask to be wound at
+  once; "Wind it now" in the phone app opens the winding screen any time. DONE in firmware
+  (test6), NOT YET TESTED on the Orb. Still to do: the click for the 29 looks without a
+  wind.pcm is a generated beep (AUDIO_WIND); replace it with a real ratchet / watch-winding
+  recording as the default (as the default tick was done), and give each look its own.
+
 ## Looks
 
 - **Every screen of a look matches its clock face**, the way Aviator's do: splash, clock,
@@ -42,6 +48,12 @@ gift-v2 is not solid on Kevin's Orb in time, the gifts go out on gift-v1. Same r
   the look already has (face material, bezel, colours, logo, fonts). Kevin is fine with new
   versions of other designers' looks for the gifts. Pilot on Steampunk Knight plus one plain
   look, Kevin judges on his Orb, then the rest. NOT STARTED.
+- **The winding screen is one of those screens** (Kevin, 2026-12-07: do it all together). Only
+  Steam Punk and Steam Punk Animated ship winding art (wind_bg, wind_crank). For every other
+  look, build it from the look itself: its clock face (dimmed) as the background and its own
+  MINUTE HAND as the crank, sweeping once per turn of the knob ("cranking the hands"). Best done
+  as a firmware fallback in wind_notice when the look has no wind_bg / wind_crank, so all 30
+  looks get it at once.
 
 ## Where things are
 
@@ -50,3 +62,27 @@ gift-v2 is not solid on Kevin's Orb in time, the gifts go out on gift-v1. Same r
   fetches `gift-v2` and flashes over USB.
 - Inventory of the 32 looks' own sounds (2026-12-07): chime 12, tick 6, winding click 3,
   winding switched on by the designer 3.
+
+## Status at the end of the 2026-12-07 session (gift-v2 at 556c7eb)
+
+Tested and liked on Kevin's Orb: Bell 6 (test), the hour gong / quiet hours / ticking /
+winding settings (test2), the built-in tick after the amp fix (test3: Clock 1 and Blueprint
+both audible). Built but not yet confirmed: winding length 1/7/14 days in three turns (test4),
+the winding explanation in the app (test5), ask-to-wind on switch-on and Wind it now (test6).
+
+Next, in order: (1) Kevin checks test6; (2) look matching on every screen including the
+winding screen, pilot on Steampunk Knight + one plain look; (3) real default winding click;
+(4) the per-look chime / tick / winding sounds from real recordings (sample round on four
+looks first), stored outside /themes, with the per-look choice between designer's and ours;
+(5) device test and freeze gift-v2.
+
+Practical notes:
+- Wikimedia Commons is the source of real recordings so far. Its direct file host rate-limits
+  the cloud session (429); the transcoded MP3 path works:
+  upload.wikimedia.org/wikipedia/commons/transcoded/<h0>/<h0h1>/<File_name>/<File_name>.mp3
+  where h = md5 of the file name with underscores. Check each file's license on its page.
+- Theme sounds are 16 kHz, 16-bit, STEREO interleaved. Zion's tick recordings peak about
+  -4.5 dBFS with the click about 37 ms in.
+- In the Orb Workshop folder (not in git): `Put Test Build On My Orb.command` (fetch gift-v2,
+  build, flash over USB) and `Record Orb Log.command` (60 s of the serial log into orb-log.txt).
+- Each test build bumps FW_VERSION (2.18.01-gift2-testN) so Kevin can see it took.
