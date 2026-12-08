@@ -163,6 +163,18 @@ nav button.on{color:var(--accent)}
 .chip.on svg{color:var(--accent-ink)}
 .chip:active{transform:scale(.97)}
 .acard{display:flex;align-items:center;gap:14px;padding:14px 16px}
+.go-row{display:flex;align-items:center;gap:14px;width:100%;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;padding:12px 16px;min-height:58px}
+.go-row .ic{width:40px;height:40px;border-radius:12px;background:var(--bg);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
+.go-row .nm{flex:1;font-weight:600}
+.go-row .nm small{display:block;font-weight:400;color:var(--soft);font-size:14px}
+.go-row .nm small.on{color:var(--on);font-weight:600}
+.go-row:active{background:var(--bg)}
+details.more{margin:10px 6px 0}
+details.more summary{color:var(--accent);font-weight:600;font-size:15px;cursor:pointer;list-style:none;padding:6px 0}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::after{content:" \203A";display:inline-block;transition:transform .2s}
+details.more[open] summary::after{transform:rotate(90deg)}
+details.more .hint{margin:4px 0 0}
 .acard .t{flex:1;border:0;background:none;font:inherit;color:var(--ink);text-align:left;padding:0}
 .acard .big{display:block;font-size:30px;font-weight:300;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .acard .big .ap{font-size:16px;font-weight:500;color:var(--soft);margin-left:4px}
@@ -220,7 +232,7 @@ nav button.on{color:var(--accent)}
     <button class="btn ghost" onclick="clearTimeout(retryTimer);load()">Try again</button>
   </section>
 
-  <!-- HOME -->
+  <!-- HOME: what you reach for every day -->
   <section id="tab-home" hidden>
     <p class="sub" id="greet" style="margin:14px 0 0">&nbsp;</p>
     <h1 style="margin-top:2px">Your Orb</h1>
@@ -235,17 +247,35 @@ nav button.on{color:var(--accent)}
     <h2>Show on the Orb</h2>
     <div class="chips" id="chips"></div>
 
-    <h2>Brightness</h2>
-    <div class="card"><div class="row stack">
-      <div class="sl"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/></svg>
-      <input type="range" id="bright" min="3" max="100" step="1" aria-label="Brightness"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></div>
-      <span id="brightVal" hidden></span>
-    </div></div>
+    <h2>Brightness and volume</h2>
+    <div class="card">
+      <div class="row stack">
+        <div class="sl"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/></svg>
+        <input type="range" id="bright" min="3" max="100" step="1" aria-label="Brightness"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></div>
+        <span id="brightVal" hidden></span>
+      </div>
+      <div class="row stack">
+        <div class="sl"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z"/></svg>
+        <input type="range" id="vol" min="0" max="100" step="1" aria-label="Volume"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></div>
+        <span id="volVal" hidden></span>
+      </div>
+    </div>
 
-    <h2>Alarm</h2>
-    <div class="card acard">
-      <button class="t" id="homeAlarm"><span class="big" id="homeAlarmTime"></span><span class="st" id="homeAlarmNote"></span></button>
-      <input type="checkbox" class="switch" id="homeAlarmOn" aria-label="Alarm on">
+    <h2>Alarm and timer</h2>
+    <div class="card">
+      <div class="acard">
+        <button class="t" id="homeAlarm"><span class="big" id="homeAlarmTime"></span><span class="st" id="homeAlarmNote"></span></button>
+        <input type="checkbox" class="switch" id="homeAlarmOn" aria-label="Alarm on">
+      </div>
+      <button class="go-row" id="homeTimer"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 2.5h6M12 2.5v3"/><circle cx="12" cy="14" r="7.5"/><path d="M12 14l3-3"/></svg></span>
+        <span class="nm">Timer<small id="homeTimerNote">Ready</small></span>
+        <svg class="chev" width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 2l6 6-6 6"/></svg></button>
+    </div>
+
+    <div id="homeWind" hidden>
+      <h2>Winding</h2>
+      <div class="card"><div class="row"><div class="label">Wind it now<small id="homeWindNote">shows the winding screen on the Orb</small></div>
+        <button class="btn" id="homeWindNow" style="width:auto;min-height:44px;padding:10px 18px">Wind</button></div></div>
     </div>
   </section>
 
@@ -304,7 +334,45 @@ nav button.on{color:var(--accent)}
     </div>
   </section>
 
-  <!-- SETTINGS -->
+  <!-- CLOCK: how the clock sounds and behaves -->
+  <section id="tab-clock" hidden>
+    <h1>Clock</h1>
+    <p class="sub">How your Orb sounds and keeps time, like a real clock.</p>
+
+    <h2>On the hour</h2>
+    <div class="card">
+      <div class="row"><div class="label">Chime on the hour</div><input type="checkbox" class="switch" id="chimeOn"></div>
+      <div class="row" id="chimePickRow"><div class="label">Chime</div>
+        <select id="chime"></select>
+        <button class="icon" id="chimePlay" aria-label="Play this chime"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></button></div>
+      <div class="row"><div class="label">Gong after the chime<small>strikes once for each hour</small></div><input type="checkbox" class="switch" id="gongOn"></div>
+      <div class="row stack"><div class="top"><span>Chime loudness</span><span class="val" id="chimeVolVal"></span></div>
+        <input type="range" id="chimeVol" min="0" max="100" step="1" aria-label="Chime loudness"></div>
+    </div>
+
+    <h2>Ticking</h2>
+    <div class="card">
+      <div class="row"><div class="label">Clock ticking<small>the look's own tick, or a classic one</small></div><input type="checkbox" class="switch" id="tickOn"></div>
+      <div class="row stack" id="tickRow"><div class="top"><span>Ticking loudness</span><span class="val" id="tickVal"></span></div>
+        <input type="range" id="tick" min="0" max="100" step="1" aria-label="Ticking loudness"></div>
+    </div>
+
+    <h2>Quiet at night</h2>
+    <div class="card">
+      <div class="row"><div class="label">Quiet at night<small>no chime or gong; the alarm still rings</small></div><input type="checkbox" class="switch" id="quietOn"></div>
+      <div class="row" id="quietRow"><div class="label">From</div><select id="quietFrom"></select><div class="label" style="flex:0">to</div><select id="quietTo"></select></div>
+    </div>
+
+    <h2>Winding</h2>
+    <div class="card">
+      <div class="row"><div class="label">Wind the clock with the knob<small>like an old-fashioned clock with a spring</small></div><input type="checkbox" class="switch" id="windOn"></div>
+      <div class="row" id="windDaysRow"><div class="label">One wind lasts</div><select id="windDays"><option value="1">1 day</option><option value="7">7 days</option><option value="14">14 days</option></select></div>
+      <div class="row" id="windNowRow"><div class="label">Wind it now<small>shows the winding screen on the Orb</small></div><button class="btn" id="windNow" style="width:auto;min-height:44px;padding:10px 18px">Wind</button></div>
+    </div>
+    <details class="more"><summary>How winding works</summary><p class="hint">When you switch winding on, the Orb asks to be wound. Turn the knob <b>three full turns</b> to wind it, and you will hear it click as you go. It then runs for the time you chose. When it runs down, the hands stop and the Orb asks to be wound; three turns start it again. You never have to set the time: the Orb keeps the right time on its own, so the hands jump straight back to it.</p></details>
+  </section>
+
+  <!-- SETTINGS: set once, rarely changed -->
   <section id="tab-settings" hidden>
     <h1>Settings</h1>
     <p class="sub">Changes happen on the Orb right away.</p>
@@ -317,38 +385,12 @@ nav button.on{color:var(--accent)}
     </div>
     <p class="hint">Turn the knob on the Orb to move between the screens that are on.</p>
 
-    <h2>Screen dimming</h2>
+    <h2>Display</h2>
     <div class="card">
       <div class="row"><div class="label">Dim the screen<small>when nobody has touched the knob</small></div>
         <select id="idle"></select></div>
     </div>
-
-    <h2>Sound and chimes</h2>
-    <div class="card">
-      <div class="row stack"><div class="top"><span>Volume</span><span class="val" id="volVal"></span></div>
-        <div class="sl"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z"/></svg>
-        <input type="range" id="vol" min="0" max="100" step="1" aria-label="Volume"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></div></div>
-      <div class="row"><div class="label">Chime on the hour</div><input type="checkbox" class="switch" id="chimeOn"></div>
-      <div class="row" id="chimePickRow"><div class="label">Chime</div>
-        <select id="chime"></select>
-        <button class="icon" id="chimePlay" aria-label="Play this chime"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></button></div>
-      <div class="row"><div class="label">Gong after the chime<small>strikes once for each hour</small></div><input type="checkbox" class="switch" id="gongOn"></div>
-      <div class="row"><div class="label">Quiet at night<small>no chime or gong during these hours</small></div><input type="checkbox" class="switch" id="quietOn"></div>
-      <div class="row" id="quietRow"><div class="label">From</div><select id="quietFrom"></select><div class="label" style="flex:0">to</div><select id="quietTo"></select></div>
-      <div class="row stack"><div class="top"><span>Chime loudness</span><span class="val" id="chimeVolVal"></span></div>
-        <input type="range" id="chimeVol" min="0" max="100" step="1" aria-label="Chime loudness"></div>
-      <div class="row"><div class="label">Clock ticking<small>the look's own tick, or a classic one</small></div><input type="checkbox" class="switch" id="tickOn"></div>
-      <div class="row stack" id="tickRow"><div class="top"><span>Ticking loudness</span><span class="val" id="tickVal"></span></div>
-        <input type="range" id="tick" min="0" max="100" step="1" aria-label="Ticking loudness"></div>
-    </div>
-
-    <h2>Winding</h2>
-    <div class="card">
-      <div class="row"><div class="label">Wind the clock with the knob<small>like an old-fashioned clock with a spring</small></div><input type="checkbox" class="switch" id="windOn"></div>
-      <div class="row" id="windDaysRow"><div class="label">One wind lasts</div><select id="windDays"><option value="1">1 day</option><option value="7">7 days</option><option value="14">14 days</option></select></div>
-      <div class="row" id="windNowRow"><div class="label">Wind it now<small>shows the winding screen on the Orb</small></div><button class="btn" id="windNow" style="width:auto;min-height:44px;padding:10px 18px">Wind</button></div>
-    </div>
-    <p class="hint">How it works: when you switch winding on, the Orb asks to be wound. Turn the knob <b>three full turns</b> to wind it, and you will hear it click as you go. It then runs for the time you chose. When it runs down, the hands stop and the Orb asks to be wound; three turns start it again. You never have to set the time: the Orb keeps the right time on its own, so the hands jump straight back to it.</p>
+    <p class="hint">Brightness and volume are on the Home page.</p>
 
     <h2>Weather</h2>
     <div class="card">
@@ -362,22 +404,26 @@ nav button.on{color:var(--accent)}
         <div class="seg" id="wx"><button data-v="0">Automatic</button><button data-v="2">&deg;F</button><button data-v="1">&deg;C</button></div></div>
     </div>
 
-    <h2>Flight tracker</h2>
+    <h2>Flight tracker: which planes</h2>
+    <div class="card">
+      <div class="row"><div class="label">How far to look</div><select id="fRange"></select></div>
+      <div class="row"><div class="label">Most planes shown</div><select id="fMax"></select></div>
+      <div class="row"><div class="label">Lowest planes shown<small>leave out the ones below this</small></div><select id="fAlt"></select></div>
+      <div class="row"><div class="label">Military planes only</div><input type="checkbox" class="switch" id="fMil"></div>
+      <div class="row"><div class="label">Hide planes on the ground</div><input type="checkbox" class="switch" id="fGround"></div>
+    </div>
+
+    <h2>Flight tracker: how they show</h2>
     <div class="card">
       <div class="row stack"><div>Units</div>
         <div class="seg" id="fUnits"><button data-v="2">US</button><button data-v="0">Pilot</button><button data-v="1">Metric</button></div>
         <small class="val" id="fUnitsNote" style="font-size:14px"></small></div>
-      <div class="row"><div class="label">How far to look</div><select id="fRange"></select></div>
-      <div class="row"><div class="label">Most planes shown</div><select id="fMax"></select></div>
-      <div class="row"><div class="label">Lowest planes shown<small>leave out the ones below this</small></div><select id="fAlt"></select></div>
       <div class="row stack"><div>Plane trails</div>
         <div class="seg" id="fTrail"><button data-v="0">Off</button><button data-v="1">Short</button><button data-v="2">Medium</button><button data-v="3">Long</button></div></div>
-      <div class="row stack"><div>Alert sound</div>
-        <div class="seg" id="fAlert"><button data-v="0">Off</button><button data-v="1">Emergencies</button><button data-v="2">New planes</button></div></div>
-      <div class="row"><div class="label">Military planes only</div><input type="checkbox" class="switch" id="fMil"></div>
-      <div class="row"><div class="label">Hide planes on the ground</div><input type="checkbox" class="switch" id="fGround"></div>
       <div class="row"><div class="label">Show airports</div><input type="checkbox" class="switch" id="fAirports"></div>
       <div class="row"><div class="label">Radar sweep line</div><input type="checkbox" class="switch" id="fSweep"></div>
+      <div class="row stack"><div>Alert sound</div>
+        <div class="seg" id="fAlert"><button data-v="0">Off</button><button data-v="1">Emergencies</button><button data-v="2">New planes</button></div></div>
     </div>
 
     <h2>About this Orb</h2>
@@ -392,6 +438,7 @@ nav button.on{color:var(--accent)}
 <nav id="tabs" hidden>
   <button data-tab="home"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg>Home</button>
   <button data-tab="looks"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18" fill="currentColor" opacity=".35"/></svg>Looks</button>
+  <button data-tab="clock"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>Clock</button>
   <button data-tab="alarm"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 2M4 5.5 6.5 3M20 5.5 17.5 3"/></svg>Alarm</button>
   <button data-tab="settings"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>Settings</button>
 </nav>
@@ -525,10 +572,13 @@ async function save(params, msg) {
 
 // ---- thumbnails: each theme's clock face, shrunk once on the phone and remembered ------------
 const thumbs = {};
+try {   // pictures kept by earlier versions of the app: the bare plate, which was not the clock
+  for (const k of Object.keys(localStorage)) if (/^orb\.thumb[0-9]+\./.test(k) && !k.startsWith("orb.thumb4.")) localStorage.removeItem(k);
+} catch (e) {}
 let thumbQueue = Promise.resolve();
 function thumb(slug) {
   if (thumbs[slug]) return thumbs[slug];
-  const key = "orb.thumb3." + slug;
+  const key = "orb.thumb4." + slug;   // 4: the clock as worn (thumb.png), 2026-12-07
   const kept = localStorage.getItem(key);
   if (kept) return (thumbs[slug] = Promise.resolve(kept));
   // One at a time: the Orb reads each picture off its card while it keeps the clock running.
@@ -571,7 +621,7 @@ function rangeSet(id, v) { const r = $(id); r.value = v; paintRange(r); }
 function paintRange(r) { r.style.setProperty("--p", ((r.value - r.min) / (r.max - r.min) * 100) + "%"); }
 function pct(b) { return Math.round(b / 255 * 100); }
 
-const TABS = ["home", "looks", "alarm", "settings"];
+const TABS = ["home", "looks", "clock", "alarm", "settings"];
 // An icon for each kind of screen the Orb reports (phone_page.cpp, kind_of()).
 const ICONS = {
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
@@ -732,6 +782,11 @@ function drawTimerClock() {
   if (!S || !S.timer) return;
   const T = S.timer, left = timerLeft();
   $("timerShown").textContent = T.st === "ringing" ? "0:00" : fmtSecs(Math.ceil(left - 0.001));
+  // Home's timer row says the same thing in words.
+  const shown = fmtSecs(Math.ceil(left - 0.001));
+  $("homeTimerNote").textContent = T.st === "running" ? shown + " left" : T.st === "paused" ? "Paused, " + shown + " left"
+    : T.st === "ringing" ? "Time's up, ringing on the Orb" : "Ready, " + Math.round(T.len / 60) + " min";
+  $("homeTimerNote").classList.toggle("on", T.st === "running" || T.st === "ringing");
   // Finished here: ask the Orb, which by now is ringing.
   if (T.st === "running" && left <= 0 && !timerAsked) { timerAsked = true; setTimeout(load, 800); }
 }
@@ -860,6 +915,8 @@ function render() {
   $("tickOn").checked = S.tickOn; $("tickRow").hidden = !S.tickOn;
   $("windOn").checked = S.windOn; $("windDaysRow").hidden = !S.windOn; $("windNowRow").hidden = !S.windOn;
   $("windDays").value = String(S.windDays || 1);
+  $("homeWind").hidden = !S.windOn;
+  $("homeWindNote").textContent = "one wind lasts " + ({1: "1 day", 7: "7 days", 14: "14 days"}[S.windDays] || (S.windDays + " days"));
   $("placeName").textContent = S.place || "Not set";
   segSet("wx", S.wx);
   renderFlight();
@@ -1116,7 +1173,9 @@ $("wSkip").onclick = closeWelcome;
 // ---- wiring --------------------------------------------------------------------------------
 for (const b of $("tabs").querySelectorAll("button")) b.onclick = () => show(b.dataset.tab);
 $("wearing").onclick = () => show("looks");
-$("homeAlarm").onclick = () => show("alarm");
+$("homeAlarm").onclick = () => { showPane(0); show("alarm"); };
+$("homeTimer").onclick = () => { showPane(1); show("alarm"); };
+$("homeWindNow").onclick = () => save({windNow: 1}, "Wind it on the Orb: three turns");
 
 function pushAlarm(msg) {
   const a = S.alarm;

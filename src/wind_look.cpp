@@ -92,6 +92,14 @@ const lv_img_dsc_t *wind_look::background() {
         if (!cs.hand[k].show) continue;
         const CustomSprite h = custom_hand(k);
         if (!h.data || h.w < SCREEN_W * 85 / 100 || h.h < SCREEN_H * 85 / 100) continue;
+        // ...and mostly ink. Size alone is not enough: Aviator's minute hand ships on a
+        // canvas nearly the size of the dial, a thin hand on clear pixels, and it is the crank.
+        {
+            size_t inked = 0;
+            const size_t n = (size_t)h.w * h.h;
+            for (size_t i = 0; i < n; ++i) if (h.data[i * 3 + 2] > 16) ++inked;
+            if (inked * 10 < n * 4) continue;
+        }
         const int ox = cs.hand[k].centerX - cs.hand[k].pivotX;
         const int oy = cs.hand[k].centerY - cs.hand[k].pivotY;
         for (int y = 0; y < h.h; ++y) {

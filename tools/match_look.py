@@ -21,6 +21,8 @@ look like every other look's menus. This tool rebuilds those screens from the lo
   glass       the look's own screen glass, unchanged
   splash      the same softened face with "The Orb" set in the look's own typeface and ink,
               which is what Orb Studio itself bakes into a splash, in the look's colours
+  thumbnail   thumb.png, the clock as worn (face, hands at ten past ten, glass), which the
+              phone app's Looks page shows; also added to the designer-drawn looks
   typeface    the face's own lettering (the font its date is set in, when the designer
               picked one) carried to the menu's big word, the selected row of Settings,
               Alarm and Timer, the Weather screen's main lines and the winding title.
@@ -172,7 +174,7 @@ def read_face(files, bezel_r):
         h = hands.get(k) or {}
         if kind in files and h.get("show"):
             im = rgba(files, kind)
-            if im.size[0] >= 0.85 * N and im.size[1] >= 0.85 * N:
+            if dial_sized(im):
                 x = int(h.get("centerX", 233) - h.get("pivotX", im.size[0] // 2))
                 y = int(h.get("centerY", 233) - h.get("pivotY", im.size[1] // 2))
                 layer = Image.new("RGBA", (N, N), (0, 0, 0, 0))
@@ -577,13 +579,114 @@ def splash_title(plate, files, family, ink, glow, cache):
     return im
 
 
+def dial_sized(img):
+    """A "hand" that is really part of the face: as big as the dial AND mostly ink (The
+    Watcher's eyeball). Size alone is not enough: Aviator's minute hand ships on a canvas
+    nearly the size of the dial, but is a thin hand on clear pixels."""
+    if img.size[0] < 0.85 * N or img.size[1] < 0.85 * N:
+        return False
+    a = np.asarray(img.getchannel("A"))
+    return float((a > 16).mean()) > 0.4
+
+
+def face_thumbnail(files):
+    """The look's clock as it is worn, for the phone app's Looks page: face, hands at ten
+    past ten (the way every watch is photographed), their shadows, the glass, in a circle.
+    The app used to show clock_plate.png alone, which is not the clock for a look whose
+    face is partly its hands (The Watcher's eyeball is its second hand, on a red plate) or
+    whose plate is a photograph with corners the round screen never shows (the Knight)."""
+    try:
+        cs = json.loads(files["clock_style.json"].decode())
+    except Exception:
+        cs = {}
+    hands = cs.get("hands", {})
+    face = Image.new("RGBA", (N, N), (0, 0, 0, 255))
+    if "clock_plate.png" in files:
+        face.alpha_composite(rgba(files, "clock_plate.png"))
+    KIND = {0: "hour", 1: "minute", 2: "second", 3: "static1", 4: "static2"}
+    FILE = {0: "clock_hand_hour.png", 1: "clock_hand_minute.png", 2: "clock_hand_second.png",
+            3: "clock_static1.png", 4: "clock_static2.png"}
+    SHADOW = {0: "clock_shadow_hour.png", 1: "clock_shadow_minute.png", 2: "clock_shadow_second.png"}
+    ANGLE = {0: (10 + 10 / 60) * 30, 1: 10 * 6, 2: 35 * 6, 3: 0, 4: 0}
+
+    def placed(img, h, angle, dx=0, dy=0):
+        cx, cy = h.get("centerX", 233), h.get("centerY", 233)
+        px, py = h.get("pivotX", img.size[0] // 2), h.get("pivotY", img.size[1] // 2)
+        layer = Image.new("RGBA", (N, N), (0, 0, 0, 0))
+        layer.paste(img, (int(cx - px + dx), int(cy - py + dy)), img)
+        if angle:
+            layer = layer.rotate(-angle, resample=Image.BICUBIC, center=(cx + dx, cy + dy))
+        return layer
+
+    def blend(base, layer, mode):
+        if mode not in (1, 2):
+            base.alpha_composite(layer)
+            return base
+        b = np.asarray(base, dtype=float)
+        l = np.asarray(layer, dtype=float)
+        a = l[..., 3:4] / 255.0
+        if mode == 1:
+            mixed = b[..., :3] * l[..., :3] / 255.0
+        else:
+            mixed = 255 - (255 - b[..., :3]) * (255 - l[..., :3]) / 255.0
+        b[..., :3] = b[..., :3] * (1 - a) + mixed * a
+        return Image.fromarray(np.clip(b, 0, 255).astype(np.uint8), "RGBA")
+
+    order = hands.get("order") or [3, 4, 0, 1, 2]
+    sh = hands.get("shadow") or {}
+    for k in order:                       # statics and shadows first, under every hand
+        h = hands.get(KIND.get(k, ""), {}) or {}
+        if not h.get("show"):
+            continue
+        if k >= 3 and FILE[k] in files:
+            face = blend(face, placed(rgba(files, FILE[k]), h, 0), h.get("blend", 0))
+        elif sh.get("on") and SHADOW.get(k) in files:
+            full = dial_sized(rgba(files, FILE[k])) if FILE[k] in files else False
+            face.alpha_composite(placed(rgba(files, SHADOW[k]), h, 0 if full else ANGLE[k],
+                                        sh.get("dx", 0), sh.get("dy", 0)))
+    for k in order:
+        h = hands.get(KIND.get(k, ""), {}) or {}
+        if k >= 3 or not h.get("show") or FILE[k] not in files:
+            continue
+        img = rgba(files, FILE[k])
+        full = dial_sized(img)   # a dial-sized "hand" is part of the face
+        face = blend(face, placed(img, h, 0 if full else ANGLE[k]), h.get("blend", 0))
+    if "clock_overlay.png" in files:
+        face.alpha_composite(rgba(files, "clock_overlay.png"))
+    a = np.asarray(face, dtype=float)
+    a[radius_grid() >= R - 0.5, :3] = 0
+    return Image.fromarray(a.astype(np.uint8), "RGBA").convert("RGB")
+
+
+def add_thumbnail(files, order, meta):
+    files["thumb.png"] = png_bytes(face_thumbnail(files))
+    if "thumb.png" not in order:
+        order.insert(order.index("theme.json") if "theme.json" in order else len(order), "thumb.png")
+    assets = meta.setdefault("assets", [])
+    if "thumb.png" not in assets:
+        assets.append("thumb.png")
+    meta.setdefault("fileHashes", {})["thumb.png"] = zlib.crc32(files["thumb.png"])
+
+
+def thumbnail_only(path, outdir, slug, files, order, meta):
+    """A look whose screens its designer drew: only the thumbnail is added."""
+    add_thumbnail(files, order, meta)
+    meta["assetsHash"] = zlib.crc32(json.dumps(meta["fileHashes"], sort_keys=True).encode())
+    files["theme.json"] = json.dumps(meta, separators=(",", ":")).encode()
+    os.makedirs(outdir, exist_ok=True)
+    out = os.path.join(outdir, os.path.basename(path))
+    write_orb(out, slug, files, order)
+    return out
+
+
 def match(path, outdir, bezel_r, mode_arg, dim, force, fontcache="/tmp/orb-fonts"):
     slug, files, order = read_orb(path)
     meta = json.loads(files["theme.json"].decode())
     name = meta.get("name", slug)
     if name in DESIGNED and not force:
-        print(f"  {name}: screens already drawn by its designer, left as it is")
-        return None
+        out = thumbnail_only(path, outdir, slug, files, order, meta)
+        print(f"  {name}: screens already drawn by its designer; thumbnail added -> {out}")
+        return out
     if "clock_plate.png" not in files:
         print(f"  {name}: no clock face to match, left as it is")
         return None
@@ -661,6 +764,7 @@ def match(path, outdir, bezel_r, mode_arg, dim, force, fontcache="/tmp/orb-fonts
                           "radar_style.json", "splash_style.json"]:
         if k in files:
             fh[k] = zlib.crc32(files[k])
+    add_thumbnail(files, order, meta)
     meta["assetsHash"] = zlib.crc32(json.dumps(fh, sort_keys=True).encode())
     meta["matchedFace"] = {"by": "tools/match_look.py", "mode": mode, "bezel": bezel_r, "typeface": family}
     files["theme.json"] = json.dumps(meta, separators=(",", ":")).encode()

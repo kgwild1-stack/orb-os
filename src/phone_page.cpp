@@ -668,7 +668,9 @@ void handle_thumb() {
     if (!found) { send_err(404, "no such theme"); return; }
 
     const uint32_t t0 = millis();
-    static const char *const FACES[] = { "clock_plate.png", "splash.png", "menu_plate.png", "settings_plate.png" };
+    // thumb.png first (gift-v2, tools/match_look.py): the clock as worn, hands and all. The
+    // bare plate is not the clock for The Watcher (its eye is a hand) or the Knight.
+    static const char *const FACES[] = { "thumb.png", "clock_plate.png", "splash.png", "menu_plate.png", "settings_plate.png" };
     char path[96] = "";
     for (const char *face : FACES) {
         snprintf(path, sizeof(path), "/themes/%s/%s", slug.c_str(), face);

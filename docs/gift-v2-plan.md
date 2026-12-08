@@ -89,6 +89,28 @@ winding settings (test2), the built-in tick after the amp fix (test3: Clock 1 an
 both audible). Built but not yet confirmed: winding length 1/7/14 days in three turns (test4),
 the winding explanation in the app (test5), ask-to-wind on switch-on and Wind it now (test6).
 
+## Status, 2026-12-07 late night (gift-v2 test9)
+
+- **Thumbnails.** Kevin: The Watcher's thumbnail in the app was a red patch, the Knight's was
+  not the clock. The app showed clock_plate.png, which is not the clock when the face is
+  partly a hand (The Watcher's eye is its second hand) or a photo with corners the round
+  screen never shows. Now every look carries thumb.png, the clock as worn (face, hands at
+  10:10, shadows, glass, in a circle), made by match_look.py (also added to Aviator and the
+  two Steam Punks); the Orb serves it first, and the app's thumbnail cache key moved to
+  orb.thumb4 so phones fetch the new pictures.
+- **Regression in test8, fixed in test9:** the "dial-sized hand is part of the face" rule
+  went by size alone, and Aviator's minute hand ships on a 432 px canvas, so Aviator's
+  winding screen would have shown its minute hand frozen at twelve under the crank. The rule
+  now also needs the sprite to be mostly ink (The Watcher's eye is; a hand is not), in the
+  firmware and the tool.
+- **Phone app layout** (Kevin: "certain things aren't grouped together"). Five tabs:
+  Home (look, show on the Orb, brightness AND volume, alarm and timer, wind it now when
+  winding is on) · Looks · Clock (new: on the hour [chime, which chime, gong, chime loudness],
+  ticking, quiet at night, winding with a "How winding works" fold-out) · Alarm (unchanged) ·
+  Settings (screens and start-on, display, weather, flight tracker split into "which planes"
+  and "how they show", about). Every control kept its id and wiring; only places changed.
+  tools/build_phone_page.sh now also runs off a Mac (Node checks the script).
+
 ## Status, 2026-12-07 night (gift-v2 test8, all looks matched)
 
 Kevin approved the pilot on his Orb ("exactly what I was looking for") and asked for the rest
