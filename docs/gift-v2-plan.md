@@ -47,13 +47,32 @@ gift-v2 is not solid on Kevin's Orb in time, the gifts go out on gift-v1. Same r
   flights, news, menu, Settings, alarm, timer, weather. **No new artwork**: built only from what
   the look already has (face material, bezel, colours, logo, fonts). Kevin is fine with new
   versions of other designers' looks for the gifts. Pilot on Steampunk Knight plus one plain
-  look, Kevin judges on his Orb, then the rest. NOT STARTED.
+  look, Kevin judges on his Orb, then the rest. PILOT BUILT (2026-12-07), to judge on the Orb.
+  How: `tools/match_look.py` writes a new version of a look (same slug, name and credit),
+  built only from the look itself: every screen's background is its clock face with the
+  markings softened away inside a sharp bezel (a light dial keeps its tone; a dark or busy
+  one, like the Knight's painting, is frosted and dimmed); words in the face's own ink; the
+  Settings / Alarm / Timer band in the rim's colour (the Knight's purple) or a light wash of
+  the ink when the rim is the dial's own tone (Clock 1); the face's own typeface (the font
+  its date is set in, Germania One for the Knight) for the menu word, the selected row, the
+  Weather screen's main lines and the winding title; the splash is the softened face with
+  "The Orb" set in that typeface, as Studio bakes a splash. Looks with designer-drawn
+  screens (Aviator, both Steam Punks) are skipped. Needs Node's lv_font_conv and fetches
+  the typeface from Google Fonts' own repository (OFL). Pilot files: Steampunk Kight (2)
+  and Clock 1, in the Orb Workshop folder's `theme-pilot/`, loaded with
+  `Put Pilot Looks On My Orb.command`; `Refresh My Orb.command` puts the originals back.
 - **The winding screen is one of those screens** (Kevin, 2026-12-07: do it all together). Only
   Steam Punk and Steam Punk Animated ship winding art (wind_bg, wind_crank). For every other
   look, build it from the look itself: its clock face (dimmed) as the background and its own
   MINUTE HAND as the crank, sweeping once per turn of the knob ("cranking the hands"). Best done
   as a firmware fallback in wind_notice when the look has no wind_bg / wind_crank, so all 30
-  looks get it at once.
+  looks get it at once. DONE in firmware (test7, `src/wind_look.*`), NOT YET TESTED on the Orb.
+  The face is the clock plate with its glass, dimmed to 55%; the crank is the minute hand
+  with its shadow, resting at twelve, one sweep per turn. Hands the clock multiplies (Clock
+  1, End Days, Silly Walks) or screens (Le Roi Soleil) are converted to plain sprites for
+  it. The words get a soft dark copy under them, and a line too dark to read over a face
+  (the "turns" line in most looks) takes the look's "ask" colour. Checked in the simulator
+  on all 32 looks; Pip-Orb 2000 has no minute hand art, so it shows the face and words only.
 
 ## Where things are
 
@@ -70,7 +89,19 @@ winding settings (test2), the built-in tick after the amp fix (test3: Clock 1 an
 both audible). Built but not yet confirmed: winding length 1/7/14 days in three turns (test4),
 the winding explanation in the app (test5), ask-to-wind on switch-on and Wind it now (test6).
 
-Next, in order: (1) Kevin checks test6; (2) look matching on every screen including the
+## Status, 2026-12-07 late (gift-v2 test7)
+
+Built: the look-made winding screen (firmware, test7) and the look-matching pilot on
+Steampunk Knight and Clock 1 (tools/match_look.py, new look files). Both checked in the
+desktop simulator, which now builds in the cloud session too (Linux; the patch that lets
+it show a look's own fonts is kept outside the repo). Not yet on the Orb.
+
+Next: Kevin flashes test7 and loads the pilot looks, judges the Knight and Clock 1 on every
+screen and the winding screen on a few looks; then match_look.py on the other 27 (a first
+pass already runs cleanly on all of them), with per-look fixes where the automatic rim or
+ink pick is wrong. Then the real winding click, the per-look sounds, and freeze.
+
+Earlier next steps, in order: (1) Kevin checks test6; (2) look matching on every screen including the
 winding screen, pilot on Steampunk Knight + one plain look; (3) real default winding click;
 (4) the per-look chime / tick / winding sounds from real recordings (sample round on four
 looks first), stored outside /themes, with the per-look choice between designer's and ours;
@@ -86,3 +117,6 @@ Practical notes:
 - In the Orb Workshop folder (not in git): `Put Test Build On My Orb.command` (fetch gift-v2,
   build, flash over USB) and `Record Orb Log.command` (60 s of the serial log into orb-log.txt).
 - Each test build bumps FW_VERSION (2.18.01-gift2-testN) so Kevin can see it took.
+- Simulator in the cloud session: apt install libsdl2-dev libcurl4-openssl-dev, LVGL 8.4.0,
+  PNGdec and ArduinoJson from GitHub, compile [env:native]'s file list with -D__LINUX__.
+  `program --themeshot <prefix>` shoots every screen; `--windshot` the winding screen.

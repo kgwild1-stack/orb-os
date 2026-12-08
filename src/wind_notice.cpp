@@ -9,6 +9,7 @@
 #include "theme_audio.h"
 #include "display.h"      // orb_log_set_quiet(): see ensure()
 #include "app_shell.h"
+#include "wind_look.h"   // this fork: the winding screen made from the worn look
 #ifdef ARDUINO
 #include "audio.h"
 #else
@@ -42,6 +43,9 @@ lv_obj_t *s_shadow = nullptr;
 lv_img_dsc_t s_bgDsc = {};
 lv_img_dsc_t s_crankDsc = {};
 lv_img_dsc_t s_shadowDsc = {};
+// This fork: true when the crank is the look's own minute hand (wind_look.h), which rests
+// at twelve whatever resting angle the look gave a crank it does not have.
+bool s_lookCrank = false;
 
 void describe(lv_img_dsc_t &d, const CustomSprite &sp) {
     d.header.always_zero = 0;
@@ -106,7 +110,7 @@ int16_t crank_angle() {
     const int per = clock_wind::DETENTS_PER_TURN;
     // The resting angle still applies with no winding at all, so it is read before the
     // early return rather than after it.
-    const int rest = theme_style::clock().windCrankRest;
+    const int rest = s_lookCrank ? 0 : theme_style::clock().windCrankRest;
     if (per <= 0) return (int16_t)(((rest % 360) + 360) % 360 * 10);
     const float turns = s_shown / (float)per;
     int a = (int)(turns * 3600.0f) + rest * 10;
@@ -171,8 +175,28 @@ const lv_font_t *font_for_px(int px) {
 //
 // LVGL breaks on \n by itself, so a carriage return somebody typed in Studio is a line break
 // here with nothing to do about it. That is why the words are stored whole rather than split.
+lv_obj_t *line_one(lv_obj_t *parent, const char *text, int px, uint32_t color, int y,
+                   int ml, int mr, int slot, int opa, int dx);
+
+// This fork: true while the words sit on the look's own face (wind_look.h) rather than on a
+// flat colour. A face is busier and brighter than the black the words were chosen for, so
+// each line gets a soft dark copy under it, and a colour too dark to read over a face (the
+// "turns" line is a dark grey in most looks) is lifted to the look's own "ask" colour.
+bool s_onFace = false;
+
+int luma(uint32_t c) { return (int)(((c >> 16) & 0xFF) * 3 + ((c >> 8) & 0xFF) * 6 + (c & 0xFF)) / 10; }
+
 lv_obj_t *line(lv_obj_t *parent, const char *text, int px, uint32_t color, int y,
                int ml, int mr, int slot, int opa) {
+    if (!s_onFace) return line_one(parent, text, px, color, y, ml, mr, slot, opa, 0);
+    if (luma(color) < 0x70) color = theme_style::clock().windAskCol;
+    if (luma(color) < 0x70) color = 0xD8D8D8;
+    line_one(parent, text, px, 0x000000, y + 2, ml, mr, slot, opa * 3 / 4, 2);
+    return line_one(parent, text, px, color, y, ml, mr, slot, opa, 0);
+}
+
+lv_obj_t *line_one(lv_obj_t *parent, const char *text, int px, uint32_t color, int y,
+                   int ml, int mr, int slot, int opa, int dx) {
     lv_obj_t *l = lv_label_create(parent);
     const int band = SCREEN_W - ml - mr;
     if (band > 20) {
@@ -190,7 +214,7 @@ lv_obj_t *line(lv_obj_t *parent, const char *text, int px, uint32_t color, int y
     lv_obj_set_style_text_font(l, f, 0);
     lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
     // Centred on the BAND, not on the screen, so the margins mean what they say.
-    lv_obj_align(l, LV_ALIGN_CENTER, (lv_coord_t)((ml - mr) / 2), (lv_coord_t)y);
+    lv_obj_align(l, LV_ALIGN_CENTER, (lv_coord_t)((ml - mr) / 2 + dx), (lv_coord_t)y);
     return l;
 }
 
@@ -253,9 +277,12 @@ void ensure() {
     // underneath to redraw and then be composited through the colour and through a
     // per-pixel-alpha picture, five layers deep across most of the glass. Opaque, the picture
     // is a straight blit and nothing below it is touched at all.
+    // This fork: a look without winding art gets its own clock face, dimmed (wind_look.h).
+    bool haveBg = false;
     if (c.windImageOn) {
         int bw = 0, bh = 0;
         if (const uint16_t *bg = wind_background(bw, bh)) {
+            haveBg = true;
             s_bgDsc.header.always_zero = 0;
             s_bgDsc.header.w = bw;
             s_bgDsc.header.h = bh;
@@ -264,6 +291,14 @@ void ensure() {
             s_bgDsc.data = (const uint8_t *)bg;
             lv_obj_t *img = lv_img_create(s_panel);
             lv_img_set_src(img, &s_bgDsc);
+            lv_obj_center(img);
+        }
+    }
+    if (!haveBg) {
+        if (const lv_img_dsc_t *face = wind_look::background()) {
+            s_onFace = true;
+            lv_obj_t *img = lv_img_create(s_panel);
+            lv_img_set_src(img, face);
             lv_obj_center(img);
         }
     }
@@ -329,6 +364,31 @@ void ensure() {
                                     (lv_coord_t)(c.windCrankY - c.windCrankPY));
             lv_img_set_angle(s_crank, crank_angle());
         }
+    }
+    // This fork: no crank art, so the look's own minute hand turns instead, about the dial's
+    // centre, with its shadow from the same light the clock uses. Same no-antialias rotation
+    // as the designer cranks above, for the same reason.
+    wind_look::Crank lc;
+    if (!s_crank && wind_look::crank(lc)) {
+        s_lookCrank = true;
+        if (lc.shadow.data) {
+            describe(s_shadowDsc, lc.shadow);
+            s_shadow = lv_img_create(s_panel);
+            lv_img_set_src(s_shadow, &s_shadowDsc);
+            lv_img_set_antialias(s_shadow, false);
+            lv_img_set_pivot(s_shadow, lc.pivotX, lc.pivotY);
+            lv_obj_set_pos(s_shadow, (lv_coord_t)(lc.centreX - lc.pivotX + lc.shadowDX),
+                                     (lv_coord_t)(lc.centreY - lc.pivotY + lc.shadowDY));
+            lv_img_set_angle(s_shadow, crank_angle());
+        }
+        describe(s_crankDsc, lc.sprite);
+        s_crank = lv_img_create(s_panel);
+        lv_img_set_src(s_crank, &s_crankDsc);
+        lv_img_set_antialias(s_crank, false);
+        lv_img_set_pivot(s_crank, lc.pivotX, lc.pivotY);
+        lv_obj_set_pos(s_crank, (lv_coord_t)(lc.centreX - lc.pivotX),
+                                (lv_coord_t)(lc.centreY - lc.pivotY));
+        lv_img_set_angle(s_crank, crank_angle());
     }
 
     if (c.windTitleShow) line(s_panel, c.windTitle, c.windTitleSize, c.windTitleCol, c.windTitleY, c.windTitleML, c.windTitleMR, 0, c.windTitleOpa);
@@ -432,6 +492,9 @@ void wind_notice::dismiss() {
     s_ring   = nullptr;
     s_crank  = nullptr;
     s_shadow = nullptr;
+    s_lookCrank = false;
+    s_onFace = false;
+    wind_look::release();   // this fork: the dimmed face goes back to PSRAM
     // Back into the drawing tree before anything asks it to repaint, or the invalidations
     // below would be marking a hidden object dirty and the screen would come back blank.
     if (s_hidden) { lv_obj_clear_flag(s_hidden, LV_OBJ_FLAG_HIDDEN); s_hidden = nullptr; }
