@@ -89,6 +89,30 @@ winding settings (test2), the built-in tick after the amp fix (test3: Clock 1 an
 both audible). Built but not yet confirmed: winding length 1/7/14 days in three turns (test4),
 the winding explanation in the app (test5), ask-to-wind on switch-on and Wind it now (test6).
 
+## Status, 2026-12-08 afternoon: frozen as 2.18.01-gift2; the Mac tidied
+
+Kevin: "the Orb software is finished. Everything works perfect." Every gift Orb is loaded
+over USB (a blank board cannot load firmware from the SD card; only looks could go that
+way, and Kevin chose USB for all of it).
+
+- FW_VERSION is `2.18.01-gift2`. tools/save_gift_release.py saves releases/gift-v2 once, on
+  the Mac (it refuses a test version, a stale or oversized build, or replacing a saved one);
+  tools/make_gift_orb.py loads from it.
+- Everything Orb now lives in ONE folder, **Desktop › orb** (Kevin's request): "Make Gift
+  Orb.command" (builds and saves the release the first time, asks for the loading Wi-Fi
+  once, then loads Orb after Orb), "Owners Manual.pdf" (print Letter, both sides, 100%),
+  the Project Brief, 3D Print Files (All_Parts, name plates, knobs, Orb Builds v01-v08),
+  Steampunk Knight artwork, Sounds (the Westminster tune's source mp3), "Old files - to
+  review" (early synthesized sound tries and the orb-manager installer, for Kevin to
+  decide), and **Orb Software**: this repository, moved from Documents/Orb Workshop (the
+  build cache .pio/build was left behind; the next build remakes it). Obsolete copies in
+  Downloads and the repo's leftovers were deleted with Kevin's OK.
+- Owner's manual: the phone app section has the five tabs; version gift2; front still at 100%.
+- Still to do: run Make Gift Orb on Kevin's own Orb first (the firmware rule: it boots on
+  real hardware before anyone else gets it), then commit releases/gift-v2, point the
+  install page (install/index.html RELEASE, .github/workflows/install-page.yml) at it,
+  merge to main and tag gift-v2.
+
 ## Status, 2026-12-08 (gift-v2 test10): screens that feel part of the look
 
 Kevin: words on the app screens should stand off the background ("a drop shadow... a more 3D
