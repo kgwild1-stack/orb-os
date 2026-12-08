@@ -5,7 +5,8 @@
 
 What it does, in order (docs/gift-orb-release.md, step 4):
 
-  1. FLASH the saved release (releases/gift-v1), after checking its SHA256SUMS. The whole
+  1. FLASH the saved release (releases/gift-v2, made once by tools/save_gift_release.py),
+     after checking its SHA256SUMS. The whole
      chip is erased first: whatever the Orb carried before (another firmware's settings,
      a Wi-Fi network, an Orb Studio account link, an alarm) is gone.
   2. JOIN the loading Wi-Fi, over USB. Looks go over Wi-Fi because the cable moves about
@@ -25,7 +26,10 @@ What it does, in order (docs/gift-orb-release.md, step 4):
      home location, so a reset Orb would still carry the loading network's password and
      Kevin's town. Nothing of the loading survives this step. With no Wi-Fi saved, the Orb
      starts at the phone setup code, which is what the recipient should see first.
-  5. CHECK, over USB, and write one line per check to releases/gift-v1/log/<MAC>.txt.
+  5. CHECK, over USB, and write one line per check to releases/gift-v2/log/<MAC>.txt.
+
+Double-click "Make Gift Orb.command" in the Orb Workshop folder rather than typing this: it
+saves the release the first time, asks for the loading Wi-Fi once, and loads Orb after Orb.
 
 Needs the tools in .venv-gift (esptool, pyserial, esp-idf-nvs-partition-gen):
     python3 -m venv .venv-gift && .venv-gift/bin/pip install esptool pyserial esp-idf-nvs-partition-gen
@@ -151,7 +155,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--wifi", help="the loading network's name (asked for if left out)")
     ap.add_argument("--look", default="Aviator", help="the starting look, by name (default Aviator)")
-    ap.add_argument("--release", default=os.path.join(ROOT, "releases", "gift-v1"))
+    ap.add_argument("--release", default=os.path.join(ROOT, "releases", "gift-v2"))
     ap.add_argument("--looks", default=os.path.join(ROOT, "theme-backups"), help="folder of the gift set's .orb files")
     ap.add_argument("--port")
     a = ap.parse_args()
