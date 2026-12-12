@@ -24,7 +24,7 @@ def opened():
 events = {"aborts": 0, "restarts": 0}
 mems = []          # (where, free, largest)
 where = "boot"
-def pump(seconds, want_reply=False):
+def pump(seconds, want_reply=False, key=None):
     """Read and log serial for `seconds`; return the first !orb reply if asked."""
     global s
     end, reply, buf = time.time() + seconds, None, b""
@@ -41,33 +41,37 @@ def pump(seconds, want_reply=False):
             if "abort() was called" in t or "Guru Meditation" in t: events["aborts"] += 1
             if "rst:0xc" in t or "rst:0x" in t and "USB_UART" not in t: events["restarts"] += 1
             if t.startswith("!orb {") and reply is None:
-                try: reply = json.loads(t[5:])
-                except ValueError: pass
-                if want_reply: return reply
+                try: got = json.loads(t[5:])
+                except ValueError: got = None
+                # Only the answer to THIS command: a late reply to an earlier one is skipped
+                # (a stale "turned" reply read as `mem`'s answer stopped the 16:27 run).
+                if got is not None and (key is None or key in got):
+                    reply = got
+                    if want_reply: return reply
     return reply
 
-def cmd(line, wait=6):
+def cmd(line, wait=6, key=None):
     try:
         opened().write(f"?orb {line}\n".encode())
     except Exception:
         return None
     log(f">> {line}")
-    return pump(wait, want_reply=True)
+    return pump(wait, want_reply=True, key=key)
 
 def mem():
-    r = cmd("mem", 4)
-    if r and r.get("ok"):
+    r = cmd("mem", 4, key="free")
+    if r and r.get("ok") and "free" in r:
         mems.append((where, r["free"], r["largest"])); log(f"## MEM in {where}: free {r['free']} largest {r['largest']}")
 
 print("Opening the cable (this restarts the Orb)...")
 opened(); pump(3)
 t0 = time.time()
 while time.time() - t0 < 120:
-    r = cmd("hello", 3)
+    r = cmd("hello", 3, key="ok")
     if r and r.get("ok"): break
 print("Orb is up. Letting Wi-Fi and the feeds start (40 s)...")
 pump(40)
-apps = (cmd("apps") or {}).get("apps", [])
+apps = (cmd("apps", key="apps") or {}).get("apps", [])
 names = [a["name"] for a in apps if not a.get("hidden")]
 log(f"## apps: {names}")
 settings = next((a["i"] for a in apps if a["name"].lower().startswith("settings")), None)
