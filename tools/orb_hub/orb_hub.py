@@ -138,6 +138,12 @@ def read_orb(b):
         name = slug
     return slug, name, [(n, d) for n, d in files if n != "_installed"]
 
+# The picture shown for a look: its thumb.png, or, like the Orb's own phone page when a look
+# has none (phone_page.cpp handle_thumb), the first of its face images.
+FACES = ("thumb.png", "clock_plate.png", "splash.png", "menu_plate.png", "settings_plate.png")
+def face_picture(files):
+    return next((files[f] for f in FACES if files.get(f)), None)
+
 _lib_cache = {}
 def library():
     """{slug: {name, path, check, kb, files}} for every .orb in the library."""
@@ -156,7 +162,7 @@ def library():
                 continue
             _lib_cache[key] = {"slug": slug, "name": name, "path": p, "check": sha(dict(files)["theme.json"]),
                                "kb": sum(len(d) for _, d in files) // 1024,
-                               "thumb": dict(files).get("thumb.png")}
+                               "thumb": face_picture(dict(files))}
         e = _lib_cache[key]
         out[e["slug"]] = e
     return out
