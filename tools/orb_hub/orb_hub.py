@@ -675,7 +675,7 @@ def page_state():
                 first = open(os.path.join(ld, fn)).readline().strip()
                 orbs.append({"release": rel, "line": first, "mac": fn[:-4]})
     return {
-        "looks": [{"slug": k, "name": v["name"], "kb": v["kb"]} for k, v in sorted(lib.items(), key=lambda kv: kv[1]["name"].lower())],
+        "looks": [{"slug": k, "name": v["name"], "kb": v["kb"], "v": v["check"][:10]} for k, v in sorted(lib.items(), key=lambda kv: kv[1]["name"].lower())],
         "set": s["set"], "replaces": s["replaces"], "max": MAX_LOOKS,
         "changes": changes,
         "test": test, "test_matches_set": bool(test and test.get("verified") and test["looks"] == s["set"]),
@@ -695,7 +695,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
-    def send(self, code, body, ctype="application/json"):
+    def send(self, code, body, ctype="application/json", cache=False):
         if isinstance(body, (dict, list)):
             body = json.dumps(body).encode()
         elif isinstance(body, str):
@@ -703,7 +703,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        # Thumbnails are addressed by look version (?v=), so the browser may keep them; everything
+        # else is live. (no-store on thumbnails made all 32 reload on every refresh: the page blinked.)
+        self.send_header("Cache-Control", "max-age=31536000, immutable" if cache else "no-store")
         self.end_headers()
         self.wfile.write(body)
 
@@ -720,7 +722,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if u.path.startswith("/thumb/"):
             e = library().get(u.path[7:])
             if e and e["thumb"]:
-                return self.send(200, e["thumb"], "image/png")
+                return self.send(200, e["thumb"], "image/png", cache=True)
             return self.send(404, "no thumbnail", "text/plain")
         self.send(404, "not found", "text/plain")
 
