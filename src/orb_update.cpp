@@ -114,6 +114,22 @@ void setStatus(const char *fmt, ...) {
     Serial.printf("[update] %s\n", s_status);
 }
 
+// Update mode's own log, on the card, readable at theorb.local/ota/log. Update mode runs
+// before the screen and with nobody watching, so this is the only record of what it did.
+static const char *UPDATE_LOG = "/orb-update-log.txt";
+void ulog(const char *fmt, ...) {
+    char line[200];
+    va_list ap; va_start(ap, fmt);
+    vsnprintf(line, sizeof(line), fmt, ap);
+    va_end(ap);
+    Serial.printf("[update] %s\n", line);
+    if (!sdcard::mounted()) return;
+    File f = SD.open(UPDATE_LOG, FILE_APPEND);
+    if (!f) return;
+    f.printf("%7lu ms  %s\n", (unsigned long)millis(), line);
+    f.close();
+}
+
 // ---- crypto ---------------------------------------------------------------------------
 bool sha256_hex_eq(const uint8_t hash[32], const char *hex) {
     if (!hex || strlen(hex) != 64) return false;
@@ -312,6 +328,7 @@ bool install_firmware(const Manifest &m) {
 
 // ---- update mode -----------------------------------------------------------------------
 void finish(const char *result) {
+    ulog("result: %s", result);
     g.pending = 0;
     g.lastResult = result;
     save();
@@ -319,6 +336,29 @@ void finish(const char *result) {
     Serial.flush();
     delay(300);
     ESP.restart();
+}
+
+// Can we open a plain connection to the update site, and to the internet? Logged only; it
+// separates "nothing gets out" from "the site's host is unreachable" from "HTTP went wrong".
+void probe(const char *what, const String &host, uint16_t port) {
+    WiFiClient c;
+    const uint32_t t = millis();
+    const int ok = c.connect(host.c_str(), port, 4000);
+    ulog("probe %s (%s:%u): %s in %u ms", what, host.c_str(), (unsigned)port, ok ? "connected" : "FAILED",
+         (unsigned)(millis() - t));
+    c.stop();
+}
+void probe_connections() {
+    String b = base();                                   // scheme://host[:port]/path
+    const bool secure = b.startsWith("https://");
+    b = b.substring(b.indexOf("://") + 3);
+    String host = b.substring(0, b.indexOf('/'));
+    uint16_t port = secure ? 443 : 80;
+    const int colon = host.indexOf(':');
+    if (colon >= 0) { port = (uint16_t)host.substring(colon + 1).toInt(); host = host.substring(0, colon); }
+    probe("update site", host, port);
+    probe("gateway", WiFi.gatewayIP().toString(), 80);
+    probe("internet", "1.1.1.1", 80);
 }
 
 void run_update_mode() {
@@ -330,6 +370,16 @@ void run_update_mode() {
     WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
     WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
     WiFi.mode(WIFI_STA);
+    // Radio power-save off, as main.cpp does once connected (a mains-powered desk gadget).
+    // Third test: an address and a -45 dBm signal, yet nothing reached the Mac.
+    WiFi.setSleep(false);
+    if (sdcard::mounted() && SD.exists(UPDATE_LOG)) {      // keep the log small: last run only
+        File f = SD.open(UPDATE_LOG, FILE_READ);
+        const bool big = f && f.size() > 16 * 1024;
+        if (f) f.close();
+        if (big) SD.remove(UPDATE_LOG);
+    }
+    ulog("---- update mode, running %s seq %u, site %s", FW_VERSION, (unsigned)FW_UPDATE_SEQ, base().c_str());
     WiFi.begin();                                   // the network saved in NVS
     const uint32_t t0 = millis();
     // Joined is not enough: the first test (2026-12-12) asked for the manifest the moment the
@@ -337,14 +387,33 @@ void run_update_mode() {
     // without leaving the Orb. Wait for an address, then a moment more for the network to settle.
     while ((WiFi.status() != WL_CONNECTED || (uint32_t)WiFi.localIP() == 0) && millis() - t0 < 40000) delay(200);
     if (WiFi.status() != WL_CONNECTED || (uint32_t)WiFi.localIP() == 0) { finish("no Wi-Fi in update mode; will try again"); return; }
+    WiFi.setSleep(false);
     delay(1500);
     const uint32_t joinMs = millis() - t0;
+    ulog("joined %s: address %s, gateway %s, mask %s, dns %s, signal %d dBm via %s, in %u ms",
+         WiFi.SSID().c_str(), WiFi.localIP().toString().c_str(), WiFi.gatewayIP().toString().c_str(),
+         WiFi.subnetMask().toString().c_str(), WiFi.dnsIP().toString().c_str(), (int)WiFi.RSSI(),
+         WiFi.BSSIDstr().c_str(), (unsigned)joinMs);
+    probe_connections();
 
     // Three tries, a few seconds apart, before giving up for tonight.
     Manifest m;
     bool got = false;
     for (int attempt = 1; attempt <= 3 && !got; ++attempt) {
         got = fetch_manifest(m);
+        ulog("manifest try %d: %s", attempt, got ? "verified" : s_status);
+        if (!got) {                                       // what HTTP itself says, for the log
+            const String u = base() + "manifest.json";
+            if (u.startsWith("http://")) {
+                WiFiClient c; HTTPClient h;
+                h.setConnectTimeout(5000); h.setTimeout(8000);
+                if (h.begin(c, u)) {
+                    const int code = h.GET();
+                    ulog("  direct GET: %d %s, size %d", code, code < 0 ? HTTPClient::errorToString(code).c_str() : "", h.getSize());
+                    h.end();
+                }
+            }
+        }
         if (!got && attempt < 3) { m.doc.clear(); if (m.raw) { heap_caps_free(m.raw); m.raw = nullptr; } delay(3000); }
     }
     if (!got) {
@@ -550,6 +619,12 @@ void register_web(WebServer &web) {
         String out;
         serializeJson(d, out);
         web.send(200, "application/json", out);
+    });
+    web.on("/ota/log", HTTP_GET, [&web]() {
+        File f = sdcard::mounted() ? SD.open(UPDATE_LOG, FILE_READ) : File();
+        if (!f) { web.send(200, "text/plain", "no update-mode log yet"); return; }
+        web.streamFile(f, "text/plain");
+        f.close();
     });
     web.on("/ota/check", HTTP_POST, [&web]() {
         s_checkNow = true;

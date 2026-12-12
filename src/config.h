@@ -14,7 +14,7 @@
 // a gift Orb up to date and offer nothing (docs/gift-orb-release.md, step 2). Every gift
 // release keeps a -giftN suffix. THEME_CAPS must never go above Zion's published caps, or
 // Studio refuses his firmware as a downgrade.
-#define FW_VERSION "2.18.01-ota1c"   // shown on the web config page + Stats screen
+#define FW_VERSION "2.18.01-ota1d"   // shown on the web config page + Stats screen
 // This fork (ota-v1): orders builds for Wi-Fi updates (orb_update.cpp). An Orb installs a
 // signed manifest only when its seq is higher than this. Raise it by one for every release.
 #define FW_UPDATE_SEQ 1
