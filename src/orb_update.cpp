@@ -557,6 +557,10 @@ void boot_hook() {
 
 void tick() {
     const uint32_t now = millis();
+#ifdef ORB_TEST_CRASH_AFTER_MS
+    // TEST BUILDS ONLY: a deliberately broken release, to prove the rollback. Never in a real one.
+    if (now > ORB_TEST_CRASH_AFTER_MS) { Serial.println("[update] TEST: crashing on purpose"); Serial.flush(); abort(); }
+#endif
     confirm_if_due();
     if (s_checkNow || s_installNow) {
         const bool inst = s_installNow;
