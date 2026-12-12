@@ -2409,7 +2409,9 @@ static String g_sdUpPath;
 // Confined to /themes/. A malformed or hostile request must not be able to scribble
 // over Spy Cam clips, road tiles, or anything else living on the card.
 static bool sd_put_path_ok(const String &p) {
-    return p.startsWith("/themes/") && p.indexOf("..") < 0 && p.length() > 8 && p.length() < 96;
+    // ota-v1: also the card's shared sound and map files (moved out of flash for Wi-Fi updates).
+    const bool area = p.startsWith("/themes/") || p.startsWith("/orb-sounds/") || p.startsWith("/orb-data/");
+    return area && p.indexOf("..") < 0 && p.length() > 8 && p.length() < 96;
 }
 
 // The Orb's own install page: pick a .orb file, watch it land on the card.

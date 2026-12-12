@@ -12,8 +12,7 @@
 #include "driver/i2s.h"
 #include "esp_heap_caps.h"
 #include <math.h>
-#include "chime_westminster.h"
-#include "chime_bell_tower.h"   // this fork: the Bell tower hour chime
+#include "chime_bell_strike.h"  // this fork: the Bell tower's hour strike (its tune is on the card)
 #include <SD.h>
 #include "theme_sd.h"
 
@@ -51,10 +50,17 @@ static SemaphoreHandle_t s_sem = nullptr;
 // not synthesized. Add more entries here as more chime files get baked in the same way.
 // This fork: an entry with no pcm is the Bell tower, which is not one clip but a tune and a
 // strike, mixed as it plays (play_tower). First, so it is the chime an Orb starts with.
-struct ChimeInfo { const char *name; const uint8_t *pcm; size_t bytes; };
+//
+// ota-v1 (2026-12-12): the recordings live on the card, not in flash, to make room for two
+// firmware slots (Wi-Fi updates). Same samples, byte for byte (card-files/orb-sounds/), played
+// at the same levels. Only the hour strike stays in flash, so a card without these files
+// still strikes the hour: a missing tune is skipped, never a crash or a silent hour.
+#define ORB_SOUNDS_DIR "/orb-sounds"
+static const char *TOWER_TUNE_FILE = ORB_SOUNDS_DIR "/bell_tower_tune.pcm";   // mono 16 kHz s16le
+struct ChimeInfo { const char *name; const char *file; };      // file null = the Bell tower
 static const ChimeInfo CHIMES[] = {
-    { "Bell tower",  nullptr, 0 },
-    { "Westminster", CHIME_WESTMINSTER_PCM, CHIME_WESTMINSTER_BYTES },
+    { "Bell tower",  nullptr },
+    { "Westminster", ORB_SOUNDS_DIR "/westminster.pcm" },     // stereo 16 kHz s16le
 };
 static const int CHIME_COUNT = (int)(sizeof(CHIMES) / sizeof(CHIMES[0]));
 
@@ -291,10 +297,27 @@ static void play_file(const char *path, bool sustained) {
 // hour gong after any other chime (Westminster, or a look's chime off the card). Kevin: "turning
 // the hourly gong on or off after the chime". Same strike, same spacing, same mixing.
 static const long STRIKE_PAUSE_SAMPLES = 16000 * 8 / 10;   // 0.8 s between a chime and its gong
+static int16_t *s_tuneBuf = nullptr;   // ota-v1: one chunk of the tune read off the card (PSRAM)
 static void play_tower(int strikes, float g, bool withTune = true) {
     if (!s_buf) return;
     if (strikes < 0) strikes = 0;
     if (strikes > 12) strikes = 12;
+    // ota-v1: the tune streams off the card. Held under the card lock only while the tune
+    // plays (as play_file holds it for a whole chime). Missing or the wrong size: strike the
+    // hour alone, as after any other chime, and say so in the log.
+    File tf;
+    bool cardLocked = false;
+    if (withTune) {
+        if (!s_tuneBuf) s_tuneBuf = (int16_t *)heap_caps_malloc(WRITE_CHUNK * sizeof(int16_t), MALLOC_CAP_SPIRAM);
+        theme_sd::lock(); cardLocked = true;
+        tf = SD.open(TOWER_TUNE_FILE, FILE_READ);
+        if (!s_tuneBuf || !tf || tf.size() != (size_t)CHIME_TOWER_TUNE_SAMPLES * 2) {
+            Serial.printf("[chime] Bell tower tune %s unavailable: striking the hour alone\n", TOWER_TUNE_FILE);
+            if (tf) tf.close();
+            theme_sd::unlock(); cardLocked = false;
+            withTune = false;
+        }
+    }
     if (!withTune && strikes == 0) return;
     const uint32_t myGen = s_gen;
     const long tune = withTune ? CHIME_TOWER_TUNE_SAMPLES : STRIKE_PAUSE_SAMPLES;
@@ -308,13 +331,22 @@ static void play_tower(int strikes, float g, bool withTune = true) {
         if (s_gen != myGen) {
             i2s_zero_dma_buffer(I2S_PORT);
             Serial.printf("[chime] Bell tower cut off by a newer sound at %.1f s\n", t0 / 16000.0f);
+            if (cardLocked) { tf.close(); theme_sd::unlock(); }
             return;
         }
         long n = total - t0;
         if (n > (long)frames) n = (long)frames;
+        // ota-v1: this chunk's tune samples, off the card (zeros past the end, or on a short read).
+        if (cardLocked) {
+            const long want = (t0 < tune) ? ((tune - t0) < n ? (tune - t0) : n) : 0;
+            const int got = want > 0 ? tf.read((uint8_t *)s_tuneBuf, (size_t)want * 2) : 0;
+            const long have = got > 0 ? got / 2 : 0;
+            for (long k = have; k < n; ++k) s_tuneBuf[k] = 0;
+            if (t0 + n >= tune) { tf.close(); theme_sd::unlock(); cardLocked = false; }
+        }
         for (long k = 0; k < n; ++k) {
             const long t = t0 + k;
-            float v = (withTune && t < tune) ? (float)CHIME_TOWER_TUNE[t] : 0.0f;
+            float v = (withTune && t < tune) ? (float)s_tuneBuf[k] : 0.0f;
             // Only the strikes still ringing at t: at most ring/gap + 1 of them.
             const long since = t - tune;
             if (since >= 0 && strikes) {
@@ -333,6 +365,7 @@ static void play_tower(int strikes, float g, bool withTune = true) {
         size_t bw;
         i2s_write(I2S_PORT, s_buf, (size_t)n * 2 * sizeof(int16_t), &bw, portMAX_DELAY);
     }
+    if (cardLocked) { tf.close(); theme_sd::unlock(); }
     Serial.printf("[chime] Bell tower played to the end\n");
 }
 
@@ -375,9 +408,11 @@ static void play_cue(int cue) {
         // 20% squared: the hour rang at a twenty-fifth of its level, and the chime slider did
         // nothing to it (2026-12-02).
         const float g = (s_vol / 100.0f) * (s_chimePct / 100.0f);
-        if (!CHIMES[idx].pcm) play_tower(s_strikes, g);
+        if (!CHIMES[idx].file) play_tower(s_strikes, g);
         else {
-            s_trimGain = s_chimePct / 100.0f; play_pcm(CHIMES[idx].pcm, CHIMES[idx].bytes);
+            // ota-v1: off the card at the chime level, which is what play_pcm gave it (vol x chime%).
+            play_file(CHIMES[idx].file, true);
+            s_sustained = true;
             if (!superseded(myGen)) play_tower(s_strikes, g, false);   // this fork: the hour gong
         }
         s_sustained = false;
@@ -386,9 +421,11 @@ static void play_cue(int cue) {
         s_sustained = true;                         // this fork: see play_file()
         // At the device volume, as a preview off the card is (play_file); not whatever trim
         // the tick left behind.
-        if (!CHIMES[idx].pcm) play_tower(s_strikes, s_vol / 100.0f);
+        if (!CHIMES[idx].file) play_tower(s_strikes, s_vol / 100.0f);
         else {
-            s_trimGain = 1.0f; play_pcm(CHIMES[idx].pcm, CHIMES[idx].bytes);
+            // ota-v1: off the card at the device volume, which is what play_pcm gave a preview.
+            play_file(CHIMES[idx].file, false);
+            s_sustained = true;
             if (!superseded(myGen)) play_tower(s_strikes, s_vol / 100.0f, false);   // this fork: the hour gong
         }
         s_sustained = false;
