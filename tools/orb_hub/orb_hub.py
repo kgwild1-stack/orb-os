@@ -522,95 +522,101 @@ def free_cable_port():
     return port
 
 def job_cable_load(say):
-    """The Hub's set onto the Orb plugged in by USB, settings kept. load_looks.py does the
-    sending and version check (tested on every gift Orb); this adds removing the looks the
-    Hub dropped and a final check against the set."""
+    """The Hub's set onto the Orb plugged in by USB, settings kept. Same order as the Orbs'
+    own overnight update (orb_update.cpp install_looks): the worn look handed over first if it
+    is being dropped, then dropped looks removed, then new and changed looks sent. Removing
+    first matters: the Orb lists at most 32 looks (theme_select MAX_THEMES), so with a 33rd on
+    the card one is hidden and a check could miss it. Sending and the version check are
+    load_looks.py's (tested on every gift Orb), used here as a module over one cable session."""
+    import orb_usb
+    import load_looks as ll
     s = load_state()
     looks = list(s["set"])
     lib = library()
-    if not os.path.exists(PY_GIFT):
-        raise RuntimeError(f"The loading tools are missing ({PY_GIFT}).")
+    known = set(lib) | set(s["ever"]) | set(s.get("gift_set") or [])
     port = free_cable_port()
-    # the set as a folder of .orb files, which is what load_looks.py takes
-    os.makedirs(CABLE_DIR, exist_ok=True)
+    os.makedirs(CABLE_DIR, exist_ok=True)               # the set as a folder of .orb files
     for fn in os.listdir(CABLE_DIR):
         if fn.endswith(".orb"):
             os.remove(os.path.join(CABLE_DIR, fn))
     for x in looks:
         shutil.copyfile(lib[x]["path"], os.path.join(CABLE_DIR, x + ".orb"))
-    say(f"Loading {len(looks)} looks onto the Orb on {port} (this restarts it; settings are kept)...")
-    p = subprocess.Popen([PY_GIFT, "-u", os.path.join(WORK, "tools", "load_looks.py"), "usb", CABLE_DIR, "--port", port],
-                         cwd=WORK, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    ip, out = None, []
-    for line in p.stdout:
-        line = line.rstrip()
-        if not line:
-            continue
-        out.append(line)
-        say("  " + line)
-        m = re.search(r"on Wi-Fi at ([0-9.]+)", line)
-        if m:
-            ip = m.group(1)
-    rc = p.wait()
-    if not ip:
-        if any("not on Wi-Fi" in l for l in out):
-            raise RuntimeError("The Orb isn't on Wi-Fi yet. Put it on Wi-Fi first (Orbs tab), then load again.")
-        raise RuntimeError("Loading stopped before the Orb was found (see above). Nothing was removed.")
-    if rc != 0:
-        say("Some looks did not load (see above); continuing so the check below shows exactly what is on the Orb.")
-    # Which Orb is this?
-    mac = None
+    say(f"Opening the USB cable on {port} (this restarts the Orb; settings are kept)...")
+    orb = orb_usb.Orb(port)
     try:
-        mac = (orb_json(ip, "/ota/status", 10).get("mac") or "").upper() or None
-    except Exception:
-        pass
-    # Remove looks the Hub knows that are not in the set. A look the Hub never had
-    # (added from the Orb's phone page) is not the Hub's to remove.
-    known = set(lib) | set(s["ever"]) | set(s.get("gift_set") or [])
-    th = orb_json(ip, "/themes.json", 20)
-    on = [t["slug"] for t in th.get("themes", [])]
-    drop = [x for x in on if x in known and x not in looks]
-    active = th.get("active")
-    if active in drop:
-        nxt = s["replaces"].get(active)
-        if nxt not in looks or nxt not in on:
-            nxt = next((x for x in looks if x in on), None)
-        if not nxt:
-            raise RuntimeError("None of the set's looks is on the Orb; not removing the one it is wearing.")
-        say(f"It is wearing {lib.get(active, {'name': active})['name']}, which is being removed: switching to {lib[nxt]['name']} first.")
-        orb_get(ip, "/theme?slug=" + urllib.parse.quote(nxt), 15)
-        t0 = time.time()
-        time.sleep(8)
-        while time.time() - t0 < 120:
+        try:
+            orb.wait_up("on the cable", 120)
+            w = orb.cmd("wifi") or {}
+            if not (w.get("up") and w.get("ip") and w["ip"] != "0.0.0.0"):
+                raise RuntimeError("The Orb isn't on Wi-Fi yet. Put it on Wi-Fi first (Orbs tab), then load again.")
+            ip = w["ip"]
+            base = "http://" + ip
+            say(f"Orb on the cable, on Wi-Fi at {ip}.")
+            mac = None
             try:
-                if orb_json(ip, "/themes.json", 6).get("active") == nxt:
-                    break
+                mac = (orb_json(ip, "/ota/status", 10).get("mac") or "").upper() or None
             except Exception:
                 pass
-            time.sleep(4)
-        else:
-            raise RuntimeError("The Orb did not switch looks within 2 minutes; nothing was removed.")
-    for x in drop:
-        try:
-            orb_get(ip, "/themedel?slug=" + urllib.parse.quote(x), 30, b"")
-            say(f"  removed {lib.get(x, {'name': x})['name']}")
-        except Exception as e:
-            say(f"  could not remove {lib.get(x, {'name': x})['name']}: {e}")
-    # Check: every look of the set there, nothing the Hub dropped left. (Each look's version
-    # was compared over the cable by load_looks.py above.)
+            # 1. hand over the worn look if it is being dropped
+            th = orb_json(ip, "/themes.json", 20)
+            on = [t["slug"] for t in th.get("themes", [])]
+            drop = [x for x in on if x in known and x not in looks]
+            active = th.get("active")
+            if active in drop:
+                nxt = s["replaces"].get(active)
+                if nxt not in looks or nxt not in on:
+                    nxt = next((x for x in looks if x in on), None)
+                if not nxt:
+                    raise RuntimeError("None of the set's looks is on the Orb yet; not removing the one it is wearing.")
+                say(f"It is wearing {lib.get(active, {'name': active})['name']}, which is being removed: switching to {lib[nxt]['name']} first.")
+                orb_get(ip, "/theme?slug=" + urllib.parse.quote(nxt), 15)
+                time.sleep(5)
+                orb.wait_up("after switching looks", 180)
+                if orb_json(ip, "/themes.json", 20).get("active") != nxt:
+                    raise RuntimeError("The Orb did not switch looks; nothing was removed.")
+            # 2. remove dropped looks (before adding, so the Orb never holds more than 32)
+            for x in drop:
+                r = orb.cmd(f"delete {x}", wait=20) or {}
+                say(f"  removed {lib.get(x, {'name': x})['name']}" if r.get("ok") else
+                    f"  could not remove {lib.get(x, {'name': x})['name']}: {r.get('error', 'no answer')}")
+            # 3. send new looks, replace changed ones (each look's version compared over the cable)
+            on_orb = json.loads(ll.request(base + "/themes.json", timeout=20)[1])
+            folder = ll.read_folder(CABLE_DIR, say=lambda m: say("  " + m))
+            say("Comparing each look on the Orb with the set (over the cable)...")
+            new, changed, same, _ = ll.compare(on_orb, folder, orb)
+            say(f"  {len(same)} already current" + (f"; new: {', '.join(v[1] for _, v in new)}" if new else "")
+                + (f"; CHANGED, replacing: {', '.join(v[1] for _, v in changed)}" if changed else ""))
+            restart, failed = ll.send(base, new, changed, on_orb["active"], orb, say=say)
+            if restart:
+                say("The look being worn was replaced: restarting the Orb so it uses the new version...")
+                try:
+                    ll.request(base + "/reboot", timeout=10)
+                except Exception:
+                    pass
+                time.sleep(5)
+                orb.wait_up("after restarting", 180)
+        except SystemExit as e:                          # orb_usb / load_looks stop this way
+            raise RuntimeError(str(e) or "the cable step stopped")
+    finally:
+        orb.close()
+    # 4. check: every look of the set there, nothing the Hub dropped left
     th = orb_json(ip, "/themes.json", 20)
     on = {t["slug"] for t in th.get("themes", [])}
     missing = [x for x in looks if x not in on]
     stale = sorted(x for x in on if x in known and x not in looks)
     theirs = sorted(x for x in on if x not in known)
     say(f"On the Orb now: {len(on)} looks, wearing {lib.get(th.get('active'), {'name': th.get('active')})['name']}")
+    if len(on) >= MAX_LOOKS and theirs:
+        say("Note: the Orb lists at most 32 looks; with looks added from its phone page some may be hidden.")
     if missing:
         say("MISSING: " + ", ".join(lib[x]["name"] for x in missing))
     if stale:
         say("STILL THERE: " + ", ".join(lib.get(x, {"name": x})["name"] for x in stale))
+    if failed:
+        say("Did not load: " + ", ".join(failed))
     if theirs:
         say("Also on it, added from its phone page (kept): " + ", ".join(theirs))
-    ok = rc == 0 and not missing and not stale
+    ok = not failed and not missing and not stale
     s = load_state()
     s["cable"] = {"looks": looks, "at": now(), "ip": ip, "mac": mac, "verified": ok}
     if mac and mac == s["test_orb"]["mac"].upper():
