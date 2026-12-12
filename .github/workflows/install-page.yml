@@ -8,7 +8,7 @@ name: Install page
 on:
   push:
     branches: [main]
-    paths: ['install/**', 'releases/**', '.github/workflows/install-page.yml']
+    paths: ['install/**', 'releases/**', 'updates/**', '.github/workflows/install-page.yml']
   workflow_dispatch:
 
 permissions:
@@ -34,6 +34,9 @@ jobs:
           cp -r install/. _site/
           cp releases/gift-v2/*.bin releases/gift-v2/SHA256SUMS _site/gift-v2/
           (cd _site/gift-v2 && sha256sum -c SHA256SUMS)
+          # This fork (ota-v1): the signed Wi-Fi update site the Orbs read every night
+          # (https://kgwild1-stack.github.io/orb-os/updates/manifest.json, src/orb_update.cpp).
+          if [ -d updates ]; then cp -r updates _site/updates; fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

@@ -1,0 +1,30 @@
+{
+ "format": 1,
+ "seq": 2,
+ "version": "2.18.01-ota2test",
+ "firmware": {
+  "url": "fw-2.bin",
+  "size": 4367904,
+  "sha256": "cdf7cce19df7bff92bdf790c0cabdd2bf1379d438e69aaae939a9aacf6acd0e4"
+ },
+ "files": [
+  {
+   "path": "/orb-data/coastline.bin",
+   "url": "card/orb-data/coastline.bin",
+   "size": 1175332,
+   "sha256": "a3846e134fad67648cecdaed0e6a32e1f23752026d763f681ba04d672889e78b"
+  },
+  {
+   "path": "/orb-sounds/bell_tower_tune.pcm",
+   "url": "card/orb-sounds/bell_tower_tune.pcm",
+   "size": 537598,
+   "sha256": "5eb40e8769fd850d867d2823d682d7e1776484829197e53e94290495a4328de5"
+  },
+  {
+   "path": "/orb-sounds/westminster.pcm",
+   "url": "card/orb-sounds/westminster.pcm",
+   "size": 448000,
+   "sha256": "b10763798519dd1c2162dc4e1309fd8fe3bd7b2720888fea5201574089b4c5d1"
+  }
+ ]
+}
