@@ -326,11 +326,27 @@ void run_update_mode() {
     WiFi.mode(WIFI_STA);
     WiFi.begin();                                   // the network saved in NVS
     const uint32_t t0 = millis();
-    while (WiFi.status() != WL_CONNECTED && millis() - t0 < 30000) delay(200);
-    if (WiFi.status() != WL_CONNECTED) { finish("no Wi-Fi in update mode; will try again"); return; }
+    // Joined is not enough: the first test (2026-12-12) asked for the manifest the moment the
+    // link came up, before the router had handed out an address, and every request died
+    // without leaving the Orb. Wait for an address, then a moment more for the network to settle.
+    while ((WiFi.status() != WL_CONNECTED || (uint32_t)WiFi.localIP() == 0) && millis() - t0 < 40000) delay(200);
+    if (WiFi.status() != WL_CONNECTED || (uint32_t)WiFi.localIP() == 0) { finish("no Wi-Fi in update mode; will try again"); return; }
+    delay(1500);
+    const uint32_t joinMs = millis() - t0;
 
+    // Three tries, a few seconds apart, before giving up for tonight.
     Manifest m;
-    if (!fetch_manifest(m)) { finish(s_status); return; }
+    bool got = false;
+    for (int attempt = 1; attempt <= 3 && !got; ++attempt) {
+        got = fetch_manifest(m);
+        if (!got && attempt < 3) { m.doc.clear(); if (m.raw) { heap_caps_free(m.raw); m.raw = nullptr; } delay(3000); }
+    }
+    if (!got) {
+        char r[200];
+        snprintf(r, sizeof(r), "%s (update mode: address %s after %u ms, 3 tries)", s_status,
+                 WiFi.localIP().toString().c_str(), (unsigned)joinMs);
+        finish(r); return;
+    }
 
     // Card files first, so a new firmware finds everything it needs the moment it starts.
     int filesDone = 0, filesFailed = 0;
