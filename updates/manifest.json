@@ -1,11 +1,11 @@
 {
  "format": 1,
- "seq": 4,
- "version": "2.18.01-ota4",
+ "seq": 5,
+ "version": "2.18.01-gift3",
  "firmware": {
-  "url": "fw-4.bin",
-  "size": 4367936,
-  "sha256": "db32c2a20c380737dd977e9b6e5d2472ef3c5808073bdc9790f097961093e715"
+  "url": "fw-5.bin",
+  "size": 4367904,
+  "sha256": "3308072b8b1fe0948c2fc70a8141a0fdae4cea7cfcfc98a17b41380328a044dc"
  },
  "files": [
   {
