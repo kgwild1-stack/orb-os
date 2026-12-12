@@ -8,6 +8,7 @@
 #include <Arduino.h>
 #endif
 #include <lvgl.h>
+#include "lv_psram_alloc.h"   // orb_lv_prefer_ext
 #include <math.h>
 #include <string.h>
 #include <stdlib.h>   // strdup, free: the wheel rows keep their full text on the label (fit_label)
@@ -1318,7 +1319,23 @@ namespace {
 // up (setNetInfo every loop, setHomeCoords on every GPS/geocode answer), and the
 // simulator self-test calls the rest. Every one of them has to be a no-op rather than a
 // crash in that state. A guard can; a comment saying "call this only when built" cannot.
+// While Settings builds or rebuilds its pages, LVGL's small allocations go to PSRAM
+// (lv_psram_alloc.h, orb_lv_prefer_ext): ~1,000 objects, ~46 KB, that otherwise took the
+// internal heap down to 1-3 KB and crashed the Orb 2 times in 8 opens (2026-12-12).
+namespace {
+#ifdef ESP_PLATFORM
+struct BuildInPsram {
+    int prev;
+    BuildInPsram() : prev(orb_lv_prefer_ext) { orb_lv_prefer_ext = 1; }
+    ~BuildInPsram() { orb_lv_prefer_ext = prev; }
+};
+#else
+struct BuildInPsram { BuildInPsram() {} };   // desktop sim: one heap, nothing to choose
+#endif
+}
+
 void settingsview::onTurn(int delta) {
+    BuildInPsram psramBuild;
     if (!s_screen) return;   // not built; see the note above this function
     const int step = (delta > 0) ? 1 : -1;
     if (s_mode == MODE_MENU) {
@@ -1471,6 +1488,7 @@ void settingsview::onExit() {
 }
 
 void settingsview::onEnter() {
+    BuildInPsram psramBuild;
     if (!s_screen) return;   // not built; see the note above this function
     settings_art_acquire();
     settings_text::acquire();
@@ -1479,6 +1497,7 @@ void settingsview::onEnter() {
 }
 
 void settingsview::onPress() {
+    BuildInPsram psramBuild;
     if (!s_screen) return;   // not built; see the note above this function
     if (s_mode == MODE_FIRSTBOOT) {
         if (s_fbSel == FB_ONDEVICE) {
@@ -2454,6 +2473,7 @@ void settingsview::init() {
 // Build on demand for app_shell::addLazy. init() is re-runnable because destroy() puts
 // every pointer back to null, so this is just "make it if it is not there".
 lv_obj_t *settingsview::build() {
+    BuildInPsram psramBuild;   // the ~909 objects init() creates: PSRAM, not internal (2026-12-12)
     if (!s_screen) init();
     return s_screen;
 }
@@ -2568,6 +2588,7 @@ lv_obj_t *settingsview::screen() { return s_screen; }
 // both, in the order they have to be fixed. The card comes first because it is the one that
 // needs somebody to go and find a physical object.
 void settingsview::openNoSdCardNotice(bool alsoNeedsWifi) {
+    BuildInPsram psramBuild;
     if (!s_screen) return;   // not built; see the note above this function
     s_pendingWifiSetup = alsoNeedsWifi;
     s_sel = ITEM_WIFI;
@@ -2575,6 +2596,7 @@ void settingsview::openNoSdCardNotice(bool alsoNeedsWifi) {
 }
 
 void settingsview::openWifiSetupPrompt() {
+    BuildInPsram psramBuild;
     if (!s_screen) return;   // not built; see the note above this function
     // The knob's choice. This fork shows the phone's setup code first, on the Phone screen
     // (phone_qr::openSetup, called by main.cpp after a reset); a press there comes here,
@@ -2618,6 +2640,7 @@ const char *settingsview::searchType(char c) {
 }
 
 void settingsview::openLocationPage() {
+    BuildInPsram psramBuild;
     if (!s_screen) return;   // not built; see the note above this function
     s_sel = ITEM_LOCATION;
     s_lmSel = 0;
@@ -2634,6 +2657,7 @@ const char *settingsview::locCityText() {
 }
 
 void settingsview::openAboutPage() {
+    BuildInPsram psramBuild;
     if (!s_screen) return;   // not built; see the note above this function
     s_sel = ITEM_ABOUT;
     show_page(MODE_ABOUT);
@@ -2642,6 +2666,7 @@ void settingsview::openAboutPage() {
 // Called from the host's status loop. Stored rather than drawn immediately: the About
 // page is usually hidden, and the loop runs far more often than anyone opens it.
 void settingsview::setHomeCoords(double lat, double lon, bool set) {
+    BuildInPsram psramBuild;
     // The STORE is unconditional and only the redraw is guarded. s_homeCoords is a char
     // buffer, not a widget, and the comment above is the reason: the value arrives while
     // this page is hidden and is drawn whenever it is next opened. Guarding the store
@@ -2652,6 +2677,7 @@ void settingsview::setHomeCoords(double lat, double lon, bool set) {
 }
 
 void settingsview::setNetInfo(const char *line) {
+    BuildInPsram psramBuild;
     // Stored unconditionally, drawn only if built — same reasoning as setHomeCoords above.
     if (!line) return;
     snprintf(s_netInfo, sizeof(s_netInfo), "%s", line);

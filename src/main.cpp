@@ -43,6 +43,7 @@
 #include "chime_library.h" // every chime on the device, from flash and from every theme
 #include "display.h"                  // M0: CO5300 + LVGL bring-up
 #include "lv_psram_alloc.h"           // [lvmem]: what the LVGL allocator holds, and where
+extern "C" volatile int orb_lv_prefer_ext = 0;   // lv_psram_alloc.h: screens set it while building widgets (2026-12-12)
 #include "imu_qmi8658.h"             // face-down sleep
 #include "battery.h"                 // AXP2101 battery gauge
 #include "rtc_pcf85063.h"            // PCF85063 RTC (offline clock + date)

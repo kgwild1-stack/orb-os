@@ -58,6 +58,21 @@
 //
 // Frame rate did not regress: 9 fps measured, against a sweep timer deliberately paced at
 // 100 ms (10 fps ceiling). The scratch buffers that matter are still internal.
+// --- "prefer PSRAM" while a screen is BUILDING its widgets (2026-12-12) -------------------
+// Set by a screen around the code that creates and rebuilds its objects (not around
+// drawing, which runs from lv_timer_handler with this off, so LVGL's per-draw scratch stays
+// internal as the comment above wants). While set, small allocations go to PSRAM first.
+// Why: the Settings screen builds ~1,000 small objects (~46 KB), all under the threshold,
+// which left 1-3 KB of internal heap while it was open; a FILE lock, the weather fetch or
+// the aircraft feed then failed and the Orb aborted (newlib lock_init, 2 of 8 opens).
+#ifdef __cplusplus
+extern "C" {
+#endif
+extern volatile int orb_lv_prefer_ext;
+#ifdef __cplusplus
+}
+#endif
+
 #ifndef ORB_LV_BIG_ALLOC
 #define ORB_LV_BIG_ALLOC (2 * 1024)
 #endif
@@ -189,6 +204,9 @@ static inline void *orb_lv_malloc(size_t size) {
             if (p) ++orb_lv_fallback_to_int;
 #endif
         }
+    } else if (orb_lv_prefer_ext) {
+        p = heap_caps_malloc(size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        if (!p) p = heap_caps_malloc(size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     } else {
         p = heap_caps_malloc(size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
         if (!p) {
@@ -209,7 +227,7 @@ static inline void *orb_lv_realloc(void *p, size_t size) {
     // pointer cannot be asked how big it was.
     orb_lv_note_free(p);
     void *q;
-    if (size >= ORB_LV_BIG_ALLOC) {
+    if (size >= ORB_LV_BIG_ALLOC || orb_lv_prefer_ext) {
         q = heap_caps_realloc(p, size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
         if (!q) q = heap_caps_realloc(p, size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     } else {
