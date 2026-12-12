@@ -182,6 +182,25 @@ def update_status(base, check=False):
         return {"error": str(e)}
 
 
+def wait_reachable(base, secs=240):
+    """Wait until this Mac can reach the Orb over Wi-Fi. On Kevin's Deco mesh a device that has
+    just joined reaches the internet at once, but other computers on the network cannot reach
+    it for a minute or more (2026-12-12: the first gift-v3 run timed out here)."""
+    t0 = time.time()
+    last = 0
+    while time.time() - t0 < secs:
+        try:
+            load_looks.request(base + "/themes.json", timeout=5)
+            if time.time() - t0 > 5: say(f"  reachable after {time.time() - t0:.0f} s")
+            return True
+        except Exception:
+            if time.time() - last > 30:
+                say(f"  waiting for the Orb to answer on Wi-Fi ({time.time() - t0:.0f} s)...")
+                last = time.time()
+            time.sleep(3)
+    return False
+
+
 def load(base, gifts, orb):
     """Send what is missing and replace what changed. Returns the looks that failed."""
     _, raw = load_looks.request(base + "/themes.json", timeout=20)
@@ -234,6 +253,9 @@ def main():
     say(f"  on Wi-Fi at {ip}")
 
     say("3. Looks")
+    if not wait_reachable(f"http://{ip}"):
+        sys.exit(f"This Mac could not reach the Orb at {ip} over Wi-Fi for 4 minutes. Is this Mac on {ssid}? "
+                 "Plug the Orb in again and press Return to retry.")
     load(f"http://{ip}", gifts, orb)
     if (orb.cmd("themes") or {}).get("active") != start:
         orb.cmd(f"theme {start}")
