@@ -74,7 +74,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:8px 4px;bord
 <div>
   <section class="tab on" id="t-looks">
     <h2>Looks on every Orb</h2>
-    <p class="sub">Click a look to remove it, swap it for another, or show it on the test Orb.</p>
+    <p class="sub">Click a look to remove it, swap it for another, or show it on the test Orb. Changes stay on this Mac until you load them onto your Orb or send them.</p>
     <div class="row">
       <span class="count" id="count"></span>
       <button class="b ghost" onclick="document.getElementById('file').click()">Add looks you downloaded…</button>
@@ -127,11 +127,13 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:8px 4px;bord
     <h3>Waiting to send</h3>
     <div id="changes"></div>
     <div class="steps">
-      <button class="b" id="btnTry" onclick="act('try-test')">1 · Try on test Orb</button>
+      <button class="b" id="btnCable" onclick="act('cable-load','Load this set onto the Orb plugged in by USB?\n\nIt restarts the Orb and keeps its settings. It must already be on Wi-Fi (Orbs tab). Make sure Make Gift Orb is NOT running.')">1 · Load onto my Orb by cable</button>
+      <button class="b ghost" id="btnTry" onclick="act('try-test')">Try on test Orb over Wi-Fi</button>
       <button class="b" id="btnSend" onclick="act('send-everyone','Send this to every Orb? They pick it up tonight between 2 and 5 a.m.')">2 · Send to everyone</button>
-      <button class="b red" id="btnBack" onclick="act('put-back','Put the test Orb back to the set every Orb has?')">Put it back</button>
+      <button class="b red" id="btnBack" onclick="act('put-back','Put the test Orb back to the set every Orb has? (over Wi-Fi)')">Put test Orb back (Wi-Fi)</button>
     </div>
     <p class="hint" id="stephint"></p>
+    <p class="hint" id="cablenote"></p>
   </div>
   <div class="box" id="jobbox" style="display:none">
     <h3 id="jobtitle"></h3>
@@ -181,12 +183,16 @@ function render() {
   document.querySelectorAll('#setgrid .card, #libgrid .card').forEach(c => c.onclick = () => { sel = c.dataset.slug; render(); });
   renderDetail(busy);
   $('changes').innerHTML = S.changes.length ? '<ul>' + S.changes.map(c => `<li>${esc(c)}</li>`).join('') + '</ul>' : '<p class="none">Nothing; every Orb has this set.</p>';
-  const tested = S.test_matches_set;
+  const tested = S.test_matches_set, cabled = S.cable_matches_set;
+  $('btnCable').disabled = busy;
   $('btnTry').disabled = busy || (!S.changes.length && !S.test) || tested;
-  $('btnSend').disabled = busy || !tested;
+  $('btnSend').disabled = busy || !S.ready_to_send || !S.changes.length && !!S.everyone;
   $('btnBack').disabled = busy || !S.test;
-  $('stephint').textContent = busy ? 'Working…' : tested ? 'The test Orb has this set. If you like it, send it to everyone.'
-    : S.changes.length ? 'Try it on the test Orb first. Nothing goes to the other Orbs until you press Send to everyone.' : '';
+  $('stephint').textContent = busy ? 'Working…'
+    : S.ready_to_send && S.changes.length ? 'Your Orb has this set. If you like it, send it to everyone.'
+    : cabled && !S.wifi_proven ? 'Your Orb has this set. Before the very first send, try it once on the test Orb over Wi-Fi, so we know the overnight look updates work.'
+    : S.changes.length ? 'Load it onto your Orb by cable to see it. Nothing goes to the other Orbs until you press Send to everyone.' : '';
+  $('cablenote').textContent = S.everyone ? 'Your Orb also follows the set every Orb has, overnight: a look you removed only by cable comes back until you send the new set.' : '';
   // software
   const f = S.firmware;
   $('fwbox').innerHTML = `<p>On the update site now: <b>${esc(f.site_version || 'nothing yet')}</b> (number ${f.site_seq ?? '–'})</p>` +

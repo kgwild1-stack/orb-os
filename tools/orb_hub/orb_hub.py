@@ -12,6 +12,14 @@ Double-click "Orb Hub.command" in the orb folder. Nothing here runs on its own.
   Features  switches for later features. Shown, not working yet.
   Orbs      the Orbs made by Make Gift Orb, from their logs.
 
+By cable (nothing leaves this Mac):
+  "Load onto my Orb by cable": the set goes onto whichever Orb is plugged in by USB (it must
+     already be on Wi-Fi: the looks travel by Wi-Fi, the cable is used to find the Orb and to
+     compare each look's version). Its settings are kept. Looks the Hub knows that are not in
+     the set are removed; looks added from the Orb's phone page stay. Once a set has been sent
+     to everyone, that Orb also follows the sent set overnight, so a look removed only by
+     cable comes back until the new set is sent.
+
 Publishing (the only thing that changes anything outside this Mac):
   1. "Try on test Orb": the update site gets the new set with "only": [test Orb MAC], so
      every other Orb ignores it. The Hub asks the test Orb to install now, waits for it to
@@ -19,6 +27,8 @@ Publishing (the only thing that changes anything outside this Mac):
   2. "Send to everyone": the same thing again without "only". Orbs pick it up overnight
      (2 to 5 a.m.), never near an alarm or a running timer.
   "Put it back": the last set sent to everyone goes back to the test Orb.
+  Send to everyone needs the set tried on the test Orb over Wi-Fi, or, once one Wi-Fi try
+  has ever passed ("wifi_proven"), loaded and checked by cable.
 
 Every publish is signed with Kevin's key (Orb Update Key, never leaves this Mac), committed
 to the main branch in "Orb Software - site", and pushed to origin (GitHub Pages serves it).
@@ -58,6 +68,8 @@ ON_EVERY = os.path.join(DATA, "on every Orb")    # the set sent to everyone, as 
 SITE_URL = "https://kgwild1-stack.github.io/orb-os/updates/"
 PORT = 8770
 MAX_LOOKS = 32
+CABLE_DIR = os.path.join(DATA, "cable load")  # scratch copy of the set for "Load onto my Orb by cable"
+PY_GIFT = os.path.join(MAIN, ".venv-gift", "bin", "python")
 TEST_MAC = "C4:9E:7E:0A:FD:E0"
 sys.path.insert(0, os.path.join(WORK, "tools"))
 
@@ -432,6 +444,9 @@ def job_try_test(say):
     install_on_test(s, looks, say)
     s = load_state()
     s["test"]["verified"] = True
+    if not s.get("wifi_proven"):
+        s["wifi_proven"] = now()
+        say("First Wi-Fi look update passed: from now on a set checked by cable can be sent to everyone.")
     save_state(s)
     say("Done. Look at the test Orb; if you like it, press Send to everyone.")
 
@@ -452,14 +467,16 @@ def mirror_on_every(looks, say):
 
 def job_send_everyone(say):
     s = load_state()
-    t = s.get("test")
-    if not t or not t.get("verified") or t["looks"] != s["set"]:
-        raise RuntimeError("Try this set on the test Orb first (it has changed since the last try).")
-    fw, is_new = publish(s, t["looks"], None, say, "send to everyone")
+    if not ready_to_send(s):
+        raise RuntimeError("Load this set onto your Orb by cable (or try it on the test Orb) first; "
+                           "it has changed since. Before the very first send, one Wi-Fi try on the test Orb is needed.")
+    looks = list(s["set"])
+    fw, is_new = publish(s, looks, None, say, "send to everyone")
     s = load_state()
-    s["everyone"] = {"looks": t["looks"], "at": now(), "fw_seq": fw["seq"]}
+    s["everyone"] = {"looks": looks, "at": now(), "fw_seq": fw["seq"]}
+    s["ever"] = sorted(set(s["ever"]) | set(looks))
     save_state(s)
-    mirror_on_every(t["looks"], say)
+    mirror_on_every(looks, say)
     say("Done. Every Orb picks this up tonight between 2 and 5 a.m.")
 
 def job_put_back(say):
@@ -478,20 +495,132 @@ def job_put_back(say):
     save_state(s)
     say("Done. The test Orb is back where it was.")
 
+def ready_to_send(s):
+    t, c = s.get("test"), s.get("cable")
+    if t and t.get("verified") and t["looks"] == s["set"]:
+        return True
+    return bool(s.get("wifi_proven") and c and c.get("verified") and c["looks"] == s["set"])
+
+def free_cable_port():
+    """The Orb's USB port, refusing while another program has it (opening it restarts the Orb:
+    2026-12-12 a Wi-Fi step mid-way broke a Make Gift Orb run)."""
+    import orb_usb
+    try:
+        port = orb_usb.find_port(None)
+    except SystemExit as e:
+        raise RuntimeError(str(e) or "No Orb found on the USB cable.")
+    busy = subprocess.run(["lsof", "-t", port], capture_output=True, text=True).stdout.split()
+    if busy:
+        raise RuntimeError("Another program is using the Orb's USB cable right now (Make Gift Orb?). "
+                           "Wait for it to finish, then try again. Nothing was done.")
+    return port
+
+def job_cable_load(say):
+    """The Hub's set onto the Orb plugged in by USB, settings kept. load_looks.py does the
+    sending and version check (tested on every gift Orb); this adds removing the looks the
+    Hub dropped and a final check against the set."""
+    s = load_state()
+    looks = list(s["set"])
+    lib = library()
+    if not os.path.exists(PY_GIFT):
+        raise RuntimeError(f"The loading tools are missing ({PY_GIFT}).")
+    port = free_cable_port()
+    # the set as a folder of .orb files, which is what load_looks.py takes
+    os.makedirs(CABLE_DIR, exist_ok=True)
+    for fn in os.listdir(CABLE_DIR):
+        if fn.endswith(".orb"):
+            os.remove(os.path.join(CABLE_DIR, fn))
+    for x in looks:
+        shutil.copyfile(lib[x]["path"], os.path.join(CABLE_DIR, x + ".orb"))
+    say(f"Loading {len(looks)} looks onto the Orb on {port} (this restarts it; settings are kept)...")
+    p = subprocess.Popen([PY_GIFT, "-u", os.path.join(WORK, "tools", "load_looks.py"), "usb", CABLE_DIR, "--port", port],
+                         cwd=WORK, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    ip, out = None, []
+    for line in p.stdout:
+        line = line.rstrip()
+        if not line:
+            continue
+        out.append(line)
+        say("  " + line)
+        m = re.search(r"on Wi-Fi at ([0-9.]+)", line)
+        if m:
+            ip = m.group(1)
+    rc = p.wait()
+    if not ip:
+        if any("not on Wi-Fi" in l for l in out):
+            raise RuntimeError("The Orb isn't on Wi-Fi yet. Put it on Wi-Fi first (Orbs tab), then load again.")
+        raise RuntimeError("Loading stopped before the Orb was found (see above). Nothing was removed.")
+    if rc != 0:
+        say("Some looks did not load (see above); continuing so the check below shows exactly what is on the Orb.")
+    # Which Orb is this?
+    mac = None
+    try:
+        mac = (orb_json(ip, "/ota/status", 10).get("mac") or "").upper() or None
+    except Exception:
+        pass
+    # Remove looks the Hub knows that are not in the set. A look the Hub never had
+    # (added from the Orb's phone page) is not the Hub's to remove.
+    known = set(lib) | set(s["ever"]) | set(s.get("gift_set") or [])
+    th = orb_json(ip, "/themes.json", 20)
+    on = [t["slug"] for t in th.get("themes", [])]
+    drop = [x for x in on if x in known and x not in looks]
+    active = th.get("active")
+    if active in drop:
+        nxt = s["replaces"].get(active)
+        if nxt not in looks or nxt not in on:
+            nxt = next((x for x in looks if x in on), None)
+        if not nxt:
+            raise RuntimeError("None of the set's looks is on the Orb; not removing the one it is wearing.")
+        say(f"It is wearing {lib.get(active, {'name': active})['name']}, which is being removed: switching to {lib[nxt]['name']} first.")
+        orb_get(ip, "/theme?slug=" + urllib.parse.quote(nxt), 15)
+        t0 = time.time()
+        time.sleep(8)
+        while time.time() - t0 < 120:
+            try:
+                if orb_json(ip, "/themes.json", 6).get("active") == nxt:
+                    break
+            except Exception:
+                pass
+            time.sleep(4)
+        else:
+            raise RuntimeError("The Orb did not switch looks within 2 minutes; nothing was removed.")
+    for x in drop:
+        try:
+            orb_get(ip, "/themedel?slug=" + urllib.parse.quote(x), 30, b"")
+            say(f"  removed {lib.get(x, {'name': x})['name']}")
+        except Exception as e:
+            say(f"  could not remove {lib.get(x, {'name': x})['name']}: {e}")
+    # Check: every look of the set there, nothing the Hub dropped left. (Each look's version
+    # was compared over the cable by load_looks.py above.)
+    th = orb_json(ip, "/themes.json", 20)
+    on = {t["slug"] for t in th.get("themes", [])}
+    missing = [x for x in looks if x not in on]
+    stale = sorted(x for x in on if x in known and x not in looks)
+    theirs = sorted(x for x in on if x not in known)
+    say(f"On the Orb now: {len(on)} looks, wearing {lib.get(th.get('active'), {'name': th.get('active')})['name']}")
+    if missing:
+        say("MISSING: " + ", ".join(lib[x]["name"] for x in missing))
+    if stale:
+        say("STILL THERE: " + ", ".join(lib.get(x, {"name": x})["name"] for x in stale))
+    if theirs:
+        say("Also on it, added from its phone page (kept): " + ", ".join(theirs))
+    ok = rc == 0 and not missing and not stale
+    s = load_state()
+    s["cable"] = {"looks": looks, "at": now(), "ip": ip, "mac": mac, "verified": ok}
+    if mac and mac == s["test_orb"]["mac"].upper():
+        s["test_orb"]["ip"] = ip
+        s["test_orb"]["address"] = ip
+    save_state(s)
+    if not ok:
+        raise RuntimeError("The Orb does not match the set yet (see above). Load again to retry.")
+    say("The Orb matches the set exactly." + ("" if s.get("wifi_proven") else
+        " Before the first Send to everyone, try it once on the test Orb over Wi-Fi."))
+
 def job_usb_wifi(ssid, password):
     def fn(say):
         import orb_usb
         import make_gift_orb
-        try:
-            port = orb_usb.find_port(None)
-        except SystemExit as e:
-            raise RuntimeError(str(e))
-        # Opening the cable restarts the Orb: never while another program (Make Gift Orb,
-        # Back Up My Orb...) is using it (2026-12-12: it broke a Make Gift Orb run halfway).
-        busy = subprocess.run(["lsof", "-t", port], capture_output=True, text=True).stdout.split()
-        if busy:
-            raise RuntimeError("Another program is using the Orb's USB cable right now (Make Gift Orb?). "
-                               "Wait for it to finish, then try again. Nothing was done.")
+        port = free_cable_port()
         say("Opening the USB cable (this restarts the Orb)...")
         orb = orb_usb.Orb(port)
         try:
@@ -550,6 +679,8 @@ def page_state():
         "set": s["set"], "replaces": s["replaces"], "max": MAX_LOOKS,
         "changes": changes,
         "test": test, "test_matches_set": bool(test and test.get("verified") and test["looks"] == s["set"]),
+        "cable": s.get("cable"), "cable_matches_set": bool(s.get("cable") and s["cable"].get("verified") and s["cable"]["looks"] == s["set"]),
+        "wifi_proven": s.get("wifi_proven"), "ready_to_send": ready_to_send(s),
         "everyone": s.get("everyone"),
         "test_orb": s["test_orb"],
         "firmware": {"site_seq": (site_manifest_local() or {}).get("seq"), "site_version": (site_manifest_local() or {}).get("version"),
@@ -645,7 +776,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send(200, {"ok": True})
             jobs = {"/api/try-test": ("Try on the test Orb", job_try_test),
                     "/api/send-everyone": ("Send to everyone", job_send_everyone),
-                    "/api/put-back": ("Put the test Orb back", job_put_back)}
+                    "/api/put-back": ("Put the test Orb back", job_put_back),
+                    "/api/cable-load": ("Load onto my Orb by cable", job_cable_load)}
             if u.path in jobs:
                 t, fn = jobs[u.path]
                 return self.send(200 if start_job(t, fn) else 409, {"ok": True})
