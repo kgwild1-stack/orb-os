@@ -1,11 +1,11 @@
 {
  "format": 1,
- "seq": 2,
- "version": "2.18.01-ota2test",
+ "seq": 3,
+ "version": "2.18.01-ota3broken",
  "firmware": {
-  "url": "fw-2.bin",
-  "size": 4367904,
-  "sha256": "cdf7cce19df7bff92bdf790c0cabdd2bf1379d438e69aaae939a9aacf6acd0e4"
+  "url": "fw-3.bin",
+  "size": 4368048,
+  "sha256": "6cb95c8b3fdb36ad6a1cfbe4d8252b08f053e6e279ea73adaefa8f3b467a3b8e"
  },
  "files": [
   {
