@@ -261,6 +261,7 @@ async function saveAddr() { await api('test-orb', {address: $('addr').value}); l
 async function usbWifi() {
   const ssid = $('ssid').value.trim(), password = $('pw').value;
   if (!ssid) return alert('Network name?');
+  if (!confirm('This restarts the test Orb. Make sure Make Gift Orb is NOT running. Go ahead?')) return;
   try { await api('usb-wifi', {ssid, password}); $('pw').value = ''; } catch (e) { alert(e.message); }
   load();
 }

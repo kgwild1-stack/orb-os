@@ -482,8 +482,17 @@ def job_usb_wifi(ssid, password):
     def fn(say):
         import orb_usb
         import make_gift_orb
+        try:
+            port = orb_usb.find_port(None)
+        except SystemExit as e:
+            raise RuntimeError(str(e))
+        # Opening the cable restarts the Orb: never while another program (Make Gift Orb,
+        # Back Up My Orb...) is using it (2026-12-12: it broke a Make Gift Orb run halfway).
+        busy = subprocess.run(["lsof", "-t", port], capture_output=True, text=True).stdout.split()
+        if busy:
+            raise RuntimeError("Another program is using the Orb's USB cable right now (Make Gift Orb?). "
+                               "Wait for it to finish, then try again. Nothing was done.")
         say("Opening the USB cable (this restarts the Orb)...")
-        port = orb_usb.find_port(None)
         orb = orb_usb.Orb(port)
         try:
             orb.wait_up("the Orb", 120)
