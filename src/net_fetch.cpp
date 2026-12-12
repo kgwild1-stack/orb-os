@@ -49,7 +49,11 @@ bool net_fetch_psram(const char *url, const char *userAgent,
     if (!http.begin(cli, url)) return false;
     if (userAgent) http.setUserAgent(userAgent);
 
+    const bool tr = strstr(url, "manifest") != nullptr;   // UPDTRACE: the update check's fetches only
+    if (tr) Serial.printf("[updtrace] net: GET over %s (internal largest %u)\n", secure ? "TLS" : "plain",
+                          (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
     const int code = http.GET();
+    if (tr) Serial.printf("[updtrace] net: answered %d, length %d\n", code, http.getSize());
     if (code != 200) {
         Serial.printf("[net] HTTP %d over %s: %s\n", code, secure ? "TLS" : "plain", url);
         http.end(); return false;
@@ -90,7 +94,9 @@ bool net_fetch_psram(const char *url, const char *userAgent,
             else got = 0;
         }
     }
+    if (tr) Serial.printf("[updtrace] net: body %u bytes, closing\n", (unsigned)got);
     http.end();
+    if (tr) Serial.printf("[updtrace] net: closed\n");
     if (got == 0) {
         // SAY SO. This failed in silence, and "the service is not answering" on the glass was
         // then the only clue, at the times when the service had answered perfectly well and

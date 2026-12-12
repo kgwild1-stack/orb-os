@@ -21,6 +21,7 @@
 #include <time.h>
 #include <memory>
 #include "esp_ota_ops.h"
+#include <esp_heap_caps.h>   // UPDTRACE
 #include "esp_heap_caps.h"
 #include "mbedtls/pk.h"
 #include "mbedtls/sha256.h"
@@ -115,6 +116,17 @@ void setStatus(const char *fmt, ...) {
     va_end(ap);
     Serial.printf("[update] %s\n", s_status);
 }
+// UPDTRACE (debug build, 2026-12-12): one line per step of a check, with the internal heap,
+// to find where the gift4 test Orb's check stops when the manifest carries a looks list.
+void trace(const char *fmt, ...) {
+    char b[160];
+    va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof(b), fmt, ap); va_end(ap);
+    Serial.printf("[updtrace] %lu ms  %s  (internal %u free, largest %u; psram %u free)\n", (unsigned long)millis(), b,
+                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+                  (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL),
+                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+    Serial.flush();
+}
 
 // Update mode's own log, on the card, readable at theorb.local/ota/log. Update mode runs
 // before the screen and with nobody watching, so this is the only record of what it did.
@@ -183,18 +195,24 @@ bool fetch_manifest(Manifest &m) {
     // A fresh query on both, so GitHub's cache (up to 10 minutes) can never hand this Orb a
     // new manifest with an old signature, or keep a just-published one from it (gift4).
     const String q = String("?t=") + String((uint32_t)esp_random(), HEX);
+    trace("fetch manifest.json from %s", b.c_str());   // UPDTRACE
     if (!net_fetch_psram((b + "manifest.json" + q).c_str(), ORB_USER_AGENT, &m.raw, &len, MAX_MANIFEST, 5000, 10000) || !m.raw) {
         setStatus("could not reach the update site");
         return false;
     }
+    trace("manifest.json: %u bytes; fetch manifest.sig", (unsigned)len);   // UPDTRACE
     if (!net_fetch_psram((b + "manifest.sig" + q).c_str(), ORB_USER_AGENT, &sig, &sigLen, MAX_SIG, 5000, 8000) || !sig) {
         setStatus("update site has no signature");
         return false;
     }
+    trace("manifest.sig: %u bytes; verifying", (unsigned)sigLen);   // UPDTRACE
     const bool ok = signature_ok(m.raw, len, sig, sigLen);
     heap_caps_free(sig);
+    trace("signature %s; parsing", ok ? "ok" : "BAD");   // UPDTRACE
     if (!ok) { setStatus("REJECTED: manifest signature does not match this Orb's key"); return false; }
-    if (deserializeJson(m.doc, (const char *)m.raw, len) || (m.doc["format"] | 0) != 1) {
+    const DeserializationError je = deserializeJson(m.doc, (const char *)m.raw, len);   // UPDTRACE: kept the error
+    trace("parsed: %s, %u looks, %u files", je.c_str(), (unsigned)m.doc["looks"].size(), (unsigned)m.doc["files"].size());
+    if (je || (m.doc["format"] | 0) != 1) {
         setStatus("manifest unreadable");
         return false;
     }
@@ -387,9 +405,15 @@ bool dropped(const Manifest &m, const char *slug) {
 bool wants_looks(const Manifest &m, int *addN = nullptr, int *delN = nullptr) {
     if (!sdcard::mounted() || m.doc["looks"].isNull() || !for_this_orb(m)) return false;
     int add = 0, del = 0;
-    for (JsonVariantConst l : m.doc["looks"].as<JsonArrayConst>()) if (!look_current(l)) ++add;
+    int k = 0;   // UPDTRACE
+    for (JsonVariantConst l : m.doc["looks"].as<JsonArrayConst>()) {
+        trace("look %d %s", k++, (const char *)(l["slug"] | "?"));   // UPDTRACE
+        if (!look_current(l)) { ++add; trace("  -> wanted"); }   // UPDTRACE
+    }
     static char inst[theme_select::MAX_THEMES][theme_select::MAX_SLUG_LEN];
+    trace("listing installed looks");   // UPDTRACE
     const int n = theme_select::listInstalled(inst);
+    trace("%d installed; checking which are dropped", n);   // UPDTRACE
     for (int i = 0; i < n; ++i) if (dropped(m, inst[i])) ++del;
     if (addN) *addN = add;
     if (delN) *delN = del;
@@ -641,6 +665,7 @@ bool safe_to_restart(char *why, size_t n) {
 }
 
 void check(bool manual, bool installNow) {
+    trace("check start (%s%s)", manual ? "asked" : "scheduled", installNow ? ", install" : "");   // UPDTRACE
     Manifest m;
     if (!fetch_manifest(m)) return;
     s_seenSeq = m.doc["seq"] | 0;
@@ -648,9 +673,13 @@ void check(bool manual, bool installNow) {
     s_seenWantsFw = wants_firmware(m);
     // The card is shared with the audio task (a chime streams from it), and the SD library is
     // not thread safe: look at it only while holding its lock. Busy for 3 s: try next hour.
+    trace("firmware wanted: %d; taking the card lock", (int)s_seenWantsFw);   // UPDTRACE
     if (!theme_sd::try_lock(3000)) { setStatus("card busy (a chime playing?); will check again"); return; }
+    trace("card lock taken; card files");   // UPDTRACE
     s_seenWantsFiles = wants_files(m);
+    trace("card files wanted: %d; looks", (int)s_seenWantsFiles);   // UPDTRACE
     s_seenWantsLooks = wants_looks(m);
+    trace("looks wanted: %d; releasing the card lock", (int)s_seenWantsLooks);   // UPDTRACE
     theme_sd::unlock();
     confirm_if_due();
     if (pending_verify()) { setStatus("new build still proving itself; no install yet"); return; }
