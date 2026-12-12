@@ -323,6 +323,12 @@ void finish(const char *result) {
 
 void run_update_mode() {
     Serial.println("[update] update mode: the screen stays dark until this finishes");
+    // Join the STRONGEST access point with our network's name, as main.cpp's setup does.
+    // Without this, on a mesh (Kevin's Deco) the first unit heard wins, often a distant one
+    // that nothing can reach (main.cpp, 2026-12-01). Second test, 2026-12-12: update mode got
+    // an address but could not reach the Mac three times running, while normal mode always could.
+    WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
+    WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
     WiFi.mode(WIFI_STA);
     WiFi.begin();                                   // the network saved in NVS
     const uint32_t t0 = millis();
@@ -343,8 +349,8 @@ void run_update_mode() {
     }
     if (!got) {
         char r[200];
-        snprintf(r, sizeof(r), "%s (update mode: address %s after %u ms, 3 tries)", s_status,
-                 WiFi.localIP().toString().c_str(), (unsigned)joinMs);
+        snprintf(r, sizeof(r), "%s (update mode: address %s after %u ms, signal %d dBm via %s, 3 tries)", s_status,
+                 WiFi.localIP().toString().c_str(), (unsigned)joinMs, (int)WiFi.RSSI(), WiFi.BSSIDstr().c_str());
         finish(r); return;
     }
 
