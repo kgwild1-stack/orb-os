@@ -45,13 +45,17 @@ struct CoastFile {
 constexpr int COAST_BUF_SAMPLES = 2048;      // 1,024 points, 4 KB
 int16_t *s_coastBuf = nullptr;
 bool s_coastWarned = false;
+bool s_coastBusy = false;      // the last open found the card busy (try again soon)
 
 bool coast_open(CoastFile &c) {
     const size_t want = COAST_FILE_HEADER + (size_t)COAST_NUM_PTS * 4;
 #ifdef ARDUINO
     if (!s_coastBuf) s_coastBuf = (int16_t *)heap_caps_malloc(COAST_BUF_SAMPLES * 2, MALLOC_CAP_SPIRAM);
     if (!s_coastBuf) return false;
-    theme_sd::lock(); c.locked = true;
+    // Waits at most 0.4 s for the card: the Bell tower holds it for its whole 17 s tune, and the
+    // radar projects on the UI thread. A miss returns false and the radar asks again next poll.
+    if (!theme_sd::try_lock(400)) { s_coastBusy = true; return false; }
+    c.locked = true;
     c.f = SD.open(COAST_FILE, FILE_READ);
     c.ok = c.f && c.f.size() == want && c.f.seek(COAST_FILE_HEADER);
 #else
@@ -153,9 +157,11 @@ static void project_coastline(double centerLat, double centerLon, double rangeKm
     coast_close(cf);
 }
 
-void coastline_project(double homeLat, double homeLon, double rangeKm,
+bool coastline_project(double homeLat, double homeLon, double rangeKm,
                        float cx, float cy, float rOuterPx) {
+    s_coastBusy = false;
     project_coastline(homeLat, homeLon, rangeKm, cx, cy, rOuterPx, s_lines);
+    return !s_coastBusy;   // ota-v1: false only when the card was busy; the caller retries
 }
 
 void coastline_project_into(double centerLat, double centerLon, double rangeKm,

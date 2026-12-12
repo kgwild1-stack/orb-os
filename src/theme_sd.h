@@ -33,5 +33,8 @@ void free(uint8_t *buf);
 // where they always have.
 void lock();
 void unlock();
+// This fork (ota-v1): take the lock only if it frees up within `ms`. For callers on the UI
+// thread that would rather skip a frame than wait out a whole chime.
+bool try_lock(unsigned ms);
 
 } // namespace theme_sd

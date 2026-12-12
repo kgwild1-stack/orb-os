@@ -7,7 +7,9 @@
 #include <lvgl.h>
 #include <vector>
 
-void coastline_project(double homeLat, double homeLon, double rangeKm,
+// ota-v1: false when the card was busy (a chime streaming); call again shortly. A missing
+// coastline file returns true (nothing to retry: there is no coastline to draw).
+bool coastline_project(double homeLat, double homeLon, double rangeKm,
                        float cx, float cy, float rOuterPx);
 
 void coastline_draw(lv_draw_ctx_t *ctx, lv_color_t color, lv_opa_t opa, lv_coord_t width);

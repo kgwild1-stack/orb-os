@@ -53,6 +53,7 @@ constexpr size_t MAX_SIG      = 160;          // a DER P-256 signature is at mos
 constexpr int    MAX_TRIES    = 3;            // installs of one seq before giving up on it
 constexpr uint32_t BOOT_CHECK_MS    = 5UL * 60 * 1000;   // first check, 5 min after power-up
 constexpr uint32_t RECHECK_MS       = 60UL * 60 * 1000;  // then hourly while in the night window
+constexpr uint32_t DAY_RETRY_MS     = 6UL * 60 * 60 * 1000;  // by day, an unreachable site waits this long
 constexpr uint32_t CONFIRM_MIN_MS   = 3UL * 60 * 1000;   // a new build must run this long...
 constexpr uint32_t CONFIRM_ALONE_MS = 15UL * 60 * 1000;  // ...and reach the update site, or run this long
 constexpr int NIGHT_FROM = 2, NIGHT_TO = 5;              // install between 02:00 and 04:59 local
@@ -161,11 +162,11 @@ bool fetch_manifest(Manifest &m) {
     const String b = base();
     size_t len = 0, sigLen = 0;
     uint8_t *sig = nullptr;
-    if (!net_fetch_psram((b + "manifest.json").c_str(), ORB_USER_AGENT, &m.raw, &len, MAX_MANIFEST, 8000, 20000) || !m.raw) {
+    if (!net_fetch_psram((b + "manifest.json").c_str(), ORB_USER_AGENT, &m.raw, &len, MAX_MANIFEST, 5000, 10000) || !m.raw) {
         setStatus("could not reach the update site");
         return false;
     }
-    if (!net_fetch_psram((b + "manifest.sig").c_str(), ORB_USER_AGENT, &sig, &sigLen, MAX_SIG, 8000, 15000) || !sig) {
+    if (!net_fetch_psram((b + "manifest.sig").c_str(), ORB_USER_AGENT, &sig, &sigLen, MAX_SIG, 5000, 8000) || !sig) {
         setStatus("update site has no signature");
         return false;
     }
@@ -475,8 +476,15 @@ void tick() {
     // what is waiting). Inside it: once a night.
     // Inside it: every hour (three tries a night, so one that had to wait for an alarm or a
     // dropped connection gets another chance).
+    // A check runs on the UI thread and can hold the screen for a few seconds when the site
+    // is slow or the internet is down, so by day an unreachable site is retried only every
+    // six hours. At night nobody is watching the clock.
     struct tm t;
-    if ((local_now(t) && t.tm_hour >= NIGHT_FROM && t.tm_hour < NIGHT_TO) || !s_reachedSite) check(false, false);
+    const bool night = local_now(t) && t.tm_hour >= NIGHT_FROM && t.tm_hour < NIGHT_TO;
+    if (night || !s_reachedSite) {
+        check(false, false);
+        if (!night && !s_reachedSite) s_nextCheckMs = millis() + DAY_RETRY_MS;
+    }
 }
 
 const char *status_line() { return s_status; }
