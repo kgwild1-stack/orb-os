@@ -12,6 +12,7 @@
 #include "geo.h"
 #include "adsb_client.h"
 #include "tls_memory.h"
+#include "orb_update.h"        // this fork: Wi-Fi updates (ota-v1)
 #include "route.h"
 #include "route_client.h"
 #include "photo.h"
@@ -2409,7 +2410,9 @@ static String g_sdUpPath;
 // Confined to /themes/. A malformed or hostile request must not be able to scribble
 // over Spy Cam clips, road tiles, or anything else living on the card.
 static bool sd_put_path_ok(const String &p) {
-    return p.startsWith("/themes/") && p.indexOf("..") < 0 && p.length() > 8 && p.length() < 96;
+    // ota-v1: also the card's shared sound and map files (moved out of flash for Wi-Fi updates).
+    const bool area = p.startsWith("/themes/") || p.startsWith("/orb-sounds/") || p.startsWith("/orb-data/");
+    return area && p.indexOf("..") < 0 && p.length() > 8 && p.length() < 96;
 }
 
 // The Orb's own install page: pick a .orb file, watch it land on the card.
@@ -2826,6 +2829,7 @@ void setup() {
     psram_mark("boot start");
     sdcard::begin();
     psram_mark("after sdcard");
+    orb_update::boot_hook();   // this fork: runs a requested Wi-Fi update before anything else loads
 
     if (PIN_LCD_SCLK < 0 || PIN_I2C_SDA < 0) {
         Serial.println("[!] Pins in config.h are still -1. Copy them from the Waveshare demo.");
@@ -3624,6 +3628,7 @@ void setup() {
                           n, (unsigned)sizeof(b));
         g_web.send(200, "application/json", b);
     });
+    orb_update::register_web(g_web);   // this fork: theorb.local/ota
     g_web.on("/sdput", HTTP_POST, handleSdPutDone, handleSdPutUpload);   // Launch Kit pushes theme files here
     // "I am done sending." Without it the install overlay has no way to tell the end of a
     // transfer from the death of one — see update_ui::installed().
@@ -3785,6 +3790,7 @@ void loop() {
     lpT[2] = micros();
     g_wm.process();                 // service the WiFi config portal (non-blocking)
     g_web.handleClient();           // serve the configuration web page
+    orb_update::tick();             // this fork: nightly Wi-Fi update check (cheap unless one is due)
     orb_link::poll();               // answer Orb Studio over the USB cable (bounded, non-blocking)
     lpT[3] = micros();
     // Mid-install, lean into the port instead of the screen. Every chunk needs a round

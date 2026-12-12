@@ -22,6 +22,7 @@ static SemaphoreHandle_t lock_handle() {
 }
 void lock()   { if (SemaphoreHandle_t h = lock_handle()) xSemaphoreTake(h, portMAX_DELAY); }
 void unlock() { if (s_lock) xSemaphoreGive(s_lock); }
+bool try_lock(unsigned ms) { SemaphoreHandle_t h = lock_handle(); return !h || xSemaphoreTake(h, pdMS_TO_TICKS(ms)) == pdTRUE; }   // this fork (ota-v1)
 
 // Releases the card lock however the function leaves, which is six different ways. Taking it
 // by hand and unlocking at each return is how one of those six ends up holding it forever.

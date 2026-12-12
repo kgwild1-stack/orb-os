@@ -22,7 +22,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
 BUILD = os.path.join(ROOT, ".pio", "build", "esp32-s3-amoled-175")
-SLOT = 6553600          # the firmware partition (partitions_16MB_themeart.csv, app0)
+SLOT = 6553600          # one firmware slot (partitions_16MB_ota.csv: app0 and app1 are both this size)
 
 
 def main():
@@ -53,12 +53,24 @@ def main():
     for n in ("bootloader.bin", "partitions.bin", "boot_app0.bin", "firmware.bin"):
         shutil.copyfile(files[n], os.path.join(rel, n))
         sums.append(f"{hashlib.sha256(open(os.path.join(rel, n), 'rb').read()).hexdigest()}  {n}")
+    # gift-v3 on: the card files the firmware reads (chimes, coastline), loaded by make_gift_orb.py.
+    card_src = os.path.join(ROOT, "card-files")
+    for dirpath, _, names in os.walk(card_src):
+        for n in sorted(names):
+            src = os.path.join(dirpath, n)
+            relp = os.path.relpath(src, card_src)
+            dst = os.path.join(rel, "card", relp)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(src, dst)
+            sums.append(f"{hashlib.sha256(open(dst, 'rb').read()).hexdigest()}  card/{relp}")
     open(os.path.join(rel, "SHA256SUMS"), "w").write("\n".join(sums) + "\n")
     try:
         commit = subprocess.run(["git", "-C", ROOT, "rev-parse", "--short", "HEAD"],
                                 capture_output=True, text=True).stdout.strip()
+        branch = subprocess.run(["git", "-C", ROOT, "rev-parse", "--abbrev-ref", "HEAD"],
+                                capture_output=True, text=True).stdout.strip()
     except Exception:
-        commit = "?"
+        commit, branch = "?", "?"
     open(os.path.join(rel, "README.md"), "w").write(f"""# Gift Orb release {name}: {ver}
 
 Every gift Orb is loaded from these four files, never from a fresh build, so later code
@@ -67,7 +79,7 @@ changes cannot creep into the gifts (docs/gift-orb-release.md). Part of this for
 | | |
 |---|---|
 | Version | `{ver}` |
-| Source | branch `gift-v2`, commit `{commit}` |
+| Source | branch `{branch}`, commit `{commit}` |
 | Saved | {datetime.date.today():%Y-%m-%d}, by tools/save_gift_release.py |
 
 ## Where each file goes

@@ -1,0 +1,16 @@
+# ota-v1 (2026-12-12): two firmware slots for Wi-Fi updates (orb_update.cpp).
+#
+# This is Espressif's stock default_16MB.csv with its never-used SPIFFS partition named
+# `themeart` instead (pre-baked look art, theme_art.cpp, which sizes itself from the table).
+# nvs keeps its stock offset and size, so stored Wi-Fi, settings and alarm survive the switch
+# from the one-slot gift-v2 table. Each slot is 6.25 MB; the firmware is ~4.3 MB since the
+# chime recordings and the coastline moved to the card, so ~1.9 MB stays free in each slot.
+# A build guard (scripts/size_guard.py) refuses any firmware over 90% of a slot.
+#
+# Name,   Type, SubType, Offset,  Size, Flags
+nvs,      data, nvs,     0x9000,  0x5000,
+otadata,  data, ota,     0xe000,  0x2000,
+app0,     app,  ota_0,   0x10000, 0x640000,
+app1,     app,  ota_1,   0x650000,0x640000,
+themeart, data, 0x40,    0xc90000,0x360000,
+coredump, data, coredump,0xff0000,0x10000,

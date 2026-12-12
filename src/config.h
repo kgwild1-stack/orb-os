@@ -14,7 +14,10 @@
 // a gift Orb up to date and offer nothing (docs/gift-orb-release.md, step 2). Every gift
 // release keeps a -giftN suffix. THEME_CAPS must never go above Zion's published caps, or
 // Studio refuses his firmware as a downgrade.
-#define FW_VERSION "2.18.01-gift2"   // shown on the web config page + Stats screen
+#define FW_VERSION "2.18.01-gift3"   // shown on the web config page + Stats screen
+// This fork (ota-v1): orders builds for Wi-Fi updates (orb_update.cpp). An Orb installs a
+// signed manifest only when its seq is higher than this. Raise it by one for every release.
+#define FW_UPDATE_SEQ 5
 // Edit pins below: replace every -1 with the value from the Waveshare factory demo
 // (see docs/HARDWARE.md and docs/SETUP.md). Do NOT guess them.
 

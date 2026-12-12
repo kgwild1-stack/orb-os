@@ -26,7 +26,11 @@ What it does, in order (docs/gift-orb-release.md, step 4):
      home location, so a reset Orb would still carry the loading network's password and
      Kevin's town. Nothing of the loading survives this step. With no Wi-Fi saved, the Orb
      starts at the phone setup code, which is what the recipient should see first.
-  5. CHECK, over USB, and write one line per check to releases/gift-v2/log/<MAC>.txt.
+  5. CHECK, over USB, and write one line per check to releases/<release>/log/<MAC>.txt.
+
+  gift-v3 on (Wi-Fi updates): step 3 also puts the release's card files (chimes, coastline)
+  on the memory card, and asks the Orb to check its update site, which proves it can reach
+  GitHub, verify Kevin's signature, and finds every card file in place.
 
 Double-click "Make Gift Orb.command" in the Orb Workshop folder rather than typing this: it
 saves the release the first time, asks for the loading Wi-Fi once, and loads Orb after Orb.
@@ -48,6 +52,8 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
+import uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
@@ -136,6 +142,65 @@ def join_wifi(orb, ssid, password):
     sys.exit(f"The Orb did not get onto {ssid}.")
 
 
+def put_card_file(base, sdpath, data):
+    """One card file (e.g. /orb-sounds/westminster.pcm) to the Orb's /sdput."""
+    boundary = uuid.uuid4().hex
+    name = sdpath.rsplit("/", 1)[-1]
+    body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"f\"; filename=\"{name}\"\r\n"
+            f"Content-Type: application/octet-stream\r\n\r\n").encode() + data + f"\r\n--{boundary}--\r\n".encode()
+    for attempt in range(3):
+        try:
+            st, out = load_looks.request(f"{base}/sdput?path={urllib.parse.quote(sdpath)}", body,
+                                         {"Content-Type": f"multipart/form-data; boundary={boundary}"}, timeout=180)
+            if st == 200: return True
+            raise RuntimeError(f"{st} {out[:80]!r}")
+        except Exception as e:
+            if attempt == 2: say(f"  {sdpath} FAILED: {e}"); return False
+            say(f"    retrying {sdpath} ({e})"); time.sleep(2)
+
+
+def card_files(release):
+    """[(sd path, bytes)] for the release's card/ folder (gift-v3 on; none before)."""
+    root = os.path.join(release, "card")
+    out = []
+    for dirpath, _, names in os.walk(root):
+        for n in sorted(names):
+            p = os.path.join(dirpath, n)
+            out.append(("/" + os.path.relpath(p, root).replace(os.sep, "/"), open(p, "rb").read()))
+    return out
+
+
+def update_status(base, check=False):
+    """The Orb's /ota/status, after asking it to check its update site if check is set."""
+    try:
+        if check:
+            load_looks.request(base + "/ota/check", b"", timeout=20)
+            time.sleep(15)
+        _, raw = load_looks.request(base + "/ota/status", timeout=20)
+        return json.loads(raw)
+    except Exception as e:
+        return {"error": str(e)}
+
+
+def wait_reachable(base, secs=240):
+    """Wait until this Mac can reach the Orb over Wi-Fi. On Kevin's Deco mesh a device that has
+    just joined reaches the internet at once, but other computers on the network cannot reach
+    it for a minute or more (2026-12-12: the first gift-v3 run timed out here)."""
+    t0 = time.time()
+    last = 0
+    while time.time() - t0 < secs:
+        try:
+            load_looks.request(base + "/themes.json", timeout=5)
+            if time.time() - t0 > 5: say(f"  reachable after {time.time() - t0:.0f} s")
+            return True
+        except Exception:
+            if time.time() - last > 30:
+                say(f"  waiting for the Orb to answer on Wi-Fi ({time.time() - t0:.0f} s)...")
+                last = time.time()
+            time.sleep(3)
+    return False
+
+
 def load(base, gifts, orb):
     """Send what is missing and replace what changed. Returns the looks that failed."""
     _, raw = load_looks.request(base + "/themes.json", timeout=20)
@@ -155,7 +220,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--wifi", help="the loading network's name (asked for if left out)")
     ap.add_argument("--look", default="Aviator", help="the starting look, by name (default Aviator)")
-    ap.add_argument("--release", default=os.path.join(ROOT, "releases", "gift-v2"))
+    ap.add_argument("--release", default=os.path.join(ROOT, "releases", "gift-v3"))
     ap.add_argument("--looks", default=os.path.join(ROOT, "theme-backups"), help="folder of the gift set's .orb files")
     ap.add_argument("--port")
     a = ap.parse_args()
@@ -188,6 +253,9 @@ def main():
     say(f"  on Wi-Fi at {ip}")
 
     say("3. Looks")
+    if not wait_reachable(f"http://{ip}"):
+        sys.exit(f"This Mac could not reach the Orb at {ip} over Wi-Fi for 4 minutes. Is this Mac on {ssid}? "
+                 "Plug the Orb in again and press Return to retry.")
     load(f"http://{ip}", gifts, orb)
     if (orb.cmd("themes") or {}).get("active") != start:
         orb.cmd(f"theme {start}")
@@ -197,6 +265,18 @@ def main():
         if t["slug"] not in gifts:
             r = orb.cmd(f"delete {t['slug']}", wait=20) or {}
             say(f"  removed {t['name']} ({t['slug']})" if r.get("ok") else f"  could not remove {t['slug']}: {r}")
+
+    cards = card_files(a.release)
+    upd = {}
+    if cards:
+        say(f"3b. Card files ({len(cards)}: chimes and coastline)")
+        sent = sum(put_card_file(f"http://{ip}", p, d) for p, d in cards)
+        try: load_looks.request(f"http://{ip}/installed", b"", timeout=20)
+        except Exception: pass
+        say(f"  sent {sent} of {len(cards)}")
+        say("3c. Asking the Orb to check its update site (GitHub)")
+        upd = update_status(f"http://{ip}", check=True)
+        say(f"  {upd.get('status', upd.get('error', 'no answer'))}")
 
     say("4. Starting state (settings memory overwritten whole)")
     orb.close()
@@ -231,6 +311,14 @@ def main():
     check("screens", shown == SCREEN_NAMES, ", ".join(x["name"] for x in ap_.get("apps", []) if not x.get("hidden")))
     m = orb.cmd("mem") or {}
     check("internal memory", m.get("largest", 0) >= 16000, f"free {m.get('free')}, largest block {m.get('largest')}")
+    if cards:   # gift-v3 on: Wi-Fi updates (measured in step 3c, while the loading Wi-Fi was up)
+        st = upd.get("status", "")
+        check("update site reached, signature verified", upd.get("site_seq", 0) > 0 and "REJECT" not in st,
+              f"{st} ({upd.get('site', '?')})")
+        check("card files in place (chimes, coastline)", upd.get("wants_files") is False,
+              "all present" if upd.get("wants_files") is False else str(upd.get("wants_files", "unknown")))
+        check("started in update slot app0, not proving", upd.get("slot") == "app0" and not upd.get("proving"),
+              f"{upd.get('slot')}, proving {upd.get('proving')}")
 
     passed = all(ok for _, ok, _ in checks)
     logdir = os.path.join(a.release, "log")
