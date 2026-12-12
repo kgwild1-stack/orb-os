@@ -396,10 +396,15 @@ void run_update_mode() {
          WiFi.BSSIDstr().c_str(), (unsigned)joinMs);
     probe_connections();
 
-    // Three tries, a few seconds apart, before giving up for tonight.
+    // Keep trying for about three minutes before giving up for tonight: the fourth test
+    // (2026-12-12) reached the router and the internet at once, but a computer on the same
+    // network did not answer for the first ~45 s after the Orb restarted. Nobody watches a
+    // dark clock at 3 a.m., so patience costs nothing.
+    static const uint16_t WAIT_S[] = {3, 5, 10, 15, 20, 30, 40, 50};
+    constexpr int TRIES = (int)(sizeof(WAIT_S) / sizeof(WAIT_S[0])) + 1;
     Manifest m;
     bool got = false;
-    for (int attempt = 1; attempt <= 3 && !got; ++attempt) {
+    for (int attempt = 1; attempt <= TRIES && !got; ++attempt) {
         got = fetch_manifest(m);
         ulog("manifest try %d: %s", attempt, got ? "verified" : s_status);
         if (!got) {                                       // what HTTP itself says, for the log
@@ -414,12 +419,12 @@ void run_update_mode() {
                 }
             }
         }
-        if (!got && attempt < 3) { m.doc.clear(); if (m.raw) { heap_caps_free(m.raw); m.raw = nullptr; } delay(3000); }
+        if (!got && attempt < TRIES) { m.doc.clear(); if (m.raw) { heap_caps_free(m.raw); m.raw = nullptr; } delay(WAIT_S[attempt - 1] * 1000UL); }
     }
     if (!got) {
         char r[200];
-        snprintf(r, sizeof(r), "%s (update mode: address %s after %u ms, signal %d dBm via %s, 3 tries)", s_status,
-                 WiFi.localIP().toString().c_str(), (unsigned)joinMs, (int)WiFi.RSSI(), WiFi.BSSIDstr().c_str());
+        snprintf(r, sizeof(r), "%s (update mode: address %s after %u ms, signal %d dBm via %s, %d tries)", s_status,
+                 WiFi.localIP().toString().c_str(), (unsigned)joinMs, (int)WiFi.RSSI(), WiFi.BSSIDstr().c_str(), TRIES);
         finish(r); return;
     }
 
