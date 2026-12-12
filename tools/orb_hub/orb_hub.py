@@ -110,6 +110,34 @@ def orb_get(addr, path, timeout=10, data=None):
 def orb_json(addr, path, timeout=10):
     return json.loads(orb_get(addr, path, timeout))
 
+def orb_press(addr, path, timeout=20):
+    """Press one of the Orb's /ota buttons (check, install). The Orb answers at once with a
+    redirect to /ota and only then starts the work, ON the thread that serves its pages
+    (orb_update.cpp tick), so following the redirect waits for the whole GitHub check. The
+    first real Try on test Orb (2026-12-12 14:40) timed out exactly that way. So: no redirect."""
+    import http.client
+    host, _, port = addr.partition(":")
+    c = http.client.HTTPConnection(host, int(port or 80), timeout=timeout)
+    try:
+        c.request("POST", path, body=b"", headers={"Content-Length": "0"})
+        r = c.getresponse()
+        r.read()
+        if r.status not in (200, 302, 303):
+            raise RuntimeError(f"the Orb answered {r.status} to {path}")
+    finally:
+        c.close()
+
+def orb_status(addr, minutes=3):
+    """/ota/status, waiting while the Orb is busy (a check holds its web server for a while)."""
+    t0, last = time.time(), None
+    while time.time() - t0 < minutes * 60:
+        try:
+            return orb_json(addr, "/ota/status", 10)
+        except Exception as e:
+            last = e
+            time.sleep(5)
+    raise RuntimeError(f"the test Orb stopped answering ({last})")
+
 # ---- looks library ----------------------------------------------------------------------------
 def read_orb(b):
     if b[:8] != b"ORBTHM01":
@@ -368,9 +396,9 @@ def install_on_test(s, looks, say):
     # It must see the new manifest first (GitHub's cache can lag behind for a minute)
     t0 = time.time()
     while True:
-        orb_get(addr, "/ota/check", 20, b"")
+        orb_press(addr, "/ota/check")
         time.sleep(12)
-        st = orb_json(addr, "/ota/status", 10)
+        st = orb_status(addr)
         if st.get("wants_looks") or st.get("wants_files") or st.get("wants_firmware"):
             break
         if "REJECT" in st.get("status", ""):
@@ -381,7 +409,7 @@ def install_on_test(s, looks, say):
             return addr
         time.sleep(10)
     say(f"The test Orb sees it: {st.get('status')}")
-    orb_get(addr, "/ota/install", 20, b"")
+    orb_press(addr, "/ota/install")
     say("Installing: the Orb restarts, downloads, and restarts again. Its screen stays dark meanwhile.")
     t0 = time.time()
     time.sleep(20)
@@ -397,13 +425,13 @@ def install_on_test(s, looks, say):
         raise RuntimeError("The test Orb did not come back within 30 minutes")
     say(f"Back after {time.time() - t0:.0f} s. The Orb says: {st.get('last')}")
     # Verify: what is on its card, and does it itself say it now matches (theme.json hashes)?
-    th = orb_json(addr, "/themes.json", 10)
+    th = orb_json(addr, "/themes.json", 20)
     on = {t["slug"] for t in th.get("themes", [])}
     missing = [x for x in looks if x not in on]
     stale = [x for x in set(s["ever"]) - set(looks) if x in on]
-    orb_get(addr, "/ota/check", 20, b"")
+    orb_press(addr, "/ota/check")
     time.sleep(15)
-    st = orb_json(addr, "/ota/status", 10)
+    st = orb_status(addr)
     ok = not missing and not stale and not st.get("wants_looks") and not st.get("wants_files")
     lib = library()
     say(f"Looks on the test Orb: {len(on)}" + (f"; MISSING {', '.join(lib[x]['name'] for x in missing)}" if missing else "")
