@@ -175,8 +175,17 @@ bool signature_ok(const uint8_t *msg, size_t len, const uint8_t *sig, size_t sig
 // }
 // A url without "://" is relative to the manifest. Signed byte for byte as served, in
 // manifest.sig (raw DER) beside it.
+// The parsed manifest lives in PSRAM. With a looks list (32 entries, ~11 KB of JSON) the
+// default allocator took ~13 KB of INTERNAL heap, the one the Wi-Fi/TLS buffers, file locks
+// and screens share and that is already short (2026-12-12 trace: 49.5 KB -> 36.6 KB free).
+struct PsramJsonAllocator : ArduinoJson::Allocator {
+    void *allocate(size_t n) override { return heap_caps_malloc(n, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT); }
+    void deallocate(void *p) override { heap_caps_free(p); }
+    void *reallocate(void *p, size_t n) override { return heap_caps_realloc(p, n, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT); }
+};
+PsramJsonAllocator s_psramJson;
 struct Manifest {
-    JsonDocument doc;
+    JsonDocument doc{&s_psramJson};
     uint8_t *raw = nullptr;
     ~Manifest() { if (raw) heap_caps_free(raw); }
 };
@@ -401,6 +410,10 @@ bool dropped(const Manifest &m, const char *slug) {
     for (JsonVariantConst r : m.doc["remove"].as<JsonArrayConst>()) if (!strcmp(r | "", slug)) return true;
     return false;
 }
+bool installed_and_dropped(const Manifest &m, const char *slug) {
+    if (!safe_name(slug, true) || listed(m, slug)) return false;   // listed wins, whatever "remove" says
+    return SD.exists((String("/themes/") + slug + "/_installed").c_str());
+}
 // How many looks to add or replace, and how many to remove.
 bool wants_looks(const Manifest &m, int *addN = nullptr, int *delN = nullptr) {
     if (!sdcard::mounted() || m.doc["looks"].isNull() || !for_this_orb(m)) return false;
@@ -410,11 +423,12 @@ bool wants_looks(const Manifest &m, int *addN = nullptr, int *delN = nullptr) {
         trace("look %d %s", k++, (const char *)(l["slug"] | "?"));   // UPDTRACE
         if (!look_current(l)) { ++add; trace("  -> wanted"); }   // UPDTRACE
     }
-    static char inst[theme_select::MAX_THEMES][theme_select::MAX_SLUG_LEN];
-    trace("listing installed looks");   // UPDTRACE
-    const int n = theme_select::listInstalled(inst);
-    trace("%d installed; checking which are dropped", n);   // UPDTRACE
-    for (int i = 0; i < n; ++i) if (dropped(m, inst[i])) ++del;
+    // Dropped looks come from the manifest's "remove" list, checked by name on the card, NOT
+    // from listing the card's /themes folder: theme_select::listInstalled() never returned
+    // when called here, under the card lock, on the loop task (2026-12-12 trace; froze the
+    // gift4 test Orb twice). Only a look named in "remove" is ever deleted anyway.
+    for (JsonVariantConst r : m.doc["remove"].as<JsonArrayConst>()) if (installed_and_dropped(m, r | "")) ++del;
+    trace("%d to remove", del);   // UPDTRACE
     if (addN) *addN = add;
     if (delN) *delN = del;
     return add || del;
@@ -470,14 +484,16 @@ void install_looks(const Manifest &m, int &added, int &removed, int &failed) {
         w.end();
         ulog("worn look %s is being removed: now wearing %s", worn.c_str(), next.c_str());
     }
-    static char inst[theme_select::MAX_THEMES][theme_select::MAX_SLUG_LEN];
-    const int n = theme_select::listInstalled(inst);
-    for (int i = 0; i < n; ++i) {
-        if (!dropped(m, inst[i])) continue;
-        if (theme_select::removeInstalled(inst[i])) { ++removed; ulog("look %s removed", inst[i]); }
+    // From the "remove" list by name, not by listing /themes (see wants_looks).
+    for (JsonVariantConst r : m.doc["remove"].as<JsonArrayConst>()) {
+        const char *slug = r | "";
+        if (!installed_and_dropped(m, slug)) continue;
+        if (theme_select::removeInstalled(slug)) { ++removed; ulog("look %s removed", slug); }
+        else ulog("look %s could not be removed", slug);
     }
     for (JsonVariantConst l : m.doc["looks"].as<JsonArrayConst>()) {
         if (look_current(l)) continue;
+        ulog("installing look %s", (const char *)(l["slug"] | "?"));   // UPDTRACE
         if (install_look(l)) ++added; else { ++failed; ulog("look %s FAILED: %s", (const char *)(l["slug"] | "?"), s_status); }
     }
 }
