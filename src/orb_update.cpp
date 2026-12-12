@@ -444,9 +444,11 @@ void run_update_mode() {
         finish(r); return;
     }
     const uint32_t seq = m.doc["seq"] | 0;
-    if (g.trySeq == seq) ++g.tryCount; else { g.trySeq = seq; g.tryCount = 1; }
-    save();
     if (!install_firmware(m)) { finish(s_status); return; }
+    // Counted only once the new build is fully written and set to start: a download that a
+    // power cut or a dropped connection stopped is not a try (test, 2026-12-12). finish()
+    // saves this before the restart into the new build.
+    if (g.trySeq == seq) ++g.tryCount; else { g.trySeq = seq; g.tryCount = 1; }
     char r[160];
     snprintf(r, sizeof(r), "installed %s (seq %u), try %u; restarting into it", (const char *)(m.doc["version"] | "?"),
              (unsigned)seq, (unsigned)g.tryCount);
