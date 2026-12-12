@@ -6,6 +6,8 @@
 #include "net_fetch.h"
 #include "alarm.h"
 #include "orb_timer.h"
+#include "theme_select.h"
+#include "theme_sd.h"
 
 #include <Arduino.h>
 #include <WiFi.h>
@@ -48,7 +50,7 @@ static const char PUBLIC_KEY_PEM[] =
     "xHSZb7l71IDHi9+ovVotxKd3EGHo7iCoYf2S0uR0CLQKFEyB0wKh48tlHg==\n"
     "-----END PUBLIC KEY-----\n";
 
-constexpr size_t MAX_MANIFEST = 16 * 1024;
+constexpr size_t MAX_MANIFEST = 48 * 1024;   // gift4: the looks list (~200 bytes a look)
 constexpr size_t MAX_SIG      = 160;          // a DER P-256 signature is at most 72 bytes
 constexpr int    MAX_TRIES    = 3;            // installs of one seq before giving up on it
 constexpr uint32_t BOOT_CHECK_MS    = 5UL * 60 * 1000;   // first check, 5 min after power-up
@@ -104,7 +106,7 @@ bool     s_checkNow = false, s_installNow = false;
 bool     s_reachedSite = false;      // a signed manifest was fetched and verified this boot
 uint32_t s_seenSeq = 0;              // seq of the last verified manifest
 String   s_seenVersion;
-bool     s_seenWantsFw = false, s_seenWantsFiles = false;
+bool     s_seenWantsFw = false, s_seenWantsFiles = false, s_seenWantsLooks = false;
 bool     s_proving = false;          // running a new build not yet confirmed (read once at boot)
 
 void setStatus(const char *fmt, ...) {
@@ -178,11 +180,14 @@ bool fetch_manifest(Manifest &m) {
     const String b = base();
     size_t len = 0, sigLen = 0;
     uint8_t *sig = nullptr;
-    if (!net_fetch_psram((b + "manifest.json").c_str(), ORB_USER_AGENT, &m.raw, &len, MAX_MANIFEST, 5000, 10000) || !m.raw) {
+    // A fresh query on both, so GitHub's cache (up to 10 minutes) can never hand this Orb a
+    // new manifest with an old signature, or keep a just-published one from it (gift4).
+    const String q = String("?t=") + String((uint32_t)esp_random(), HEX);
+    if (!net_fetch_psram((b + "manifest.json" + q).c_str(), ORB_USER_AGENT, &m.raw, &len, MAX_MANIFEST, 5000, 10000) || !m.raw) {
         setStatus("could not reach the update site");
         return false;
     }
-    if (!net_fetch_psram((b + "manifest.sig").c_str(), ORB_USER_AGENT, &sig, &sigLen, MAX_SIG, 5000, 8000) || !sig) {
+    if (!net_fetch_psram((b + "manifest.sig" + q).c_str(), ORB_USER_AGENT, &sig, &sigLen, MAX_SIG, 5000, 8000) || !sig) {
         setStatus("update site has no signature");
         return false;
     }
@@ -326,6 +331,133 @@ bool install_firmware(const Manifest &m) {
     return true;
 }
 
+// ---- looks (gift4) ---------------------------------------------------------------------
+// The manifest's "looks" is THE set every Orb carries, from the Orb Hub on Kevin's Mac:
+//   "looks": [{"slug":"aviator-eyl2","name":"Aviator","check":"<sha256 of its theme.json>",
+//              "index":"looks/aviator-eyl2/files.json","index_sha256":"..."}],
+//   "remove":   ["old-slug", ...]                  (looks Kevin dropped in the Hub)
+//   "replaces": {"old-slug":"new-slug"}            (optional: who takes a removed look's place)
+// A look's files.json lists [{"name","size","sha256"}], urls relative to that json. Its own
+// SHA-256 is in the signed manifest, so every byte of a look is still tied to Kevin's key.
+// A look is wanted when it is missing or its theme.json differs (theme.json carries a hash of
+// every file, the same test tools/load_looks.py uses). Only a look named in "remove" is ever
+// deleted: a look the recipient added from their phone is theirs and stays. No "looks" key:
+// the card's looks are left alone (older manifests).
+bool safe_name(const char *s, bool slug) {
+    if (!s || !*s || strlen(s) >= (slug ? (size_t)theme_select::MAX_SLUG_LEN : 48)) return false;
+    for (const char *p = s; *p; ++p) {
+        const char c = *p;
+        const bool ok = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' ||
+                        (!slug && ((c >= 'A' && c <= 'Z') || c == '_' || c == '.'));
+        if (!ok) return false;
+    }
+    return !strstr(s, "..");
+}
+bool file_sha_eq(const String &path, const char *hex) {
+    File f = SD.open(path.c_str(), FILE_READ);
+    if (!f) return false;
+    uint8_t buf[512];
+    mbedtls_sha256_context sh;
+    mbedtls_sha256_init(&sh);
+    mbedtls_sha256_starts(&sh, 0);
+    int n;
+    while ((n = f.read(buf, sizeof(buf))) > 0) mbedtls_sha256_update(&sh, buf, n);
+    f.close();
+    uint8_t h[32];
+    mbedtls_sha256_finish(&sh, h);
+    mbedtls_sha256_free(&sh);
+    return sha256_hex_eq(h, hex);
+}
+bool look_current(JsonVariantConst l) {
+    const char *slug = l["slug"] | "";
+    if (!safe_name(slug, true)) return true;              // never act on a name we would not trust
+    const String dir = String("/themes/") + slug;
+    return SD.exists((dir + "/_installed").c_str()) && file_sha_eq(dir + "/theme.json", l["check"] | "");
+}
+bool listed(const Manifest &m, const char *slug) {
+    for (JsonVariantConst l : m.doc["looks"].as<JsonArrayConst>()) if (!strcmp(l["slug"] | "", slug)) return true;
+    return false;
+}
+bool dropped(const Manifest &m, const char *slug) {
+    if (listed(m, slug)) return false;                     // listed wins, whatever "remove" says
+    for (JsonVariantConst r : m.doc["remove"].as<JsonArrayConst>()) if (!strcmp(r | "", slug)) return true;
+    return false;
+}
+// How many looks to add or replace, and how many to remove.
+bool wants_looks(const Manifest &m, int *addN = nullptr, int *delN = nullptr) {
+    if (!sdcard::mounted() || m.doc["looks"].isNull() || !for_this_orb(m)) return false;
+    int add = 0, del = 0;
+    for (JsonVariantConst l : m.doc["looks"].as<JsonArrayConst>()) if (!look_current(l)) ++add;
+    static char inst[theme_select::MAX_THEMES][theme_select::MAX_SLUG_LEN];
+    const int n = theme_select::listInstalled(inst);
+    for (int i = 0; i < n; ++i) if (dropped(m, inst[i])) ++del;
+    if (addN) *addN = add;
+    if (delN) *delN = del;
+    return add || del;
+}
+bool install_look(JsonVariantConst l) {
+    const char *slug = l["slug"] | "";
+    const String dir = String("/themes/") + slug;
+    const String base_url = abs_url(l["index"] | "");
+    const String root = base_url.substring(0, base_url.lastIndexOf('/') + 1);
+    // Its file list, checked against the signed manifest.
+    String idx;
+    if (!download(base_url, (size_t)(l["index_size"] | 0), l["index_sha256"] | "",
+                  [&](const uint8_t *b, size_t n) { idx.concat((const char *)b, n); return true; }, slug)) return false;
+    JsonDocument d;
+    if (deserializeJson(d, idx)) { setStatus("%s: file list unreadable", slug); return false; }
+    if (!make_dirs(dir + "/x")) { setStatus("%s: cannot make its folder", slug); return false; }
+    SD.remove((dir + "/_installed").c_str());               // invisible until every file is in
+    for (JsonVariantConst f : d.as<JsonArrayConst>()) {
+        const char *name = f["name"] | "";
+        if (!safe_name(name, false) || !strcmp(name, "_installed")) continue;
+        const String path = dir + "/" + name;
+        if (SD.exists(path.c_str()) && file_sha_eq(path, f["sha256"] | "")) continue;   // already right
+        File out = SD.open(path.c_str(), FILE_WRITE);
+        if (!out) { setStatus("%s: cannot write %s", slug, name); return false; }
+        const bool ok = download(root + name, (size_t)(f["size"] | 0), f["sha256"] | "",
+                                 [&](const uint8_t *b, size_t n) { return out.write(b, n) == n; }, name);
+        out.close();
+        if (!ok) return false;
+        delay(1);
+    }
+    File mk = SD.open((dir + "/_installed").c_str(), FILE_WRITE);
+    if (!mk) return false;
+    mk.print("installed\n");
+    mk.close();
+    ulog("look %s installed (%s)", slug, (const char *)(l["name"] | ""));
+    return true;
+}
+// Remove first (frees room under the 32-look limit), then add. A worn look that is going
+// away hands over to its replacement before it is removed, so nobody wakes to a blank face.
+void install_looks(const Manifest &m, int &added, int &removed, int &failed) {
+    added = removed = failed = 0;
+    if (!sdcard::mounted() || m.doc["looks"].isNull() || !for_this_orb(m)) return;
+    Preferences p;
+    p.begin("capsuleradar", true);
+    String worn = p.getString("themeSlug", "");
+    p.end();
+    if (worn.length() && dropped(m, worn.c_str())) {
+        String next = (const char *)(m.doc["replaces"][worn.c_str()] | "");
+        if (!next.length() || !listed(m, next.c_str())) next = (const char *)(m.doc["looks"][0]["slug"] | "");
+        Preferences w;
+        w.begin("capsuleradar", false);
+        w.putString("themeSlug", next);
+        w.end();
+        ulog("worn look %s is being removed: now wearing %s", worn.c_str(), next.c_str());
+    }
+    static char inst[theme_select::MAX_THEMES][theme_select::MAX_SLUG_LEN];
+    const int n = theme_select::listInstalled(inst);
+    for (int i = 0; i < n; ++i) {
+        if (!dropped(m, inst[i])) continue;
+        if (theme_select::removeInstalled(inst[i])) { ++removed; ulog("look %s removed", inst[i]); }
+    }
+    for (JsonVariantConst l : m.doc["looks"].as<JsonArrayConst>()) {
+        if (look_current(l)) continue;
+        if (install_look(l)) ++added; else { ++failed; ulog("look %s FAILED: %s", (const char *)(l["slug"] | "?"), s_status); }
+    }
+}
+
 // ---- update mode -----------------------------------------------------------------------
 void finish(const char *result) {
     ulog("result: %s", result);
@@ -439,8 +571,14 @@ void run_update_mode() {
     }
     if (filesFailed) { char r[200]; snprintf(r, sizeof(r), "card files: %d failed (%s)", filesFailed, s_status); finish(r); return; }
 
+    // Then the looks (gift4), before any firmware: a look that fails stays invisible and is
+    // tried again next time; the firmware step does not depend on it.
+    int lAdd = 0, lDel = 0, lFail = 0;
+    install_looks(m, lAdd, lDel, lFail);
+
     if (!wants_firmware(m)) {
-        char r[120]; snprintf(r, sizeof(r), "card files installed: %d; firmware already current", filesDone);
+        char r[200]; snprintf(r, sizeof(r), "card files: %d; looks: %d added, %d removed%s; firmware already current",
+                              filesDone, lAdd, lDel, lFail ? ", some FAILED (retried next time)" : "");
         finish(r); return;
     }
     const uint32_t seq = m.doc["seq"] | 0;
@@ -508,10 +646,15 @@ void check(bool manual, bool installNow) {
     s_seenSeq = m.doc["seq"] | 0;
     s_seenVersion = (const char *)(m.doc["version"] | "");
     s_seenWantsFw = wants_firmware(m);
+    // The card is shared with the audio task (a chime streams from it), and the SD library is
+    // not thread safe: look at it only while holding its lock. Busy for 3 s: try next hour.
+    if (!theme_sd::try_lock(3000)) { setStatus("card busy (a chime playing?); will check again"); return; }
     s_seenWantsFiles = wants_files(m);
+    s_seenWantsLooks = wants_looks(m);
+    theme_sd::unlock();
     confirm_if_due();
     if (pending_verify()) { setStatus("new build still proving itself; no install yet"); return; }
-    if (!s_seenWantsFw && !s_seenWantsFiles) {
+    if (!s_seenWantsFw && !s_seenWantsFiles && !s_seenWantsLooks) {
         setStatus("up to date (this %s seq %u; site seq %u%s)", FW_VERSION, (unsigned)FW_UPDATE_SEQ, (unsigned)s_seenSeq,
                   for_this_orb(m) ? "" : ", not for this Orb");
         return;
@@ -519,12 +662,12 @@ void check(bool manual, bool installNow) {
     struct tm t;
     const bool night = local_now(t) && t.tm_hour >= NIGHT_FROM && t.tm_hour < NIGHT_TO;
     if (!installNow && !night) {
-        setStatus("update ready (%s); will install tonight", s_seenWantsFw ? s_seenVersion.c_str() : "card files");
+        setStatus("update ready (%s); will install tonight", s_seenWantsFw ? s_seenVersion.c_str() : s_seenWantsLooks ? "looks" : "card files");
         return;
     }
     char why[64];
     if (!safe_to_restart(why, sizeof(why))) { setStatus("update ready, waiting: %s", why); return; }
-    setStatus("installing %s: restarting into update mode", s_seenWantsFw ? s_seenVersion.c_str() : "card files");
+    setStatus("installing %s: restarting into update mode", s_seenWantsFw ? s_seenVersion.c_str() : s_seenWantsLooks ? "looks" : "card files");
     g.pending = 1;
     save();
     delay(500);
@@ -627,6 +770,7 @@ void register_web(WebServer &web) {
         d["site_seq"] = s_seenSeq;
         d["wants_firmware"] = s_seenWantsFw;
         d["wants_files"] = s_seenWantsFiles;
+        d["wants_looks"] = s_seenWantsLooks;
         String out;
         serializeJson(d, out);
         web.send(200, "application/json", out);

@@ -1,0 +1,663 @@
+#!/usr/bin/env python3
+"""Orb Hub: Kevin's one place to decide what every Orb carries, try it on the test Orb, and
+send it to everyone. Runs on the Mac, in the browser, at http://127.0.0.1:8770.
+
+Double-click "Orb Hub.command" in the orb folder. Nothing here runs on its own.
+
+  Looks     the set every Orb carries (at most 32). Remove, swap, add .orb files you
+            downloaded. Removed looks stay in the library (Orb Hub Data/library); nothing
+            is ever deleted from the Mac.
+  Software  which firmware the update site offers (what is there now, or a newer build
+            made by "Make Update Release").
+  Features  switches for later features. Shown, not working yet.
+  Orbs      the Orbs made by Make Gift Orb, from their logs.
+
+Publishing (the only thing that changes anything outside this Mac):
+  1. "Try on test Orb": the update site gets the new set with "only": [test Orb MAC], so
+     every other Orb ignores it. The Hub asks the test Orb to install now, waits for it to
+     come back, and checks that the Orb itself says it now matches.
+  2. "Send to everyone": the same thing again without "only". Orbs pick it up overnight
+     (2 to 5 a.m.), never near an alarm or a running timer.
+  "Put it back": the last set sent to everyone goes back to the test Orb.
+
+Every publish is signed with Kevin's key (Orb Update Key, never leaves this Mac), committed
+to the main branch in "Orb Software - site", and pushed to origin (GitHub Pages serves it).
+Never pushes to upstream; never runs Zion's publish tools. Part of this fork.
+"""
+import base64
+import datetime
+import hashlib
+import http.server
+import json
+import os
+import random
+import re
+import shutil
+import socketserver
+import struct
+import subprocess
+import sys
+import threading
+import time
+import traceback
+import urllib.parse
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+WORK = os.path.abspath(os.path.join(HERE, "..", ".."))          # Orb Software - update work
+ORB = os.path.dirname(WORK)                                       # ~/orb
+MAIN = os.path.join(ORB, "Orb Software")
+SITE = os.path.join(ORB, "Orb Software - site")                   # worktree on main
+KEY = os.path.join(ORB, "Orb Update Key", "orb-update-private.pem")
+PUB = os.path.join(ORB, "Orb Update Key", "orb-update-public.pem")
+DATA = os.path.join(ORB, "Orb Hub Data")
+LIB = os.path.join(DATA, "library")
+STATE = os.path.join(DATA, "hub.json")
+LOG = os.path.join(DATA, "hub-log.txt")
+ON_EVERY = os.path.join(DATA, "on every Orb")    # the set sent to everyone, as .orb files: Make Gift Orb loads this
+SITE_URL = "https://kgwild1-stack.github.io/orb-os/updates/"
+PORT = 8770
+MAX_LOOKS = 32
+TEST_MAC = "C4:9E:7E:0A:FD:E0"
+sys.path.insert(0, os.path.join(WORK, "tools"))
+
+# ---- small helpers --------------------------------------------------------------------------
+def now():
+    return datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+def log(line):
+    os.makedirs(DATA, exist_ok=True)
+    with open(LOG, "a") as f:
+        f.write(f"{now()}  {line}\n")
+
+def run(cmd, cwd=None, check=True):
+    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+    if check and r.returncode != 0:
+        raise RuntimeError(f"{' '.join(cmd[:3])} failed: {(r.stderr or r.stdout).strip()[:400]}")
+    return r
+
+def git(*args, check=True):
+    return run(["git", "-c", "user.name=Orb Hub", "-c", "user.email=kgwild1-stack@users.noreply.github.com",
+                *args], cwd=SITE, check=check)
+
+def curl(url, timeout=20):
+    """HTTPS through the Mac's own curl (system certificates; Python's may be missing)."""
+    r = subprocess.run(["curl", "-sfL", "--max-time", str(timeout), url], capture_output=True)
+    if r.returncode != 0:
+        raise RuntimeError(f"could not fetch {url} (curl {r.returncode})")
+    return r.stdout
+
+def orb_get(addr, path, timeout=10, data=None):
+    req = urllib.request.Request(f"http://{addr}{path}", data=data, method="POST" if data is not None else "GET")
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+def orb_json(addr, path, timeout=10):
+    return json.loads(orb_get(addr, path, timeout))
+
+# ---- looks library ----------------------------------------------------------------------------
+def read_orb(b):
+    if b[:8] != b"ORBTHM01":
+        raise ValueError("not an Orb look (.orb)")
+    o = 8
+    n = struct.unpack_from("<H", b, o)[0]; o += 2
+    slug = b[o:o + n].decode(); o += n
+    count = struct.unpack_from("<H", b, o)[0]; o += 2
+    files = []
+    for _ in range(count):
+        n = struct.unpack_from("<H", b, o)[0]; o += 2
+        name = b[o:o + n].decode(); o += n
+        size = struct.unpack_from("<I", b, o)[0]; o += 4
+        files.append((name, b[o:o + size])); o += size
+    if not re.fullmatch(r"[a-z0-9-]{1,31}", slug):
+        raise ValueError(f"odd look id {slug!r}")
+    for name, _ in files:
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,47}", name) or ".." in name:
+            raise ValueError(f"odd file name {name!r} in {slug}")
+    tj = dict(files).get("theme.json")
+    if tj is None:
+        raise ValueError(f"{slug} has no theme.json")
+    try:
+        name = json.loads(tj.decode("utf-8")).get("name") or slug
+    except Exception:
+        name = slug
+    return slug, name, [(n, d) for n, d in files if n != "_installed"]
+
+_lib_cache = {}
+def library():
+    """{slug: {name, path, check, kb, files}} for every .orb in the library."""
+    out = {}
+    for fn in sorted(os.listdir(LIB)):
+        if not fn.endswith(".orb"):
+            continue
+        p = os.path.join(LIB, fn)
+        st = os.stat(p)
+        key = (p, st.st_mtime, st.st_size)
+        if key not in _lib_cache:
+            try:
+                slug, name, files = read_orb(open(p, "rb").read())
+            except Exception as e:
+                log(f"library: skipped {fn}: {e}")
+                continue
+            _lib_cache[key] = {"slug": slug, "name": name, "path": p, "check": sha(dict(files)["theme.json"]),
+                               "kb": sum(len(d) for _, d in files) // 1024,
+                               "thumb": dict(files).get("thumb.png")}
+        e = _lib_cache[key]
+        out[e["slug"]] = e
+    return out
+
+# ---- state ------------------------------------------------------------------------------------
+LOCK = threading.Lock()
+
+def load_state():
+    with open(STATE) as f:
+        return json.load(f)
+
+def save_state(s):
+    tmp = STATE + ".new"
+    with open(tmp, "w") as f:
+        json.dump(s, f, indent=1)
+    os.replace(tmp, STATE)
+
+def first_run():
+    """Library from the gift set (Orb Software/theme-backups); the set = all of them, which is
+    exactly what Make Gift Orb put on every Orb."""
+    os.makedirs(LIB, exist_ok=True)
+    if os.path.exists(STATE):
+        return
+    src = os.path.join(MAIN, "theme-backups")
+    slugs = []
+    for fn in sorted(os.listdir(src)):
+        if fn.endswith(".orb"):
+            b = open(os.path.join(src, fn), "rb").read()
+            slug, name, _ = read_orb(b)
+            if slug in slugs:
+                continue
+            with open(os.path.join(LIB, slug + ".orb"), "wb") as f:
+                f.write(b)
+            slugs.append(slug)
+    lib = library()
+    slugs.sort(key=lambda s: lib[s]["name"].lower())
+    save_state({"set": slugs, "replaces": {}, "ever": list(slugs),
+                "everyone": None, "test": None,
+                "test_orb": {"mac": TEST_MAC, "address": "theorb.local"},
+                "use_new_firmware": False})
+    log(f"first run: library of {len(slugs)} looks from theme-backups")
+
+# ---- firmware sources ---------------------------------------------------------------------------
+def site_manifest_local():
+    p = os.path.join(SITE, "updates", "manifest.json")
+    return json.load(open(p)) if os.path.exists(p) else None
+
+def work_build():
+    """The newest signed build made by "Make Update Release" in the work folder, if any."""
+    p = os.path.join(WORK, "updates", "manifest.json")
+    if not os.path.exists(p):
+        return None
+    m = json.load(open(p))
+    fw = m.get("firmware") or {}
+    f = os.path.join(WORK, "updates", fw.get("url", ""))
+    if not fw or not os.path.exists(f) or sha(open(f, "rb").read()) != fw.get("sha256"):
+        return None
+    return {"seq": m["seq"], "version": m["version"], "file": f, "url": fw["url"], "size": fw["size"], "sha256": fw["sha256"]}
+
+def firmware_choice(s):
+    site = site_manifest_local() or {}
+    cur = {"seq": site.get("seq", 0), "version": site.get("version", "?"), **(site.get("firmware") or {})}
+    new = work_build()
+    if s.get("use_new_firmware") and new and new["seq"] > cur["seq"]:
+        return new, True
+    return cur, False
+
+# ---- publishing -----------------------------------------------------------------------------------
+def ensure_site(say):
+    if not os.path.exists(os.path.join(SITE, ".git")):
+        say("Setting up the site folder (one time)...")
+        run(["git", "worktree", "add", SITE, "main"], cwd=MAIN)
+    git("fetch", "origin", "main")
+    r = git("merge", "--ff-only", "origin/main", check=False)
+    if r.returncode != 0:
+        raise RuntimeError("the site folder's main branch has changes GitHub does not; stopping so nothing is lost:\n"
+                           + (r.stderr or r.stdout)[:300])
+
+def build_site(s, looks, only, say):
+    """Write updates/ in the site folder: looks, card files, firmware, signed manifest.
+    Returns the manifest bytes."""
+    lib = library()
+    up = os.path.join(SITE, "updates")
+    os.makedirs(up, exist_ok=True)
+    fw, is_new = firmware_choice(s)
+    if is_new:
+        shutil.copyfile(fw["file"], os.path.join(up, fw["url"]))
+        say(f"Firmware: new build {fw['version']} (seq {fw['seq']})")
+    elif not fw.get("url") or not os.path.exists(os.path.join(up, fw["url"])):
+        raise RuntimeError("the site has no firmware file; make an update release first")
+    # card files (chimes, coastline), the same ones every release carries
+    card_src = os.path.join(WORK, "card-files")
+    card_dst = os.path.join(up, "card")
+    files = []
+    for root, _, names in os.walk(card_src):
+        for n in sorted(names):
+            p = os.path.join(root, n)
+            rel = os.path.relpath(p, card_src)
+            d = os.path.join(card_dst, rel)
+            os.makedirs(os.path.dirname(d), exist_ok=True)
+            b = open(p, "rb").read()
+            if not os.path.exists(d) or open(d, "rb").read() != b:
+                with open(d, "wb") as f:
+                    f.write(b)
+            files.append({"path": "/" + rel, "url": "card/" + rel, "size": len(b), "sha256": sha(b)})
+    # looks: one folder per look VERSION (slug-<hash>), so GitHub's cache can never mix versions
+    ldir = os.path.join(up, "looks")
+    os.makedirs(ldir, exist_ok=True)
+    keep, entries = set(), []
+    for slug in looks:
+        e = lib[slug]
+        folder = f"{slug}-{e['check'][:10]}"
+        keep.add(folder)
+        fdir = os.path.join(ldir, folder)
+        _, _, lf = read_orb(open(e["path"], "rb").read())
+        idx = [{"name": n, "size": len(d), "sha256": sha(d)} for n, d in lf]
+        if not os.path.exists(os.path.join(fdir, "files.json")):
+            os.makedirs(fdir, exist_ok=True)
+            for n, d in lf:
+                with open(os.path.join(fdir, n), "wb") as f:
+                    f.write(d)
+            with open(os.path.join(fdir, "files.json"), "w") as f:
+                json.dump(idx, f, separators=(",", ":"))
+        ib = open(os.path.join(fdir, "files.json"), "rb").read()
+        entries.append({"slug": slug, "name": e["name"], "check": e["check"],
+                        "index": f"looks/{folder}/files.json", "index_size": len(ib), "index_sha256": sha(ib)})
+    for d in os.listdir(ldir):
+        if d not in keep:
+            shutil.rmtree(os.path.join(ldir, d))
+    remove = sorted(set(s["ever"]) - set(looks))
+    m = {"format": 1, "seq": fw["seq"], "version": fw["version"],
+         "firmware": {"url": fw["url"], "size": fw["size"], "sha256": fw["sha256"]},
+         "files": files, "looks": entries, "remove": remove,
+         "replaces": {k: v for k, v in s["replaces"].items() if k in remove and v in looks},
+         "published_by": "Orb Hub", "at": now()}
+    if only:
+        m["only"] = only
+    raw = json.dumps(m, indent=1).encode()
+    if len(raw) > 40 * 1024:
+        raise RuntimeError(f"manifest is {len(raw)} bytes; the Orb reads at most 48 KB")
+    with open(os.path.join(up, "manifest.json"), "wb") as f:
+        f.write(raw)
+    run(["openssl", "dgst", "-sha256", "-sign", KEY, "-out", os.path.join(up, "manifest.sig"),
+         os.path.join(up, "manifest.json")])
+    run(["openssl", "dgst", "-sha256", "-verify", PUB, "-signature", os.path.join(up, "manifest.sig"),
+         os.path.join(up, "manifest.json")])
+    say(f"Signed: {len(entries)} looks, {len(remove)} to remove" + (f", only for {', '.join(only)}" if only else ", for every Orb"))
+    return raw, fw, is_new
+
+def push(msg, say):
+    git("add", "-A", "-f", "updates")
+    if git("diff", "--cached", "--quiet", check=False).returncode == 0:
+        say("Nothing changed on the site.")
+        return
+    git("commit", "-q", "-m", msg)
+    say("Sending to GitHub...")
+    git("push", "-q", "origin", "main")
+    say("Sent.")
+
+def wait_site(raw, say, minutes=15):
+    want = sha(raw)
+    t0 = time.time()
+    say("Waiting for GitHub to put it on the update site (usually 1 to 3 minutes)...")
+    while time.time() - t0 < minutes * 60:
+        try:
+            if sha(curl(SITE_URL + "manifest.json?hub=" + str(random.getrandbits(32)))) == want:
+                say(f"On the update site after {time.time() - t0:.0f} s.")
+                return
+        except Exception:
+            pass
+        time.sleep(10)
+    raise RuntimeError("GitHub did not show the new update site within 15 minutes "
+                       "(check the Actions tab of kgwild1-stack/orb-os)")
+
+def publish(s, looks, only, say, label):
+    ensure_site(say)
+    raw, fw, is_new = build_site(s, looks, only, say)
+    push(f"Orb Hub: {label} ({len(looks)} looks{', firmware ' + fw['version'] if is_new else ''})", say)
+    wait_site(raw, say)
+    return fw, is_new
+
+# ---- the test Orb ------------------------------------------------------------------------------------
+def find_test_orb(s, say):
+    t = s["test_orb"]
+    for addr in [t.get("address"), t.get("ip"), "theorb.local"]:
+        if not addr:
+            continue
+        try:
+            st = orb_json(addr, "/ota/status", 8)
+            if st.get("mac", "").upper() == t["mac"].upper():
+                return addr, st
+            say(f"{addr} answered, but it is a different Orb ({st.get('mac')})")
+        except Exception:
+            pass
+    raise RuntimeError("The test Orb is not answering on Wi-Fi. Make sure it is on and on your Wi-Fi "
+                       "(the Orbs tab can put it on Wi-Fi over the USB cable), then try again.")
+
+def install_on_test(s, looks, say):
+    """Ask the test Orb to install now, wait for it, and check it now matches."""
+    addr, st = find_test_orb(s, say)
+    say(f"Test Orb found at {addr} ({st.get('version')}).")
+    before = st.get("last", "")
+    # It must see the new manifest first (GitHub's cache can lag behind for a minute)
+    t0 = time.time()
+    while True:
+        orb_get(addr, "/ota/check", 20, b"")
+        time.sleep(12)
+        st = orb_json(addr, "/ota/status", 10)
+        if st.get("wants_looks") or st.get("wants_files") or st.get("wants_firmware"):
+            break
+        if "REJECT" in st.get("status", ""):
+            raise RuntimeError(f"The Orb refused the update site: {st['status']}")
+        if time.time() - t0 > 240:
+            say(f"The test Orb says: {st.get('status')}")
+            say("It already matches; nothing to install.")
+            return addr
+        time.sleep(10)
+    say(f"The test Orb sees it: {st.get('status')}")
+    orb_get(addr, "/ota/install", 20, b"")
+    say("Installing: the Orb restarts, downloads, and restarts again. Its screen stays dark meanwhile.")
+    t0 = time.time()
+    time.sleep(20)
+    while time.time() - t0 < 30 * 60:
+        try:
+            st = orb_json(addr, "/ota/status", 6)
+            if st.get("last", "") != before:
+                break
+        except Exception:
+            pass
+        time.sleep(10)
+    else:
+        raise RuntimeError("The test Orb did not come back within 30 minutes")
+    say(f"Back after {time.time() - t0:.0f} s. The Orb says: {st.get('last')}")
+    # Verify: what is on its card, and does it itself say it now matches (theme.json hashes)?
+    th = orb_json(addr, "/themes.json", 10)
+    on = {t["slug"] for t in th.get("themes", [])}
+    missing = [x for x in looks if x not in on]
+    stale = [x for x in set(s["ever"]) - set(looks) if x in on]
+    orb_get(addr, "/ota/check", 20, b"")
+    time.sleep(15)
+    st = orb_json(addr, "/ota/status", 10)
+    ok = not missing and not stale and not st.get("wants_looks") and not st.get("wants_files")
+    lib = library()
+    say(f"Looks on the test Orb: {len(on)}" + (f"; MISSING {', '.join(lib[x]['name'] for x in missing)}" if missing else "")
+        + (f"; STILL THERE {', '.join(lib.get(x, {'name': x})['name'] for x in stale)}" if stale else ""))
+    say(f"Orb's own check: {st.get('status')}")
+    if not ok:
+        raise RuntimeError("The test Orb does not match yet (see above). Nothing was sent to the other Orbs.")
+    say("The test Orb matches exactly.")
+    return addr
+
+# ---- jobs (one at a time, shown live in the page) ------------------------------------------------------
+JOB = {"running": False, "title": "", "lines": [], "result": None, "done_at": None}
+
+def start_job(title, fn):
+    with LOCK:
+        if JOB["running"]:
+            return False
+        JOB.update(running=True, title=title, lines=[], result=None, done_at=None)
+    def say(line):
+        JOB["lines"].append(f"{time.strftime('%H:%M:%S')}  {line}")
+        log(f"[{title}] {line}")
+    def body():
+        try:
+            fn(say)
+            JOB["result"] = "ok"
+        except Exception as e:
+            say(f"STOPPED: {e}")
+            log(traceback.format_exc())
+            JOB["result"] = "failed"
+        finally:
+            JOB["running"] = False
+            JOB["done_at"] = now()
+    threading.Thread(target=body, daemon=True).start()
+    return True
+
+def job_try_test(say):
+    s = load_state()
+    looks = list(s["set"])
+    fw, is_new = publish(s, looks, [s["test_orb"]["mac"]], say, "try on the test Orb")
+    s = load_state()
+    s["test"] = {"looks": looks, "at": now(), "fw_seq": fw["seq"], "verified": False}
+    s["ever"] = sorted(set(s["ever"]) | set(looks))
+    save_state(s)
+    install_on_test(s, looks, say)
+    s = load_state()
+    s["test"]["verified"] = True
+    save_state(s)
+    say("Done. Look at the test Orb; if you like it, press Send to everyone.")
+
+def mirror_on_every(looks, say):
+    """Keep "Orb Hub Data/on every Orb" = exactly the set every Orb has, so a gift Orb made
+    with Make Gift Orb starts with the same looks the update site gives everyone else."""
+    lib = library()
+    os.makedirs(ON_EVERY, exist_ok=True)
+    want = {f"{lib[x]['name']}.orb".replace("/", "-"): lib[x]["path"] for x in looks}
+    for fn in os.listdir(ON_EVERY):
+        if fn.endswith(".orb") and fn not in want:
+            os.remove(os.path.join(ON_EVERY, fn))
+    for fn, src in want.items():
+        d = os.path.join(ON_EVERY, fn)
+        if not os.path.exists(d) or open(d, "rb").read() != open(src, "rb").read():
+            shutil.copyfile(src, d)
+    say(f'"on every Orb" folder updated ({len(want)} looks) for Make Gift Orb.')
+
+def job_send_everyone(say):
+    s = load_state()
+    t = s.get("test")
+    if not t or not t.get("verified") or t["looks"] != s["set"]:
+        raise RuntimeError("Try this set on the test Orb first (it has changed since the last try).")
+    fw, is_new = publish(s, t["looks"], None, say, "send to everyone")
+    s = load_state()
+    s["everyone"] = {"looks": t["looks"], "at": now(), "fw_seq": fw["seq"]}
+    save_state(s)
+    mirror_on_every(t["looks"], say)
+    say("Done. Every Orb picks this up tonight between 2 and 5 a.m.")
+
+def job_put_back(say):
+    s = load_state()
+    if s.get("everyone"):
+        looks = s["everyone"]["looks"]
+    else:
+        looks = s.get("gift_set") or s["ever"]
+    s["set"] = list(looks)
+    save_state(s)
+    say(f"Putting the test Orb back to the set every Orb has ({len(looks)} looks).")
+    publish(s, looks, [s["test_orb"]["mac"]], say, "put the test Orb back")
+    install_on_test(s, looks, say)
+    s = load_state()
+    s["test"] = None
+    save_state(s)
+    say("Done. The test Orb is back where it was.")
+
+def job_usb_wifi(ssid, password):
+    def fn(say):
+        import orb_usb
+        import make_gift_orb
+        say("Opening the USB cable (this restarts the Orb)...")
+        port = orb_usb.find_port(None)
+        orb = orb_usb.Orb(port)
+        try:
+            orb.wait_up("the Orb", 120)
+            try:
+                ip = make_gift_orb.join_wifi(orb, ssid, password)
+            except SystemExit as e:
+                raise RuntimeError(str(e))
+        finally:
+            orb.close()
+        s = load_state()
+        s["test_orb"]["ip"] = ip
+        s["test_orb"]["address"] = ip
+        save_state(s)
+        say(f"On {ssid} at {ip}. Your Mac may not reach it for a minute or so (the mesh is slow to learn new devices).")
+        t0 = time.time()
+        while time.time() - t0 < 240:
+            try:
+                orb_json(ip, "/ota/status", 5)
+                say(f"Reachable after {time.time() - t0:.0f} s.")
+                return
+            except Exception:
+                time.sleep(5)
+        say("Not reachable from this Mac yet; give it another minute.")
+    return fn
+
+# ---- page data ------------------------------------------------------------------------------------------
+def page_state():
+    s = load_state()
+    lib = library()
+    fw, is_new = firmware_choice(s)
+    new = work_build()
+    published = (s.get("everyone") or {}).get("looks")
+    base = published if published is not None else (s.get("gift_set") or s["ever"])
+    changes = []
+    for x in s["set"]:
+        if x not in base:
+            changes.append(f"add {lib[x]['name']}")
+    for x in base:
+        if x not in s["set"]:
+            r = s["replaces"].get(x)
+            nm = lib.get(x, {"name": x})["name"]
+            changes.append(f"remove {nm}" + (f" (replaced by {lib[r]['name']})" if r in lib and r in s["set"] else ""))
+    if is_new:
+        changes.append(f"firmware {fw['version']}")
+    test = s.get("test")
+    orbs = []
+    for rel in sorted(os.listdir(os.path.join(WORK, "releases"))):
+        ld = os.path.join(WORK, "releases", rel, "log")
+        if os.path.isdir(ld):
+            for fn in sorted(os.listdir(ld)):
+                first = open(os.path.join(ld, fn)).readline().strip()
+                orbs.append({"release": rel, "line": first, "mac": fn[:-4]})
+    return {
+        "looks": [{"slug": k, "name": v["name"], "kb": v["kb"]} for k, v in sorted(lib.items(), key=lambda kv: kv[1]["name"].lower())],
+        "set": s["set"], "replaces": s["replaces"], "max": MAX_LOOKS,
+        "changes": changes,
+        "test": test, "test_matches_set": bool(test and test.get("verified") and test["looks"] == s["set"]),
+        "everyone": s.get("everyone"),
+        "test_orb": s["test_orb"],
+        "firmware": {"site_seq": (site_manifest_local() or {}).get("seq"), "site_version": (site_manifest_local() or {}).get("version"),
+                     "new": {k: new[k] for k in ("seq", "version")} if new else None,
+                     "use_new": s.get("use_new_firmware", False)},
+        "orbs": orbs,
+        "job": {k: JOB[k] for k in ("running", "title", "lines", "result", "done_at")},
+    }
+
+# ---- web server -------------------------------------------------------------------------------------------
+class Handler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def send(self, code, body, ctype="application/json"):
+        if isinstance(body, (dict, list)):
+            body = json.dumps(body).encode()
+        elif isinstance(body, str):
+            body = body.encode()
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def body(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        return self.rfile.read(n) if n else b""
+
+    def do_GET(self):
+        u = urllib.parse.urlparse(self.path)
+        if u.path == "/":
+            return self.send(200, open(os.path.join(HERE, "hub.html"), "rb").read(), "text/html; charset=utf-8")
+        if u.path == "/api/state":
+            return self.send(200, page_state())
+        if u.path.startswith("/thumb/"):
+            e = library().get(u.path[7:])
+            if e and e["thumb"]:
+                return self.send(200, e["thumb"], "image/png")
+            return self.send(404, "no thumbnail", "text/plain")
+        self.send(404, "not found", "text/plain")
+
+    def do_POST(self):
+        # Only this Mac's own browser: refuse anything from another site
+        origin = self.headers.get("Origin", "")
+        if origin and origin not in (f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}"):
+            return self.send(403, {"error": "not from the Hub page"})
+        u = urllib.parse.urlparse(self.path)
+        try:
+            if u.path == "/api/add":
+                b = self.body()
+                slug, name, _ = read_orb(b)
+                with LOCK:
+                    s = load_state()
+                    existed = os.path.exists(os.path.join(LIB, slug + ".orb"))
+                    with open(os.path.join(LIB, slug + ".orb"), "wb") as f:
+                        f.write(b)
+                    added = False
+                    if slug not in s["set"] and len(s["set"]) < MAX_LOOKS:
+                        s["set"].append(slug); added = True
+                    save_state(s)
+                log(f"added {name} ({slug}){' (new version)' if existed else ''}")
+                return self.send(200, {"slug": slug, "name": name, "updated": existed, "in_set": slug in s["set"], "added": added})
+            j = json.loads(self.body() or b"{}")
+            if u.path == "/api/set":
+                lib = library()
+                st = [x for x in j["set"] if x in lib]
+                if len(st) != len(set(st)) or len(st) > MAX_LOOKS or not st:
+                    return self.send(400, {"error": "a set needs 1 to 32 different looks"})
+                with LOCK:
+                    s = load_state()
+                    s["set"] = st
+                    s["replaces"].update({k: v for k, v in (j.get("replaces") or {}).items() if v in lib})
+                    save_state(s)
+                return self.send(200, {"ok": True})
+            if u.path == "/api/firmware":
+                with LOCK:
+                    s = load_state(); s["use_new_firmware"] = bool(j.get("use_new")); save_state(s)
+                return self.send(200, {"ok": True})
+            if u.path == "/api/test-orb":
+                with LOCK:
+                    s = load_state(); s["test_orb"]["address"] = j["address"].strip(); save_state(s)
+                return self.send(200, {"ok": True})
+            if u.path == "/api/wear":
+                s = load_state()
+                addr, _ = find_test_orb(s, lambda m: None)
+                orb_get(addr, "/theme?slug=" + urllib.parse.quote(j["slug"]), 10)
+                return self.send(200, {"ok": True})
+            jobs = {"/api/try-test": ("Try on the test Orb", job_try_test),
+                    "/api/send-everyone": ("Send to everyone", job_send_everyone),
+                    "/api/put-back": ("Put the test Orb back", job_put_back)}
+            if u.path in jobs:
+                t, fn = jobs[u.path]
+                return self.send(200 if start_job(t, fn) else 409, {"ok": True})
+            if u.path == "/api/usb-wifi":
+                return self.send(200 if start_job("Put the test Orb on Wi-Fi", job_usb_wifi(j["ssid"], j["password"])) else 409, {"ok": True})
+        except Exception as e:
+            return self.send(400, {"error": str(e)})
+        self.send(404, {"error": "not found"})
+
+class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+def main():
+    first_run()
+    s = load_state()
+    if "gift_set" not in s:
+        s["gift_set"] = list(s["ever"]); save_state(s)
+    if not os.path.isdir(ON_EVERY):
+        mirror_on_every((s.get("everyone") or {}).get("looks") or s["gift_set"], print)
+    srv = Server(("127.0.0.1", PORT), Handler)
+    url = f"http://127.0.0.1:{PORT}/"
+    print(f"Orb Hub is running: {url}\nLeave this window open while you use it; close it to stop.")
+    subprocess.Popen(["open", url])
+    srv.serve_forever()
+
+if __name__ == "__main__":
+    main()

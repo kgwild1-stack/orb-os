@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Orb Hub</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#15130F;--panel:#1E1B16;--panel2:#262219;--line:#3a3428;--ink:#EDE6D6;--dim:#A39A86;--brass:#D4A85A;--brass2:#B8893A;--ok:#7FB27F;--bad:#D9705F}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif}
+header{display:flex;align-items:center;gap:28px;padding:18px 32px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+h1{font:600 26px Fraunces,Georgia,serif;margin:0;color:var(--brass);letter-spacing:.5px}
+nav{display:flex;gap:6px}
+nav button{background:none;border:1px solid transparent;color:var(--dim);padding:8px 16px;border-radius:20px;font:500 15px Inter;cursor:pointer}
+nav button.on{color:var(--ink);border-color:var(--line);background:var(--panel)}
+main{display:grid;grid-template-columns:1fr 380px;gap:24px;padding:24px 32px}
+section.tab{display:none}section.tab.on{display:block}
+h2{font:600 20px Fraunces,Georgia,serif;margin:0 0 4px}
+.sub{color:var(--dim);margin:0 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;cursor:pointer;text-align:center;position:relative}
+.card:hover{border-color:var(--brass2)}
+.card.sel{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass)}
+.card img{width:100%;aspect-ratio:1;border-radius:50%;object-fit:cover;background:#000;display:block}
+.card .nm{font-size:13px;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .tag{position:absolute;top:8px;left:8px;background:var(--brass);color:#1a1408;font-size:11px;font-weight:600;padding:2px 7px;border-radius:9px}
+.dimgrid .card{opacity:.55}.dimgrid .card:hover{opacity:1}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.count{font:600 18px Fraunces,serif;color:var(--brass)}
+button.b{background:var(--brass);color:#1a1408;border:0;border-radius:10px;padding:10px 16px;font:600 14px Inter;cursor:pointer}
+button.b.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+button.b.red{background:none;color:var(--bad);border:1px solid #5a3129}
+button.b:disabled{opacity:.35;cursor:default}
+aside{display:flex;flex-direction:column;gap:18px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.box h3{font:600 16px Fraunces,serif;margin:0 0 10px;color:var(--brass)}
+.box ul{margin:0;padding-left:18px;color:var(--ink)}
+.box .none{color:var(--dim)}
+.steps{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.steps button{width:100%}
+.hint{color:var(--dim);font-size:13px;margin:4px 0 0}
+#detail img{width:160px;height:160px;border-radius:50%;display:block;margin:0 auto 12px;background:#000}
+#detail .nm{text-align:center;font:600 18px Fraunces,serif;margin-bottom:12px}
+#detail .acts{display:flex;flex-direction:column;gap:8px}
+.log{background:#0e0d0a;border:1px solid var(--line);border-radius:10px;padding:10px;font:12px/1.5 ui-monospace,Menlo,monospace;color:#cfc6b2;max-height:320px;overflow:auto;white-space:pre-wrap}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.switch{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.switch:last-child{border:0}
+.tog{width:44px;height:24px;border-radius:12px;background:#3a3428;position:relative;opacity:.5}
+.tog:after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#7a705c;top:3px;left:3px}
+input[type=text],input[type=password]{background:#0e0d0a;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:9px 10px;font:14px Inter;width:100%}
+label{display:block;color:var(--dim);font-size:13px;margin:10px 0 4px}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:8px 4px;border-bottom:1px solid var(--line)}
+.picker{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:20}
+.picker.on{display:flex}
+.picker .inner{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;width:min(900px,92vw);max-height:84vh;overflow:auto}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--brass);border-right-color:transparent;border-radius:50%;animation:s 1s linear infinite;margin-right:6px;vertical-align:-1px}
+@keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Orb Hub</h1>
+  <nav>
+    <button data-tab="looks" class="on">Looks</button>
+    <button data-tab="software">Software</button>
+    <button data-tab="features">Features</button>
+    <button data-tab="orbs">Orbs</button>
+  </nav>
+</header>
+<main>
+<div>
+  <section class="tab on" id="t-looks">
+    <h2>Looks on every Orb</h2>
+    <p class="sub">Click a look to remove it, swap it for another, or show it on the test Orb.</p>
+    <div class="row">
+      <span class="count" id="count"></span>
+      <button class="b ghost" onclick="document.getElementById('file').click()">Add looks you downloaded…</button>
+      <input type="file" id="file" accept=".orb" multiple hidden>
+      <span class="hint" id="addmsg"></span>
+    </div>
+    <div class="grid" id="setgrid"></div>
+    <h2 style="margin-top:34px">In the library, not on the Orbs</h2>
+    <p class="sub">Looks you removed or added but haven't put on. Nothing here is ever deleted.</p>
+    <div class="grid dimgrid" id="libgrid"></div>
+  </section>
+
+  <section class="tab" id="t-software">
+    <h2>Orb software</h2>
+    <p class="sub">The firmware the update site offers. Orbs only ever move to a newer one, and a build that doesn't start properly puts itself back.</p>
+    <div class="box" id="fwbox"></div>
+  </section>
+
+  <section class="tab" id="t-features">
+    <h2>Features</h2>
+    <p class="sub">Switches for features that are on their way. They'll start working as each feature is finished; a recipient's own choices on their phone always win.</p>
+    <div class="box">
+      <div class="switch"><div><b>Walkie-talkie</b><p class="hint">Press and talk to another Orb.</p></div><div class="tog"></div></div>
+      <div class="switch"><div><b>Voice messages</b><p class="hint">Leave a message that plays on someone's Orb.</p></div><div class="tog"></div></div>
+      <div class="switch"><div><b>Check-in</b><p class="hint">See which Orbs are online and up to date, from here.</p></div><div class="tog"></div></div>
+    </div>
+  </section>
+
+  <section class="tab" id="t-orbs">
+    <h2>Orbs</h2>
+    <p class="sub">The test Orb, and every Orb made with Make Gift Orb.</p>
+    <div class="box">
+      <h3>Test Orb</h3>
+      <div id="testinfo"></div>
+      <label>Its address on your Wi-Fi</label>
+      <div class="row" style="margin:0"><input type="text" id="addr" style="flex:1"><button class="b ghost" onclick="saveAddr()">Save</button></div>
+      <h3 style="margin-top:22px">Put it on Wi-Fi over the USB cable</h3>
+      <p class="hint">For when the test Orb has just been made (a fresh gift Orb has no Wi-Fi). The password goes straight to the Orb; the Hub doesn't keep it.</p>
+      <label>Network name</label><input type="text" id="ssid">
+      <label>Password</label><input type="password" id="pw">
+      <div style="margin-top:12px"><button class="b" onclick="usbWifi()">Put it on Wi-Fi</button></div>
+    </div>
+    <div class="box" style="margin-top:18px"><h3>Made with Make Gift Orb</h3><table id="orbtable"></table></div>
+  </section>
+</div>
+
+<aside>
+  <div class="box" id="detail" style="display:none"></div>
+  <div class="box">
+    <h3>Waiting to send</h3>
+    <div id="changes"></div>
+    <div class="steps">
+      <button class="b" id="btnTry" onclick="act('try-test')">1 · Try on test Orb</button>
+      <button class="b" id="btnSend" onclick="act('send-everyone','Send this to every Orb? They pick it up tonight between 2 and 5 a.m.')">2 · Send to everyone</button>
+      <button class="b red" id="btnBack" onclick="act('put-back','Put the test Orb back to the set every Orb has?')">Put it back</button>
+    </div>
+    <p class="hint" id="stephint"></p>
+  </div>
+  <div class="box" id="jobbox" style="display:none">
+    <h3 id="jobtitle"></h3>
+    <div class="log" id="joblog"></div>
+  </div>
+</aside>
+</main>
+
+<div class="picker" id="picker"><div class="inner">
+  <div class="row" style="justify-content:space-between"><h2 id="pickTitle"></h2><button class="b ghost" onclick="closePicker()">Cancel</button></div>
+  <div class="grid" id="pickgrid"></div>
+</div></div>
+
+<script>
+let S = null, sel = null, pollTimer = null;
+const $ = id => document.getElementById(id);
+const name = slug => (S.looks.find(l => l.slug === slug) || {name: slug}).name;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('section.tab').forEach(t => t.classList.toggle('on', t.id === 't-' + b.dataset.tab));
+});
+
+async function api(path, body) {
+  const r = await fetch('/api/' + path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ('error ' + r.status));
+  return j;
+}
+async function load() {
+  S = await (await fetch('/api/state')).json();
+  render();
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(load, S.job.running ? 2000 : 8000);
+}
+function card(slug, extra) {
+  return `<div class="card ${sel === slug ? 'sel' : ''}" data-slug="${slug}">${extra || ''}<img loading="lazy" src="/thumb/${slug}"><div class="nm">${esc(name(slug))}</div></div>`;
+}
+function render() {
+  const busy = S.job.running;
+  $('count').textContent = `${S.set.length} of ${S.max}`;
+  const ever = new Set((S.everyone && S.everyone.looks) || []);
+  $('setgrid').innerHTML = S.set.map(s => card(s, S.everyone && !ever.has(s) ? '<span class="tag">new</span>' : '')).join('');
+  const lib = S.looks.filter(l => !S.set.includes(l.slug));
+  $('libgrid').innerHTML = lib.length ? lib.map(l => card(l.slug)).join('') : '<p class="sub">Empty.</p>';
+  document.querySelectorAll('#setgrid .card, #libgrid .card').forEach(c => c.onclick = () => { sel = c.dataset.slug; render(); });
+  renderDetail(busy);
+  $('changes').innerHTML = S.changes.length ? '<ul>' + S.changes.map(c => `<li>${esc(c)}</li>`).join('') + '</ul>' : '<p class="none">Nothing; every Orb has this set.</p>';
+  const tested = S.test_matches_set;
+  $('btnTry').disabled = busy || (!S.changes.length && !S.test) || tested;
+  $('btnSend').disabled = busy || !tested;
+  $('btnBack').disabled = busy || !S.test;
+  $('stephint').textContent = busy ? 'Working…' : tested ? 'The test Orb has this set. If you like it, send it to everyone.'
+    : S.changes.length ? 'Try it on the test Orb first. Nothing goes to the other Orbs until you press Send to everyone.' : '';
+  // software
+  const f = S.firmware;
+  $('fwbox').innerHTML = `<p>On the update site now: <b>${esc(f.site_version || 'nothing yet')}</b> (number ${f.site_seq ?? '–'})</p>` +
+    (f.new && f.new.seq > (f.site_seq || 0)
+      ? `<p>Newer build on this Mac: <b>${esc(f.new.version)}</b> (number ${f.new.seq}), made by Make Update Release.</p>
+         <label style="color:var(--ink);font-size:15px"><input type="checkbox" id="usenew" ${f.use_new ? 'checked' : ''} ${busy ? 'disabled' : ''}> Include it with the next Try on test Orb</label>`
+      : `<p class="hint">No newer build on this Mac. To make one: raise the number in the code, then double-click Make Update Release.</p>`);
+  const un = $('usenew'); if (un) un.onchange = async () => { await api('firmware', {use_new: un.checked}); load(); };
+  // orbs
+  $('testinfo').innerHTML = `<p class="hint">MAC ${esc(S.test_orb.mac)}</p>`;
+  if (document.activeElement !== $('addr')) $('addr').value = S.test_orb.address || '';
+  $('orbtable').innerHTML = S.orbs.length ? S.orbs.map(o => `<tr><td>${esc(o.release)}</td><td>${esc(o.line)}</td></tr>`).join('') : '<tr><td class="none">None yet.</td></tr>';
+  // job
+  if (S.job.title) {
+    $('jobbox').style.display = '';
+    $('jobtitle').innerHTML = (busy ? '<span class="spin"></span>' : S.job.result === 'ok' ? '<span class="ok">✓</span> ' : '<span class="bad">✕</span> ') + esc(S.job.title);
+    const lg = $('joblog'), atEnd = lg.scrollTop + lg.clientHeight >= lg.scrollHeight - 8;
+    lg.textContent = S.job.lines.join('\n');
+    if (atEnd) lg.scrollTop = lg.scrollHeight;
+  }
+}
+function renderDetail(busy) {
+  const d = $('detail');
+  if (!sel || !S.looks.find(l => l.slug === sel)) { d.style.display = 'none'; return; }
+  d.style.display = '';
+  const inSet = S.set.includes(sel);
+  const full = S.set.length >= S.max;
+  d.innerHTML = `<img src="/thumb/${sel}"><div class="nm">${esc(name(sel))}</div><div class="acts">` +
+    (inSet
+      ? `<button class="b ghost" onclick="pick('swap')" ${busy ? 'disabled' : ''}>Swap it for another look…</button>
+         <button class="b red" onclick="removeLook()" ${busy || S.set.length < 2 ? 'disabled' : ''}>Remove from the Orbs</button>
+         <button class="b ghost" onclick="wear()" ${busy ? 'disabled' : ''}>Show it on the test Orb now</button>`
+      : `<button class="b" onclick="addLook()" ${busy || full ? 'disabled' : ''}>Put it on the Orbs</button>
+         <button class="b ghost" onclick="pick('swapin')" ${busy ? 'disabled' : ''}>Put it in place of…</button>` +
+        (full ? '<p class="hint">All 32 places are taken; swap it in place of one.</p>' : '')) +
+    `<button class="b ghost" onclick="sel=null;render()">Close</button></div><p class="hint" id="detmsg"></p>`;
+}
+async function saveSet(set, replaces) {
+  try { await api('set', {set, replaces: replaces || {}}); } catch (e) { alert(e.message); }
+  await load();
+}
+function removeLook() { saveSet(S.set.filter(s => s !== sel)); }
+function addLook() { saveSet([...S.set, sel]); }
+let pickMode = null;
+function pick(mode) {
+  pickMode = mode;
+  const opts = mode === 'swap' ? S.looks.filter(l => !S.set.includes(l.slug)).map(l => l.slug) : S.set;
+  $('pickTitle').textContent = mode === 'swap' ? `Swap ${name(sel)} for…` : `Put ${name(sel)} in place of…`;
+  $('pickgrid').innerHTML = opts.length ? opts.map(s => card(s)).join('') : '<p class="sub">Nothing to choose from. Add looks first.</p>';
+  document.querySelectorAll('#pickgrid .card').forEach(c => c.onclick = () => choose(c.dataset.slug));
+  $('picker').classList.add('on');
+}
+function closePicker() { $('picker').classList.remove('on'); }
+function choose(other) {
+  closePicker();
+  const oldS = pickMode === 'swap' ? sel : other, newS = pickMode === 'swap' ? other : sel;
+  const set = S.set.map(s => s === oldS ? newS : s);
+  sel = newS;
+  saveSet(set, {[oldS]: newS});
+}
+async function wear() {
+  $('detmsg').textContent = 'Asking the test Orb…';
+  try { await api('wear', {slug: sel}); $('detmsg').textContent = 'The test Orb is switching (it restarts).'; }
+  catch (e) { $('detmsg').textContent = e.message.includes('no such') ? "The test Orb doesn't have this look yet: try the set on it first." : e.message; }
+}
+async function act(path, confirmText) {
+  if (confirmText && !confirm(confirmText)) return;
+  try { await api(path); } catch (e) { alert(e.message); }
+  load();
+}
+async function saveAddr() { await api('test-orb', {address: $('addr').value}); load(); }
+async function usbWifi() {
+  const ssid = $('ssid').value.trim(), password = $('pw').value;
+  if (!ssid) return alert('Network name?');
+  try { await api('usb-wifi', {ssid, password}); $('pw').value = ''; } catch (e) { alert(e.message); }
+  load();
+}
+$('file').onchange = async e => {
+  const msgs = [];
+  for (const f of e.target.files) {
+    const r = await fetch('/api/add', {method: 'POST', body: await f.arrayBuffer()});
+    const j = await r.json();
+    msgs.push(r.ok ? `${j.name}: ${j.updated ? 'new version' : 'added'}${j.in_set ? '' : ' to the library (all 32 places taken)'}` : `${f.name}: ${j.error}`);
+  }
+  $('addmsg').textContent = msgs.join(' · ');
+  e.target.value = '';
+  load();
+};
+load();
+</script>
+</body>
+</html>
