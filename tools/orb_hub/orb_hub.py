@@ -440,7 +440,7 @@ def mirror_on_every(looks, say):
     with Make Gift Orb starts with the same looks the update site gives everyone else."""
     lib = library()
     os.makedirs(ON_EVERY, exist_ok=True)
-    want = {f"{lib[x]['name']}.orb".replace("/", "-"): lib[x]["path"] for x in looks}
+    want = {f"{x}.orb": lib[x]["path"] for x in looks}
     for fn in os.listdir(ON_EVERY):
         if fn.endswith(".orb") and fn not in want:
             os.remove(os.path.join(ON_EVERY, fn))
@@ -611,6 +611,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 st = [x for x in j["set"] if x in lib]
                 if len(st) != len(set(st)) or len(st) > MAX_LOOKS or not st:
                     return self.send(400, {"error": "a set needs 1 to 32 different looks"})
+                names = [lib[x]["name"].strip().lower() for x in st]
+                dup = sorted({lib[x]["name"] for x, n in zip(st, names) if names.count(n) > 1})
+                if dup:   # Make Gift Orb (load_looks.read_folder) keeps only one look per name
+                    return self.send(400, {"error": f"two looks are both called {dup[0]!r}; swap one for the other instead"})
                 with LOCK:
                     s = load_state()
                     s["set"] = st
