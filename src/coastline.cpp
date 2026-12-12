@@ -1,11 +1,15 @@
 #include "coastline.h"
-#include "coastline_data.h"
+#include "coastline_index.h"   // ota-v1: the index only; the points are on the card
 #include "geo.h"
 #include <vector>
 #include <math.h>
 #ifdef ARDUINO
 #include <Arduino.h>
+#include <SD.h>
+#include "esp_heap_caps.h"
+#include "theme_sd.h"
 #else
+#include <cstdio>
 // The simulator has no Arduino clock and does not need a watchdog either; the pacing below
 // is written once and compiles to a comparison that never fires here.
 #include <chrono>
@@ -19,6 +23,82 @@ static uint32_t millis() {
 // home position or range changes (a handful of times per session), so the per-
 // frame render cost is zero — the chrome layer just repaints what's here.
 static std::vector<std::vector<lv_point_t>> s_lines;
+
+// ota-v1 (2026-12-12): the coastline's 293,828 points live on the card as
+// /orb-data/coastline.bin (card-files/orb-data/), not in flash: that 1.1 MB is part of what
+// makes room for two firmware slots. They are read start to end, 1,024 points at a time, in
+// exactly the order the old flash array held them, so every projection below sees the same
+// numbers it always did. No card file, or the wrong size: no coastline is drawn (logged once),
+// which is what the scope looks like over open water anyway. Never a crash.
+#define COAST_FILE "/orb-data/coastline.bin"
+namespace {
+struct CoastFile {
+#ifdef ARDUINO
+    File f;
+#else
+    FILE *f = nullptr;
+#endif
+    int16_t *buf = nullptr;
+    int pos = 0, len = 0;
+    bool ok = false, locked = false;
+};
+constexpr int COAST_BUF_SAMPLES = 2048;      // 1,024 points, 4 KB
+int16_t *s_coastBuf = nullptr;
+bool s_coastWarned = false;
+
+bool coast_open(CoastFile &c) {
+    const size_t want = COAST_FILE_HEADER + (size_t)COAST_NUM_PTS * 4;
+#ifdef ARDUINO
+    if (!s_coastBuf) s_coastBuf = (int16_t *)heap_caps_malloc(COAST_BUF_SAMPLES * 2, MALLOC_CAP_SPIRAM);
+    if (!s_coastBuf) return false;
+    theme_sd::lock(); c.locked = true;
+    c.f = SD.open(COAST_FILE, FILE_READ);
+    c.ok = c.f && c.f.size() == want && c.f.seek(COAST_FILE_HEADER);
+#else
+    if (!s_coastBuf) s_coastBuf = new int16_t[COAST_BUF_SAMPLES];
+    c.f = fopen("card-files" COAST_FILE, "rb");
+    if (c.f) { fseek(c.f, 0, SEEK_END); c.ok = (size_t)ftell(c.f) == want && fseek(c.f, COAST_FILE_HEADER, SEEK_SET) == 0; }
+#endif
+    c.buf = s_coastBuf; c.pos = c.len = 0;
+    if (!c.ok && !s_coastWarned) {
+        s_coastWarned = true;
+#ifdef ARDUINO
+        Serial.printf("[coast] %s missing or the wrong size: no coastline drawn\n", COAST_FILE);
+#endif
+    }
+    return c.ok;
+}
+void coast_close(CoastFile &c) {
+#ifdef ARDUINO
+    if (c.f) c.f.close();
+    if (c.locked) theme_sd::unlock();
+#else
+    if (c.f) fclose(c.f);
+    c.f = nullptr;
+#endif
+    c.locked = false;
+}
+// The next point, in file order. A short read (card pulled mid-projection) yields zeros,
+// which the projections reject as out of range like any far-off point.
+inline void coast_pt(CoastFile &c, int16_t &lat, int16_t &lon) {
+    if (c.pos + 1 >= c.len) {
+        int got = 0;
+        if (c.ok) {
+#ifdef ARDUINO
+            got = c.f.read((uint8_t *)c.buf, COAST_BUF_SAMPLES * 2);
+#else
+            got = (int)fread(c.buf, 1, COAST_BUF_SAMPLES * 2, c.f);
+#endif
+        }
+        c.len = got > 0 ? got / 2 : 0; c.pos = 0;
+        if (c.len < 2) { c.ok = false; lat = lon = 0; return; }
+    }
+    lat = c.buf[c.pos++]; lon = c.buf[c.pos++];
+}
+// Point sources for the shared projection: the card file, or an array in flash (roads).
+struct FileSrc { CoastFile *c; inline void pt(int16_t &a, int16_t &b) { coast_pt(*c, a, b); } };
+struct MemSrc  { const int16_t *p; inline void pt(int16_t &a, int16_t &b) { a = p[0]; b = p[1]; p += 2; } };
+}  // namespace
 
 // Shared by coastline_project() (writes the Radar scope's cache below) and
 // coastline_project_into() (lets another translation unit, e.g. spycam_view.cpp's
@@ -37,13 +117,16 @@ static void project_coastline(double centerLat, double centerLon, double rangeKm
     const double cosLat    = cos(centerLat * M_PI / 180.0);
     const double lonMargin = latMargin / (cosLat < 0.15 ? 0.15 : cosLat);
 
-    const int16_t *p = COAST_PTS;
+    CoastFile cf;
+    if (!coast_open(cf)) { coast_close(cf); return; }
     for (int poly = 0; poly < COAST_NUM_POLYS; ++poly) {
         const int n = COAST_POLY_LEN[poly];
         std::vector<lv_point_t> run;
         for (int i = 0; i < n; ++i) {
-            const double lat = p[i * 2]     / (double)COAST_SCALE;
-            const double lon = p[i * 2 + 1] / (double)COAST_SCALE;
+            int16_t rawLat, rawLon;
+            coast_pt(cf, rawLat, rawLon);
+            const double lat = rawLat / (double)COAST_SCALE;
+            const double lon = rawLon / (double)COAST_SCALE;
             const double dlon = lon - centerLon;
             // cheap bounding-box reject (no trig) discards ~99% of the planet instantly;
             // the second dlon test wraps the antimeridian so e.g. home near 179E still works.
@@ -66,8 +149,8 @@ static void project_coastline(double centerLat, double centerLon, double rangeKm
             run.clear();
         }
         if (run.size() >= 2) out.push_back(std::move(run));
-        p += n * 2;
     }
+    coast_close(cf);
 }
 
 void coastline_project(double homeLat, double homeLon, double rangeKm,
@@ -132,11 +215,14 @@ static int clip_segment_circle(double x0, double y0, double x1, double y1, doubl
 // display circle properly (see clip_segment_circle()) instead of filtering vertices, so a
 // road is drawn wherever it actually crosses the visible area regardless of how far apart
 // its simplified vertices are.
-size_t geo_project_polylines_flat(const int16_t *srcPts, int srcNumPolys, const uint16_t *srcPolyLen, int srcScale,
-                                  double centerLat, double centerLon, double rangeKm,
-                                  float cx, float cy, float rOuterPx,
-                                  lv_point_t *outPts, size_t maxPts,
-                                  uint16_t *outPolyLen, size_t maxPolys) {
+// ota-v1: the body is unchanged except that points come from `src` (the card file or an
+// array in flash) in the same order the array was walked.
+template <class Src>
+static size_t project_flat_impl(Src &src, int srcNumPolys, const uint16_t *srcPolyLen, int srcScale,
+                                double centerLat, double centerLon, double rangeKm,
+                                float cx, float cy, float rOuterPx,
+                                lv_point_t *outPts, size_t maxPts,
+                                uint16_t *outPolyLen, size_t maxPolys) {
     size_t polyCount = 0, ptCount = 0;
     if (rangeKm <= 0) return 0;
     const double R = rOuterPx, R2 = R * R;
@@ -220,7 +306,6 @@ size_t geo_project_polylines_flat(const int16_t *srcPts, int srcNumPolys, const 
     constexpr uint32_t YIELD_AFTER_MS  = 100;   // work between yields, well under the 5s limit
     uint32_t lastYieldMs = millis();
 
-    const int16_t *p = srcPts;
     for (int poly = 0; poly < srcNumPolys; ++poly) {
         const int n = srcPolyLen[poly];
         size_t runStart = ptCount;
@@ -240,8 +325,10 @@ size_t geo_project_polylines_flat(const int16_t *srcPts, int srcNumPolys, const 
             }
             // Unpacked in float and tested in float: this runs for every point in the
             // dataset, and for a worldwide one almost every point fails the test.
-            const float fLat  = p[i * 2]     * invScale;
-            const float fLon  = p[i * 2 + 1] * invScale;
+            int16_t rawLat, rawLon;
+            src.pt(rawLat, rawLon);
+            const float fLat  = rawLat * invScale;
+            const float fLon  = rawLon * invScale;
             const float fDlon = fLon - fCenterLon;
             const bool farOut = (fabsf(fLat - fCenterLat) > fLatMargin) ||
                                 (fabsf(fDlon) > fLonMargin && fabsf(fabsf(fDlon) - 360.0f) > fLonMargin);
@@ -317,18 +404,32 @@ size_t geo_project_polylines_flat(const int16_t *srcPts, int srcNumPolys, const 
             prevX = x; prevY = y; prevInside = inside; havePrev = true;
         }
         if (haveRun) closeRun(runStart);
-        p += n * 2;
     }
     return polyCount;
+}
+
+size_t geo_project_polylines_flat(const int16_t *srcPts, int srcNumPolys, const uint16_t *srcPolyLen, int srcScale,
+                                  double centerLat, double centerLon, double rangeKm,
+                                  float cx, float cy, float rOuterPx,
+                                  lv_point_t *outPts, size_t maxPts,
+                                  uint16_t *outPolyLen, size_t maxPolys) {
+    MemSrc src{srcPts};
+    return project_flat_impl(src, srcNumPolys, srcPolyLen, srcScale, centerLat, centerLon, rangeKm,
+                             cx, cy, rOuterPx, outPts, maxPts, outPolyLen, maxPolys);
 }
 
 size_t coastline_project_flat(double centerLat, double centerLon, double rangeKm,
                               float cx, float cy, float rOuterPx,
                               lv_point_t *outPts, size_t maxPts,
                               uint16_t *outPolyLen, size_t maxPolys) {
-    return geo_project_polylines_flat(COAST_PTS, COAST_NUM_POLYS, COAST_POLY_LEN, COAST_SCALE,
-                                      centerLat, centerLon, rangeKm, cx, cy, rOuterPx,
-                                      outPts, maxPts, outPolyLen, maxPolys);
+    CoastFile cf;
+    if (!coast_open(cf)) { coast_close(cf); return 0; }
+    FileSrc src{&cf};
+    const size_t n = project_flat_impl(src, COAST_NUM_POLYS, COAST_POLY_LEN, COAST_SCALE,
+                                       centerLat, centerLon, rangeKm, cx, cy, rOuterPx,
+                                       outPts, maxPts, outPolyLen, maxPolys);
+    coast_close(cf);
+    return n;
 }
 
 void coastline_draw(lv_draw_ctx_t *ctx, lv_color_t color, lv_opa_t opa, lv_coord_t width) {
