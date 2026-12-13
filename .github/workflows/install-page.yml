@@ -2,7 +2,7 @@ name: Install page
 
 # This fork: publishes install/ to GitHub Pages, with the saved gift release beside it
 # (docs/gift-orb-release.md, "Coming back to our firmware"). The binaries are copied from
-# releases/gift-v3 (gift-v2 until 2026-12-12) at publish time, so the page installs exactly the files every gift Orb
+# releases/gift-v5 (gift-v3 until the evening of 2026-12-12, gift-v2 before that) at publish time, so the page installs exactly the files every gift Orb
 # was loaded with and there is one copy of them in the repository.
 
 on:
@@ -30,10 +30,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Stage the page and the release
         run: |
-          mkdir -p _site/gift-v3
+          mkdir -p _site/gift-v5
           cp -r install/. _site/
-          cp releases/gift-v3/*.bin releases/gift-v3/SHA256SUMS _site/gift-v3/
-          (cd _site/gift-v3 && sha256sum -c --ignore-missing SHA256SUMS)
+          cp releases/gift-v5/*.bin releases/gift-v5/SHA256SUMS _site/gift-v5/
+          (cd _site/gift-v5 && sha256sum -c --ignore-missing SHA256SUMS)
           # This fork (ota-v1): the signed Wi-Fi update site the Orbs read every night
           # (https://kgwild1-stack.github.io/orb-os/updates/manifest.json, src/orb_update.cpp).
           if [ -d updates ]; then cp -r updates _site/updates; fi

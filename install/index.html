@@ -129,10 +129,10 @@
 import { ESPLoader, Transport } from "./esptool-js/bundle.js";
 
 // The release this page installs, and where each file goes: the same four addresses
-// releases/gift-v3/README.md lists and tools/make_gift_orb.py writes. gift-v3 (2026-12-12) has
+// releases/gift-v5/README.md lists and tools/make_gift_orb.py writes. gift-v5 (2026-12-12, after gift-v3) has
 // two firmware slots and updates itself over Wi-Fi; its chime and coastline files arrive on the
 // card by themselves with the first nightly update check if they are not there already.
-const RELEASE = { dir: "gift-v3", version: "2.18.01-gift3" };
+const RELEASE = { dir: "gift-v5", version: "2.18.01-gift5" };
 const PARTS = [
   ["bootloader.bin", 0x0], ["partitions.bin", 0x8000],
   ["boot_app0.bin", 0xe000], ["firmware.bin", 0x10000],
