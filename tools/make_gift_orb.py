@@ -256,15 +256,26 @@ def main():
     if not wait_reachable(f"http://{ip}"):
         sys.exit(f"This Mac could not reach the Orb at {ip} over Wi-Fi for 4 minutes. Is this Mac on {ssid}? "
                  "Plug the Orb in again and press Return to retry.")
+    # Remove looks that are not in the gift set BEFORE adding: the Orb lists at most 32 looks
+    # (theme_select MAX_THEMES), so adding first can push the card past 32 and hide looks from
+    # both this clean-up and the check (2026-12-12: Ferrari stayed, MUSEUM Watch was hidden).
+    # The worn look is the starting look (set in the NVS image), which is in the set.
+    def remove_extras():
+        n = 0
+        for t in (orb.cmd("themes") or {}).get("themes", []):
+            if t["slug"] not in gifts:
+                r = orb.cmd(f"delete {t['slug']}", wait=20) or {}
+                say(f"  removed {t['name']} ({t['slug']})" if r.get("ok") else f"  could not remove {t['slug']}: {r}")
+                n += 1 if r.get("ok") else 0
+        return n
+    remove_extras()
     load(f"http://{ip}", gifts, orb)
     if (orb.cmd("themes") or {}).get("active") != start:
         orb.cmd(f"theme {start}")
         time.sleep(3)
         orb.wait_up("after wearing the starting look")
-    for t in (orb.cmd("themes") or {}).get("themes", []):
-        if t["slug"] not in gifts:
-            r = orb.cmd(f"delete {t['slug']}", wait=20) or {}
-            say(f"  removed {t['name']} ({t['slug']})" if r.get("ok") else f"  could not remove {t['slug']}: {r}")
+    for _ in range(5):            # again, until a pass finds nothing (a look hidden past 32 shows up once others go)
+        if not remove_extras(): break
 
     cards = card_files(a.release)
     upd = {}
