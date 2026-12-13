@@ -207,12 +207,12 @@ function render() {
   $('cablenote').textContent = S.everyone ? 'Your Orb also follows the set every Orb has, overnight: a look you removed only by cable comes back until you send the new set.' : '';
   // software
   const f = S.firmware;
-  $('fwbox').innerHTML = `<p>On the update site now: <b>${esc(f.site_version || 'nothing yet')}</b> (number ${f.site_seq ?? '–'})</p>` +
+  setHTML($('fwbox'), `<p>On the update site now: <b>${esc(f.site_version || 'nothing yet')}</b> (number ${f.site_seq ?? '–'})</p>` +
     (f.new && f.new.seq > (f.site_seq || 0)
       ? `<p>Newer build on this Mac: <b>${esc(f.new.version)}</b> (number ${f.new.seq}), made by Make Update Release.</p>
          <label style="color:var(--ink);font-size:15px"><input type="checkbox" id="usenew" ${f.use_new ? 'checked' : ''} ${busy ? 'disabled' : ''}> Include it with the next Try on test Orb</label>`
-      : `<p class="hint">No newer build on this Mac. To make one: raise the number in the code, then double-click Make Update Release.</p>`);
-  const un = $('usenew'); if (un) un.onchange = async () => { await api('firmware', {use_new: un.checked}); load(); };
+      : `<p class="hint">No newer build on this Mac. To make one: raise the number in the code, then double-click Make Update Release.</p>`));
+  const un = $('usenew'); if (un && un.checked !== !!f.use_new && document.activeElement !== un) un.checked = !!f.use_new;
   // orbs
   $('testinfo').innerHTML = `<p class="hint">MAC ${esc(S.test_orb.mac)}</p>`;
   const g = S.gift || {};
@@ -296,6 +296,14 @@ async function usbWifi() {
   try { await api('usb-wifi', {ssid, password}); $('pw').value = ''; } catch (e) { alert(e.message); }
   load();
 }
+// The firmware tick: one listener on the box (it survives redraws), and a failed save is shown,
+// not swallowed (2026-12-12: a tick that looked set never reached the Hub).
+$('fwbox').addEventListener('change', async e => {
+  if (e.target.id !== 'usenew') return;
+  try { await api('firmware', {use_new: e.target.checked}); }
+  catch (err) { alert('Could not save that: ' + err.message); }
+  load();
+});
 $('file').onchange = async e => {
   const msgs = [];
   for (const f of e.target.files) {
