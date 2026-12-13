@@ -51,3 +51,10 @@ themes/unpacked/
 
 # per-Orb loading logs (MAC addresses), kept on the Mac only
 releases/*/log/
+updates-freeze-test/
+
+# scratch written by the Mac tools (status lines and logs, rewritten every run)
+/*-status.txt
+/*-log.txt
+/build-info.txt
+/settings-memtest-*.txt

@@ -1,0 +1,1490 @@
+16:09:33 == port open
+16:09:36 >> hello
+16:09:37 !orb {"ok":true,"product":"The Orb","proto":1,"caps":57,"fw":"2.18.01-gift4-trace","mac":"c4:9e:7e:0a:fd:e0","slug":"aviator-eyl2","theme":"Aviator","owner":"","weld":195835011,"assets":3920094458,"uptime_s":763}
+16:09:38 [loop] 123 passes/s: input 6 ms/s lvgl 263 ms/s net 110 ms/s work 13 ms/s delay 604 ms/s (delay=5 ms)
+16:09:39 [memdbg] internal free=48696 largest=19444 blocks(free/alloc)=61/1229 stacks(adsb/audio/loop)=1152/5664/2296 radar=0 fps=0
+16:09:39 [compose] full face 100 ms  -> plate 28  text 5  hands 40  rest 27
+16:09:47 [compose] full face 100 ms  -> plate 28  text 5  hands 39  rest 27
+16:09:48 [loop] 128 passes/s: input 6 ms/s lvgl 234 ms/s net 113 ms/s work 13 ms/s delay 629 ms/s (delay=5 ms)
+16:09:54 [adsb] no good poll for 180 s with WiFi up; staying up and retrying
+16:09:55 [memdbg] internal free=48696 largest=19444 blocks(free/alloc)=61/1229 stacks(adsb/audio/loop)=1152/5664/2296 radar=0 fps=0
+16:09:55 [compose] full face 100 ms  -> plate 28  text 5  hands 40  rest 27
+16:09:58 [loop] 122 passes/s: input 6 ms/s lvgl 265 ms/s net 109 ms/s work 13 ms/s delay 603 ms/s (delay=5 ms)
+16:10:03 [compose] full face 100 ms  -> plate 29  text 5  hands 39  rest 27
+16:10:08 [loop] 128 passes/s: input 6 ms/s lvgl 235 ms/s net 114 ms/s work 13 ms/s delay 628 ms/s (delay=5 ms)
+16:10:09 [memdbg] internal free=48696 largest=19444 blocks(free/alloc)=61/1229 stacks(adsb/audio/loop)=1152/5664/2296 radar=0 fps=0
+16:10:11 [compose] full face 100 ms  -> plate 28  text 5  hands 39  rest 27
+16:10:17 >> apps
+16:10:17 !orb {"ok":true,"current":0,"apps":[{"i":0,"name":"Clock"},{"i":1,"name":"Flights"},{"i":2,"name":"News"},{"i":3,"name":"Weather"},{"i":4,"name":"Alarm"},{"i":5,"name":"Timer"},{"i":6,"name":"Phone","hidden":true},{"i":7,"name":"Settings"}]}
+16:10:17 ## apps: ['Clock', 'Flights', 'News', 'Weather', 'Alarm', 'Timer', 'Settings']
+16:10:17 >> mem
+16:10:17 !orb {"ok":true,"free":48696,"largest":19444,"freeBlocks":61,"allocBlocks":1229,"psramFree":2418376}
+16:10:17 ## MEM in start: free 48696 largest 19444
+16:10:17 >> app 7
+16:10:17 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:10:18 abort() was called at PC 0x4037838b on core 1
+16:10:18 Backtrace: 0x40377536:0x3fcc03e0 0x4037f169:0x3fcc0400 0x40385d01:0x3fcc0420 0x4037838b:0x3fcc04a0 0x4037857a:0x3fcc04c0 0x4214b96f:0x3fcc04e0 0x4214ba53:0x3fcc0500 0x4214baf9:0x3fcc0530 0x42149922:0x3fcc0550 0x42149ce5:0x3fcc0570 0x42149d9f:0x3fcc05a0 0x42089bc0:0x3fcc0640 0x42047ae6:0x3fcc0670 0x4203d773:0x3fcc06c0 0x4203d925:0x3fcc0740 0x4203fda5:0x3fcc0770 0x42009094:0x3fcc0790 0x4200972f:0x3fcc07c0 0x42028f69:0x3fcc07e0 0x42025a65:0x3fcc0910 0x420a69ab:0x3fcc0aa0 0x4037fee2:0x3fcc0ac0
+16:10:18 ELF file SHA256: 9161271fd
+16:10:18 Rebooting...
+16:10:18 ESP-ROM:esp32s3-20210327
+16:10:18 Build:Mar 27 2021
+16:10:18 rst:0xc (RTC_SW_CPU_RST),boot:0x2b (SPI_FAST_FLASH_BOOT)
+16:10:18 Saved PC:0x4037c0fe
+16:10:18 SPIWP:0xee
+16:10:18 mode:DIO, clock div:1
+16:10:18 load:0x3fce2820,len:0x1188
+16:10:18 load:0x403c8700,len:0x4
+16:10:18 load:0x403c8704,len:0xbf0
+16:10:18 load:0x403cb700,len:0x30e4
+16:10:18 entry 0x403c88ac
+16:10:19 The Orb OS boot
+16:10:19 [diag] boot #12, reset reason: PANIC / crash
+16:10:19 [diag] recent history (spans the last reboot):
+16:10:19   t+220928ms  heap 48856 min 592 app Clock
+16:10:19   t+235937ms  heap 48856 min 592 app Clock
+16:10:19   t+250951ms  heap 48856 min 592 app Clock
+16:10:19   t+265962ms  heap 48856 min 592 app Clock
+16:10:19   t+280969ms  heap 48856 min 592 app Clock
+16:10:19   t+295980ms  heap 48856 min 592 app Clock
+16:10:19   t+315014ms  heap 48856 min 592 app Clock
+16:10:19   t+330024ms  heap 48856 min 592 app Clock
+16:10:19   t+345040ms  heap 48856 min 592 app Clock
+16:10:19   t+360051ms  heap 48536 min 592 app Clock
+16:10:19   t+375062ms  heap 48536 min 592 app Clock
+16:10:19   t+390072ms  heap 48536 min 592 app Clock
+16:10:19   t+405083ms  heap 48536 min 592 app Clock
+16:10:19   t+420095ms  heap 48216 min 592 app Clock
+16:10:19   t+435105ms  heap 48216 min 592 app Clock
+16:10:19   t+450112ms  heap 48216 min 592 app Clock
+16:10:19   t+465120ms  heap 48216 min 592 app Clock
+16:10:19   t+480136ms  heap 47692 min 592 app Clock
+16:10:19   t+495143ms  heap 48708 min 592 app Clock
+16:10:19   t+510155ms  heap 48708 min 592 app Clock
+16:10:19   t+525162ms  heap 48708 min 592 app Clock
+16:10:19   t+540171ms  heap 48376 min 592 app Clock
+16:10:19   t+555180ms  heap 48376 min 592 app Clock
+16:10:19   t+570194ms  heap 48376 min 592 app Clock
+16:10:19   t+585205ms  heap 48376 min 592 app Clock
+16:10:19   t+600213ms  heap 48696 min 592 app Clock
+16:10:19   t+615219ms  heap 48696 min 592 app Clock
+16:10:19   t+630234ms  heap 48696 min 592 app Clock
+16:10:19   t+645241ms  heap 48696 min 592 app Clock
+16:10:19   t+660256ms  heap 48696 min 592 app Clock
+16:10:19   t+675270ms  heap 48696 min 592 app Clock
+16:10:19   t+690286ms  heap 48696 min 592 app Clock
+16:10:19   t+705293ms  heap 48696 min 592 app Clock
+16:10:19   t+720303ms  heap 48696 min 592 app Clock
+16:10:19   t+735314ms  heap 48696 min 592 app Clock
+16:10:19   t+750324ms  heap 48696 min 592 app Clock
+16:10:19   t+765337ms  heap 48696 min 592 app Clock
+16:10:19   t+780211ms  feed stuck 180s; staying up (heap 48696)
+16:10:19   t+780347ms  heap 48696 min 592 app Clock
+16:10:19   t+795361ms  heap 48696 min 592 app Clock
+16:10:19 [tls] PSRAM allocator enabled; free=8385672 largest=8257524 internal_largest=163828
+16:10:19 [psram] boot start                 free   8189 KB
+16:10:19 [intram] boot start                free 227580 B  largest 163828 B  blocks 119
+16:10:19 [sd] SDHC card mounted, 29.12 GB
+16:10:19 [psram] after sdcard               free   8162 KB   (+4194277 KB)
+16:10:19 [intram] after sdcard              free 226736 B  largest 163828 B  blocks 131   (-844 B)
+16:10:19 [update] 2.18.01-gift4-trace seq 6 in slot app0; last update: card files: 0; looks: 1 added, 1 removed; firmware already current
+16:10:19 PSRAM: 8358500 bytes free
+16:10:19 [roads_sd] init: buffers reserved (PSRAM free 8160244)
+16:10:19 [theme_sd] /themes/aviator-eyl2/clock_style.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:19 [theme_sd] /themes/aviator-eyl2/ticker_style.json: read 0 KB in 1 ms (0 KB/s)
+16:10:19 [theme_sd] /themes/aviator-eyl2/weather_style.json: read 2 KB in 1 ms (2000 KB/s)
+16:10:19 [theme_sd] /themes/aviator-eyl2/radar_style.json: read 3 KB in 3 ms (1000 KB/s)
+16:10:19 [theme_sd] /themes/aviator-eyl2/settings_style.json: read 0 KB in 1 ms (0 KB/s)
+16:10:19 [theme_sd] /themes/aviator-eyl2/splash_style.json: read 1 KB in 1 ms (1000 KB/s)
+16:10:19 [theme_sd] /themes/aviator-eyl2/intel_style.json: read 1 KB in 2 ms (500 KB/s)
+16:10:19 [theme_sd] /themes/aviator-eyl2/menu_style.json: read 0 KB in 1 ms (0 KB/s)
+16:10:19 [theme_style] theme declares 39 asset(s)
+16:10:19 [theme_sd] /themes/aviator-eyl2/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:19 [theme_sd] /themes/aviator-eyl2/wind.pcm: read 75 KB in 54 ms (1388 KB/s)
+16:10:19 [theme_audio] /themes/aviator-eyl2/wind.pcm: 76904 bytes
+16:10:19 [theme_sd] /themes/aviator-eyl2/tick1.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:10:19 [theme_audio] /themes/aviator-eyl2/tick1.pcm: 61440 bytes
+16:10:19 [theme_sd] /themes/aviator-eyl2/tick2.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:10:19 [theme_audio] /themes/aviator-eyl2/tick2.pcm: 61440 bytes
+16:10:19 [theme_sd] /themes/aviator-eyl2/tick3.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:10:19 [theme_audio] /themes/aviator-eyl2/tick3.pcm: 61440 bytes
+16:10:19 [theme_sd] /themes/aviator-eyl2/tick4.pcm: read 60 KB in 43 ms (1395 KB/s)
+16:10:19 [theme_audio] /themes/aviator-eyl2/tick4.pcm: 61440 bytes
+16:10:19 [theme_sd] /themes/aviator-eyl2/tick5.pcm: read 60 KB in 43 ms (1395 KB/s)
+16:10:19 [theme_audio] /themes/aviator-eyl2/tick5.pcm: 61440 bytes
+16:10:19 [theme_sd] /themes/aviator-eyl2/tick6.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:10:19 [theme_audio] /themes/aviator-eyl2/tick6.pcm: 61440 bytes
+16:10:19 [theme_sd] /themes/aviator-eyl2/tick7.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:10:19 [theme_audio] /themes/aviator-eyl2/tick7.pcm: 61440 bytes
+16:10:19 [theme_sd] /themes/aviator-eyl2/tick8.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:10:19 [theme_audio] /themes/aviator-eyl2/tick8.pcm: 61440 bytes
+16:10:19 [theme_audio] tick set: 8 take(s), played in order
+16:10:19 [theme] applied: rangeKm=29 maxAircraft=6 minAltFt=4500 hideGround=1 deadZonePx=0
+16:10:19 [psram] after theme_select         free   7413 KB   (+4193555 KB)
+16:10:19 [intram] after theme_select        free 226004 B  largest 155636 B  blocks 139   (-732 B)
+16:10:19 [theme_art] partition 3456 KB, 22 baked asset(s), 84 KB free
+16:10:19 [psram] after theme_art            free   7413 KB   (+0 KB)
+16:10:19 [intram] after theme_art           free 225884 B  largest 155636 B  blocks 142   (-120 B)
+16:10:19 [display] init CO5300 QSPI...
+16:10:20 [psram/display] after gfx begin          free   7413 KB
+16:10:20 [display] LCD_TE on GPIO13: toggling -> TE sync on
+16:10:20 [display] panel up; init LVGL...
+16:10:20 [psram/display] before lv_init           free   7413 KB   (-0 KB)
+16:10:20 [psram/display] after lv_init            free   7413 KB   (-0 KB)
+16:10:20 [psram/display] after draw buffer        free   7413 KB   (-0 KB)
+16:10:20 [psram/display] after rot+frame buffers  free   6953 KB   (-460 KB)
+16:10:20 [display] PSRAM free: 6953 KB
+16:10:20 [psram/display] before ui_create         free   6953 KB   (-0 KB)
+16:10:20 [psram/ui] ui_create start            free   6953 KB
+16:10:20 [psram/ui] after tileview             free   6953 KB   (-0 KB)
+16:10:20 [psram/radar] radar::init start        free   6953 KB
+16:10:20 [psram/radar] after plate img          free   6953 KB   (-0 KB)
+16:10:20 [psram/radar] after flow buffer        free   6953 KB   (-0 KB)
+16:10:20 [psram/radar] after flow canvas        free   6953 KB   (-0 KB)
+16:10:20 [psram/radar] after sweep img          free   6953 KB   (-0 KB)
+16:10:20 [psram/radar] after text buffer        free   6953 KB   (-0 KB)
+16:10:20 [psram/radar] after statics            free   6953 KB   (-0 KB)
+16:10:20 [psram/radar] after overlay img        free   6953 KB   (-0 KB)
+16:10:20 [psram/radar] before refreshCustomStyle free   6953 KB   (-0 KB)
+16:10:20 [psram/radar] after refreshCustomStyle free   6953 KB   (-0 KB)
+16:10:20 [psram/radar] after setTheme (init done) free   6953 KB   (-0 KB)
+16:10:20 [psram/ui] after radar::init          free   6953 KB   (-0 KB)
+16:10:20 [psram/ui] after detail card+photo    free   6953 KB   (-0 KB)
+16:10:20 [psram/ui] after radar HUD            free   6953 KB   (-0 KB)
+16:10:20 [psram/ui] after weather tile         free   6953 KB   (-0 KB)
+16:10:20 [psram/display] after ui_create          free   6953 KB   (-0 KB)
+16:10:20 [display] LVGL ready
+16:10:20 [theme_art] 'aviator-eyl2' already baked and unchanged — nothing to do
+16:10:20 [theme_sd] /themes/aviator-eyl2/splash.png: read 319 KB in 221 ms (1443 KB/s)
+16:10:20 [splash] decoded from SD /themes/aviator-eyl2/splash.png (327588 bytes) in 249 ms
+16:10:20 [custom_sprite] splash overlay: theme does not declare splash_overlay.png, skipping SD
+16:10:20 [custom_sprite] splash overlay: no flash fallback either — nothing to draw
+16:10:20 [perf] radar aircraft draw: 20 us for 0 aircraft (rotated image icons)
+16:10:21 [theme_font] 13 of 28 slots loaded from the theme
+16:10:21 [radar] map: 108519 px cleared by 1 exclusion zone(s)
+16:10:21 [theme_sd] /themes/aviator-eyl2/radar_rings.png: read 32 KB in 24 ms (1333 KB/s)
+16:10:21 [radar_sprite] rings: decoded 466x466 (636 KB)
+16:10:21 [radar_sprite] rings: source SD /themes/aviator-eyl2/radar_rings.png
+16:10:21 [radar_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:10:21 [radar] 108519 px of map and rings put back to the plate by 1 keep-out area(s)
+16:10:21 [radar] flattened into the plate: map=1 rings=1 static1=0 static2=0 wash=0
+16:10:21 [knob] ready on GPIO18(A)/17(B)/16(SW) — turn + push
+16:10:21 [psram] after display+radar        free   3999 KB   (+4190890 KB)
+16:10:21 [intram] after display+radar       free 130764 B  largest 65524 B  blocks 828   (-95120 B)
+16:10:21 [psram] after clockview            free   3575 KB   (+4193879 KB)
+16:10:21 [intram] after clockview           free 129536 B  largest 65524 B  blocks 855   (-1228 B)
+16:10:21 [psram] after intelview (lazy)     free   3575 KB   (+0 KB)
+16:10:21 [intram] after intelview (lazy)    free 129536 B  largest 65524 B  blocks 855   (+0 B)
+16:10:21 [psram] after settingsview (lazy)  free   3575 KB   (+0 KB)
+16:10:21 [intram] after settingsview (lazy) free 129536 B  largest 65524 B  blocks 855   (+0 B)
+16:10:21 >> mem
+16:10:21 [theme_sd] /themes/aviator-eyl2/clock_shadow_hour.png: read 12 KB in 9 ms (1333 KB/s)
+16:10:21 [custom_sprite] hand: decoded 319x319 (298 KB) in 52 ms
+16:10:21 [custom_sprite] hand: source SD /themes/aviator-eyl2/clock_shadow_hour.png
+16:10:22 [theme_sd] /themes/aviator-eyl2/clock_shadow_minute.png: read 14 KB in 11 ms (1272 KB/s)
+16:10:22 [custom_sprite] hand: decoded 431x431 (544 KB) in 89 ms
+16:10:22 [custom_sprite] hand: source SD /themes/aviator-eyl2/clock_shadow_minute.png
+16:10:22 [custom_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:10:22 [custom_sprite] overlay: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:10:22 [theme_sd] /themes/aviator-eyl2/clock_shadow_second.png: read 1 KB in 1 ms (1000 KB/s)
+16:10:22 [custom_sprite] hand: decoded 26x108 (8 KB) in 5 ms
+16:10:22 [custom_sprite] hand: source SD /themes/aviator-eyl2/clock_shadow_second.png
+16:10:22 [shell] app 1/8: Clock
+16:10:22 [psram] after app_shell::begin     free    977 KB   (+4191706 KB)
+16:10:22 [intram] after app_shell::begin    free 128492 B  largest 65524 B  blocks 879   (-1044 B)
+16:10:22 [imu] QMI8658 ready at 0x6B
+16:10:22 [batt] AXP2101 ready
+16:10:22 [batt] ALDO1 (codec AVDD) enabled @3.3V
+16:10:22 [rtc] PCF85063 ready
+16:10:22 [rtc] system clock seeded from RTC
+16:10:22 [wind] stored wind runs to 0
+16:10:23 [theme_sd] /themes/aviator-eyl2/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/untitled-theme-nip1/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/untitled-theme-ldbl/theme.json: read 2 KB in 3 ms (666 KB/s)
+16:10:23 [theme_sd] /themes/skeleton-gorb-os-xtb6/theme.json: read 1 KB in 1 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/steam-punk-animated-hvuh/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/untitled-theme-9pmt/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/untitled-theme-v7ln/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/untitled-theme-083t/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/untitled-theme-dibe/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/my-first-theme-lcw9/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/pip-boy-2000/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/untitled-theme-vckd/theme.json: read 2 KB in 3 ms (666 KB/s)
+16:10:23 [theme_sd] /themes/untitled-theme-m30w/theme.json: read 2 KB in 1 ms (2000 KB/s)
+16:10:23 [theme_sd] /themes/untitled-theme-2kqw/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/untitled-theme-6ro5/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/untitled-theme-48kw/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/untitled-theme-58k2/theme.json: read 2 KB in 3 ms (666 KB/s)
+16:10:23 [theme_sd] /themes/untitled-theme-82d9/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/untitled-theme-bkv6/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/untitled-theme-jnqx/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/steam-punk-e0hi/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/untitled-theme-ldhp/theme.json: read 1 KB in 2 ms (500 KB/s)
+16:10:23 [theme_sd] /themes/untitled-theme-m59n/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/untitled-theme-n4yb/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/untitled-theme-x2ts/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/untitled-theme-0oun/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/untitled-theme-p0l9/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/untitled-theme-pz45/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/untitled-theme-qup4/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/my-first-theme-qs0y/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/untitled-theme-xgyc/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:23 [theme_sd] /themes/untitled-theme-6yuf/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:10:25 [chime] 15 available, playing "Bell tower"
+16:10:25 [audio] ES8311 regs: 00=80 01=BF 02=18 03=10 04=20 05=00 06=03 09=0C 0A=0C 0D=01 0E=02 12=00 14=1A 31=00 32=BF 37=08 44=58
+16:10:25 [audio] ES8311 ready
+16:10:25 [psram] before wifi connect        free    946 KB   (+4194272 KB)
+16:10:25 [intram] before wifi connect       free 115240 B  largest 51188 B  blocks 915   (-13252 B)
+16:10:25 [wifi] stored network: Deco255
+16:10:25 *wm:AutoConnect
+16:10:25 *wm:Connecting to SAVED AP: Deco255
+16:10:25 >> turn 1
+16:10:26 >> turn 1
+16:10:27 >> turn 1
+16:10:28 *wm:AutoConnect: SUCCESS
+16:10:28 *wm:STA IP Address: 192.168.68.52
+16:10:28 [wifi] connected
+16:10:28 [psram] before adsb task           free    936 KB   (+4194294 KB)
+16:10:28 [intram] before adsb task          free  73124 B  largest 31732 B  blocks 1051   (-42116 B)
+16:10:28 [adsb] WiFi up, IP 192.168.68.52
+16:10:28 [web] config: http://theorb.local/  (or the IP above)
+16:10:28 >> turn 1
+16:10:29 >> turn 1
+16:10:30 [adsb] HTTPS api.adsb.lol -> 200 internal_largest=31732 psram_free=1563044 psram_largest=884724
+16:10:30 [adsb] source=api.adsb.lol aircraft=0
+16:10:30 [adsb] fetched 0 aircraft
+16:10:30 >> turn 1
+16:10:31 >> turn -1
+16:10:32 [intel] 3 headlines (330 bytes)
+16:10:32 setup done (firmware 2.18.01-gift4-trace, already seen this build)
+16:10:32 [alarm] off, 07:00, Every day, bell
+16:10:32 !orb {"ok":true,"free":57980,"largest":31732,"freeBlocks":36,"allocBlocks":1161,"psramFree":1609040}
+16:10:32 >> turn -1
+16:10:33 !orb {"ok":true,"turned":-1}
+16:10:33 >> turn -1
+16:10:33 !orb {"ok":true,"turned":-1}
+16:10:33 >> turn -1
+16:10:33 !orb {"ok":true,"turned":-1}
+16:10:33 >> turn -1
+16:10:33 !orb {"ok":true,"turned":-1}
+16:10:33 >> turn -1
+16:10:33 !orb {"ok":true,"turned":-1}
+16:10:33 >> mem
+16:10:34 !orb {"ok":true,"free":52324,"largest":31732,"freeBlocks":30,"allocBlocks":1189,"psramFree":1608916}
+16:10:34 ## MEM in Settings: free 52324 largest 31732
+16:10:34 [
+16:10:34 [compose] full face 108 ms  -> plate 29  text 5  hands 46  rest 27
+16:10:42 [compose] full face 103 ms  -> plate 28  text 5  hands 42  rest 27
+16:10:42 >> mem
+16:10:42 !orb {"ok":true,"free":52672,"largest":31732,"freeBlocks":29,"allocBlocks":1182,"psramFree":1608920}
+16:10:42 ## MEM in Settings: free 52672 largest 31732
+16:10:42 [memdbg] internal free=52672 largest=31732 blocks(free/alloc)=29/1182 stacks(adsb/audio/loop)=1152/7372/2296 radar=0 fps=0
+16:10:42 [loop] 119 passes/s: input 6 ms/s lvgl 284 ms/s net 107 ms/s work 12 ms/s delay 586 ms/s (delay=5 ms)
+16:10:50 [compose] full face 102 ms  -> plate 28  text 5  hands 42  rest 27
+16:10:50 >> mem
+16:10:50 !orb {"ok":true,"free":52672,"largest":31732,"freeBlocks":29,"allocBlocks":1182,"psramFree":1608920}
+16:10:50 ## MEM in Settings: free 52672 largest 31732
+16:10:50 >> app 0
+16:10:50 [shell] app 1/8: Clock
+16:10:50 !orb {"ok":true,"app":"Clock","i":0}
+16:10:52 [loop] 118 passes/s: input 6 ms/s lvgl 289 ms/s net 107 ms/s work 12 ms/s delay 582 ms/s (delay=5 ms)
+16:10:56 >> mem
+16:10:56 !orb {"ok":true,"free":52672,"largest":31732,"freeBlocks":29,"allocBlocks":1182,"psramFree":1608920}
+16:10:56 ## MEM in app 0 (Clock): free 52672 largest 31732
+16:10:56 >> app 7
+16:10:56 [custom_sprite] released ~850 KB of decoded PSRAM in 0 ms
+16:10:56 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:10:56 [theme_sd] /themes/aviator-eyl2/settings_overlay.png: read 21 KB in 15 ms (1400 KB/s)
+16:10:56 [settings_sprite] overlay: decoded 466x466 (636 KB)
+16:10:56 [settings_sprite] overlay: source SD /themes/aviator-eyl2/settings_overlay.png
+16:10:57 [shell] app 8/8: Settings
+16:10:57 !orb {"ok":true,"app":"Settings","i":7}
+16:10:57 >> mem
+16:10:57 !orb {"ok":true,"free":3196,"largest":2548,"freeBlocks":38,"allocBlocks":2251,"psramFree":2859896}
+16:10:57 ## MEM in Settings: free 3196 largest 2548
+16:10:57 >> turn 1
+16:10:58 !orb {"ok":true,"turned":1}
+16:10:58 >> turn 1
+16:10:59 !orb {"ok":true,"turned":1}
+16:10:59 >> turn 1
+16:11:00 !orb {"ok":true,"turned":1}
+16:11:00 >> turn 1
+16:11:01 !orb {"ok":true,"turned":1}
+16:11:01 >> turn 1
+16:11:01 !orb {"ok":true,"turned":1}
+16:11:01 >> turn 1
+16:11:02 !orb {"ok":true,"turned":1}
+16:11:02 >> turn -1
+16:11:03 !orb {"ok":true,"turned":-1}
+16:11:03 >> turn -1
+16:11:04 !orb {"ok":true,"turned":-1}
+16:11:04 >> turn -1
+16:11:05 !orb {"ok":true,"turned":-1}
+16:11:05 >> turn -1
+16:11:06 !orb {"ok":true,"turned":-1}
+16:11:06 >> turn -1
+16:11:07 !orb {"ok":true,"turned":-1}
+16:11:07 >> turn -1
+16:11:07 !orb {"ok":true,"turned":-1}
+16:11:07 >> mem
+16:11:08 !orb {"ok":true,"free":3244,"largest":2548,"freeBlocks":38,"allocBlocks":2250,"psramFree":2859896}
+16:11:08 ## MEM in Settings: free 3244 largest 2548
+16:11:12 [loop] 81 passes/s: input 4 ms/s lvgl 97 ms/s net 489 ms/s work 8 ms/s delay 399 ms/s (delay=5 ms)
+16:11:16 >> mem
+16:11:16 [memdbg] internal free=3244 largest=2548 blocks(free/alloc)=38/2250 stacks(adsb/audio/loop)=1152/7372/2296 radar=0 fps=0
+16:11:16 !orb {"ok":true,"free":3244,"largest":2548,"freeBlocks":38,"allocBlocks":2250,"psramFree":2859896}
+16:11:16 ## MEM in Settings: free 3244 largest 2548
+16:11:22 [loop] 165 passes/s: input 8 ms/s lvgl 15 ms/s net 146 ms/s work 15 ms/s delay 811 ms/s (delay=5 ms)
+16:11:24 >> mem
+16:11:24 !orb {"ok":true,"free":3244,"largest":2548,"freeBlocks":38,"allocBlocks":2250,"psramFree":2859896}
+16:11:24 ## MEM in Settings: free 3244 largest 2548
+16:11:24 >> app 1
+16:11:25 [theme_sd] /themes/aviator-eyl2/radar_static1.png: read 77 KB in 55 ms (1400 KB/s)
+16:11:25 [radar_sprite] static1: decoded 470x138 (190 KB)
+16:11:25 [radar_sprite] static1: source SD /themes/aviator-eyl2/radar_static1.png
+16:11:25 [radar] 108519 px of map and rings put back to the plate by 1 keep-out area(s)
+16:11:25 [radar] flattened into the plate: map=1 rings=1 static1=0 static2=0 wash=0
+16:11:25 [zorder] background=0 map=2 rings=3 sweep=30 aircraft=25 cardArt=26 cardPlate=27 readout=28 wash=24 glass=32
+16:11:25 [shell] app 2/8: Flights
+16:11:25 !orb {"ok":true,"app":"Flights","i":1}
+16:11:27 [radar] map: 108519 px cleared by 1 exclusion zone(s)
+16:11:27 [radar] 108519 px of map and rings put back to the plate by 1 keep-out area(s)
+16:11:27 [radar] flattened into the plate: map=1 rings=1 static1=0 static2=0 wash=0
+16:11:27 [acdbg] table=0 inRange=0 flying=0 drawn=0 dimming=0 cap=6 rangeKm=29
+16:11:27 [shell] release Settings (internal RAM 1648 free, 628 largest)
+16:11:27 [perf] radar aircraft draw: 24 us for 0 aircraft (rotated image icons)
+16:11:28 [adsb] HTTPS api.adsb.lol -> 200 internal_largest=31732 psram_free=3920020 psram_largest=1736692
+16:11:29 [adsb] source=api.adsb.lol aircraft=0
+16:11:29 [adsb] fetched 0 aircraft
+16:11:29 [perf] radar aircraft draw: 278 us for 0 aircraft (rotated image icons)
+16:11:29 [memdbg] internal free=52476 largest=31732 blocks(free/alloc)=42/1192 stacks(adsb/audio/loop)=1152/7372/2296 radar=1 fps=0
+16:11:30 >> mem
+16:11:30 !orb {"ok":true,"free":52476,"largest":31732,"freeBlocks":42,"allocBlocks":1192,"psramFree":3967300}
+16:11:30 ## MEM in app 1 (Flights): free 52476 largest 31732
+16:11:30 >> app 7
+16:11:30 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:11:30 [theme_sd] /themes/aviator-eyl2/settings_overlay.png: read 21 KB in 15 ms (1400 KB/s)
+16:11:30 [settings_sprite] overlay: decoded 466x466 (636 KB)
+16:11:30 [settings_sprite] overlay: source SD /themes/aviator-eyl2/settings_overlay.png
+16:11:31 [shell] app 8/8: Settings
+16:11:31 !orb {"ok":true,"app":"Settings","i":7}
+16:11:31 >> mem
+16:11:31 !orb {"ok":true,"free":2852,"largest":2036,"freeBlocks":45,"allocBlocks":2265,"psramFree":3507268}
+16:11:31 ## MEM in Settings: free 2852 largest 2036
+16:11:31 >> turn 1
+16:11:32 !orb {"ok":true,"turned":1}
+16:11:32 >> turn 1
+16:11:33 !orb {"ok":true,"turned":1}
+16:11:33 >> turn 1
+16:11:34 !orb {"ok":true,"turned":1}
+16:11:34 >> turn 1
+16:11:35 !orb {"ok":true,"turned":1}
+16:11:35 >> turn 1
+16:11:36 !orb {"ok":true,"turned":1}
+16:11:36 >> turn 1
+16:11:36 !orb {"ok":true,"turned":1}
+16:11:36 >> turn -1
+16:11:37 !orb {"ok":true,"turned":-1}
+16:11:37 >> turn -1
+16:11:38 !orb {"ok":true,"turned":-1}
+16:11:38 >> turn -1
+16:11:39 !orb {"ok":true,"turned":-1}
+16:11:39 >> turn -1
+16:11:40 !orb {"ok":true,"turned":-1}
+16:11:40 >> turn -1
+16:11:41 !orb {"ok":true,"turned":-1}
+16:11:41 >> turn -1
+16:11:42 !orb {"ok":true,"turned":-1}
+16:11:42 >> mem
+16:11:42 !orb {"ok":true,"free":2900,"largest":2036,"freeBlocks":45,"allocBlocks":2264,"psramFree":3507268}
+16:11:42 ## MEM in Settings: free 2900 largest 2036
+16:11:42 [loop] 12 passes/s: input 0 ms/s lvgl 176 ms/s net 760 ms/s work 2 ms/s delay 59 ms/s (delay=5 ms)
+16:11:44 [memdbg] internal free=2900 largest=2036 blocks(free/alloc)=45/2264 stacks(adsb/audio/loop)=1152/7372/2296 radar=0 fps=1
+16:11:50 >> mem
+16:11:50 !orb {"ok":true,"free":2900,"largest":2036,"freeBlocks":45,"allocBlocks":2264,"psramFree":3507268}
+16:11:50 ## MEM in Settings: free 2900 largest 2036
+16:11:52 [loop] 165 passes/s: input 8 ms/s lvgl 16 ms/s net 145 ms/s work 15 ms/s delay 811 ms/s (delay=5 ms)
+16:11:58 >> mem
+16:11:59 !orb {"ok":true,"free":2900,"largest":2036,"freeBlocks":45,"allocBlocks":2264,"psramFree":3507228}
+16:11:59 ## MEM in Settings: free 2900 largest 2036
+16:11:59 >> app 2
+16:11:59 [shell] app 3/8: News
+16:11:59 !orb {"ok":true,"app":"News","i":2}
+16:11:59 [shell] release Settings (internal RAM 700 free, 8 largest)
+16:11:59 [memdbg] internal free=49488 largest=31732 blocks(free/alloc)=57/1267 stacks(adsb/audio/loop)=1152/7372/2296 radar=0 fps=0
+16:12:02 [loop] 162 passes/s: input 8 ms/s lvgl 25 ms/s net 151 ms/s work 15 ms/s delay 796 ms/s (delay=5 ms)
+16:12:04 >> mem
+16:12:04 !orb {"ok":true,"free":49488,"largest":31732,"freeBlocks":57,"allocBlocks":1267,"psramFree":4802352}
+16:12:04 ## MEM in app 2 (News): free 49488 largest 31732
+16:12:04 >> app 7
+16:12:05 abort() was called at PC 0x4037838b on core 1
+16:12:05 Backtrace: 0x40377536:0x3fcc03e0 0x4037f169:0x3fcc0400 0x40385d01:0x3fcc0420 0x4037838b:0x3fcc04a0 0x4037857a:0x3fcc04c0 0x4214b96f:0x3fcc04e0 0x4214ba53:0x3fcc0500 0x4214baf9:0x3fcc0530 0x42149922:0x3fcc0550 0x42149ce5:0x3fcc0570 0x42149d9f:0x3fcc05a0 0x42089bc0:0x3fcc0640 0x42047ae6:0x3fcc0670 0x4203d773:0x3fcc06c0 0x4203d925:0x3fcc0740 0x4203fda5:0x3fcc0770 0x42009094:0x3fcc0790 0x4200972f:0x3fcc07c0 0x42028f69:0x3fcc07e0 0x42025a65:0x3fcc0910 0x420a69ab:0x3fcc0aa0 0x4037fee2:0x3fcc0ac0
+16:12:05 ELF file SHA256: 9161271fd
+16:12:05 Rebooting...
+16:12:05 ESP-ROM:esp32s3-20210327
+16:12:05 Build:Mar 27 2021
+16:12:05 rst:0xc (RTC_SW_CPU_RST),boot:0x2b (SPI_FAST_FLASH_BOOT)
+16:12:05 Saved PC:0x4037c0fe
+16:12:05 SPIWP:0xee
+16:12:05 mode:DIO, clock div:1
+16:12:05 load:0x3fce2820,len:0x1188
+16:12:05 load:0x403c8700,len:0x4
+16:12:05 load:0x403c8704,len:0xbf0
+16:12:05 load:0x403cb700,len:0x30e4
+16:12:05 entry 0x403c88ac
+16:12:06 The Orb OS boot
+16:12:06 [diag] boot #13, reset reason: PANIC / crash
+16:12:06 [diag] recent history (spans the last reboot):
+16:12:06   t+435105ms  heap 48216 min 592 app Clock
+16:12:06   t+450112ms  heap 48216 min 592 app Clock
+16:12:06   t+465120ms  heap 48216 min 592 app Clock
+16:12:06   t+480136ms  heap 47692 min 592 app Clock
+16:12:06   t+495143ms  heap 48708 min 592 app Clock
+16:12:06   t+510155ms  heap 48708 min 592 app Clock
+16:12:06   t+525162ms  heap 48708 min 592 app Clock
+16:12:06   t+540171ms  heap 48376 min 592 app Clock
+16:12:06   t+555180ms  heap 48376 min 592 app Clock
+16:12:06   t+570194ms  heap 48376 min 592 app Clock
+16:12:06   t+585205ms  heap 48376 min 592 app Clock
+16:12:06   t+600213ms  heap 48696 min 592 app Clock
+16:12:06   t+615219ms  heap 48696 min 592 app Clock
+16:12:06   t+630234ms  heap 48696 min 592 app Clock
+16:12:06   t+645241ms  heap 48696 min 592 app Clock
+16:12:06   t+660256ms  heap 48696 min 592 app Clock
+16:12:06   t+675270ms  heap 48696 min 592 app Clock
+16:12:06   t+690286ms  heap 48696 min 592 app Clock
+16:12:06   t+705293ms  heap 48696 min 592 app Clock
+16:12:06   t+720303ms  heap 48696 min 592 app Clock
+16:12:06   t+735314ms  heap 48696 min 592 app Clock
+16:12:06   t+750324ms  heap 48696 min 592 app Clock
+16:12:06   t+765337ms  heap 48696 min 592 app Clock
+16:12:06   t+780211ms  feed stuck 180s; staying up (heap 48696)
+16:12:06   t+780347ms  heap 48696 min 592 app Clock
+16:12:06   t+795361ms  heap 48696 min 592 app Clock
+16:12:06   t+251ms  ---- boot #12 (PANIC / crash) ----
+16:12:06   t+3675ms  app Clock
+16:12:06   t+10093ms  wifi up 192.168.68.52
+16:12:06   t+23936ms  heap 52672 min 50412 app Clock
+16:12:06   t+31980ms  app Clock
+16:12:06   t+38587ms  app Settings
+16:12:06   t+39684ms  heap 3244 min 1764 app Settings
+16:12:06   t+55514ms  heap 3244 min 1764 app Settings
+16:12:06   t+66344ms  app Flights
+16:12:06   t+70590ms  heap 52476 min 1320 app Flights
+16:12:06   t+72871ms  app Settings
+16:12:06   t+85745ms  heap 2900 min 1304 app Settings
+16:12:06   t+100422ms  app News
+16:12:06   t+100758ms  heap 49488 min 608 app News
+16:12:06 [tls] PSRAM allocator enabled; free=8385672 largest=8257524 internal_largest=163828
+16:12:06 [psram] boot start                 free   8189 KB
+16:12:06 [intram] boot start                free 227580 B  largest 163828 B  blocks 119
+16:12:06 [sd] SDHC card mounted, 29.12 GB
+16:12:06 [psram] after sdcard               free   8162 KB   (+4194277 KB)
+16:12:06 [intram] after sdcard              free 226736 B  largest 163828 B  blocks 131   (-844 B)
+16:12:06 [update] 2.18.01-gift4-trace seq 6 in slot app0; last update: card files: 0; looks: 1 added, 1 removed; firmware already current
+16:12:06 PSRAM: 8358500 bytes free
+16:12:06 [roads_sd] init: buffers reserved (PSRAM free 8160244)
+16:12:06 [theme_sd] /themes/aviator-eyl2/clock_style.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:06 [theme_sd] /themes/aviator-eyl2/ticker_style.json: read 0 KB in 1 ms (0 KB/s)
+16:12:06 [theme_sd] /themes/aviator-eyl2/weather_style.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:06 [theme_sd] /themes/aviator-eyl2/radar_style.json: read 3 KB in 3 ms (1000 KB/s)
+16:12:06 [theme_sd] /themes/aviator-eyl2/settings_style.json: read 0 KB in 0 ms (0 KB/s)
+16:12:06 [theme_sd] /themes/aviator-eyl2/splash_style.json: read 1 KB in 1 ms (1000 KB/s)
+16:12:06 [theme_sd] /themes/aviator-eyl2/intel_style.json: read 1 KB in 2 ms (500 KB/s)
+16:12:06 [theme_sd] /themes/aviator-eyl2/menu_style.json: read 0 KB in 1 ms (0 KB/s)
+16:12:06 [theme_style] theme declares 39 asset(s)
+16:12:06 [theme_sd] /themes/aviator-eyl2/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:06 [theme_sd] /themes/aviator-eyl2/wind.pcm: read 75 KB in 54 ms (1388 KB/s)
+16:12:06 [theme_audio] /themes/aviator-eyl2/wind.pcm: 76904 bytes
+16:12:06 [theme_sd] /themes/aviator-eyl2/tick1.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:12:06 [theme_audio] /themes/aviator-eyl2/tick1.pcm: 61440 bytes
+16:12:06 [theme_sd] /themes/aviator-eyl2/tick2.pcm: read 60 KB in 41 ms (1463 KB/s)
+16:12:06 [theme_audio] /themes/aviator-eyl2/tick2.pcm: 61440 bytes
+16:12:06 [theme_sd] /themes/aviator-eyl2/tick3.pcm: read 60 KB in 43 ms (1395 KB/s)
+16:12:06 [theme_audio] /themes/aviator-eyl2/tick3.pcm: 61440 bytes
+16:12:06 [theme_sd] /themes/aviator-eyl2/tick4.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:12:06 [theme_audio] /themes/aviator-eyl2/tick4.pcm: 61440 bytes
+16:12:06 [theme_sd] /themes/aviator-eyl2/tick5.pcm: read 60 KB in 43 ms (1395 KB/s)
+16:12:06 [theme_audio] /themes/aviator-eyl2/tick5.pcm: 61440 bytes
+16:12:06 [theme_sd] /themes/aviator-eyl2/tick6.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:12:06 [theme_audio] /themes/aviator-eyl2/tick6.pcm: 61440 bytes
+16:12:06 [theme_sd] /themes/aviator-eyl2/tick7.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:12:06 [theme_audio] /themes/aviator-eyl2/tick7.pcm: 61440 bytes
+16:12:06 [theme_sd] /themes/aviator-eyl2/tick8.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:12:06 [theme_audio] /themes/aviator-eyl2/tick8.pcm: 61440 bytes
+16:12:06 [theme_audio] tick set: 8 take(s), played in order
+16:12:06 [theme] applied: rangeKm=29 maxAircraft=6 minAltFt=4500 hideGround=1 deadZonePx=0
+16:12:06 [psram] after theme_select         free   7413 KB   (+4193555 KB)
+16:12:06 [intram] after theme_select        free 226004 B  largest 155636 B  blocks 139   (-732 B)
+16:12:06 [theme_art] partition 3456 KB, 22 baked asset(s), 84 KB free
+16:12:06 [psram] after theme_art            free   7413 KB   (+0 KB)
+16:12:06 [intram] after theme_art           free 225884 B  largest 155636 B  blocks 142   (-120 B)
+16:12:06 [display] init CO5300 QSPI...
+16:12:07 [psram/display] after gfx begin          free   7413 KB
+16:12:07 [display] LCD_TE on GPIO13: toggling -> TE sync on
+16:12:07 [display] panel up; init LVGL...
+16:12:07 [psram/display] before lv_init           free   7413 KB   (-0 KB)
+16:12:07 [psram/display] after lv_init            free   7413 KB   (-0 KB)
+16:12:07 [psram/display] after draw buffer        free   7413 KB   (-0 KB)
+16:12:07 [psram/display] after rot+frame buffers  free   6953 KB   (-460 KB)
+16:12:07 [display] PSRAM free: 6953 KB
+16:12:07 [psram/display] before ui_create         free   6953 KB   (-0 KB)
+16:12:07 [psram/ui] ui_create start            free   6953 KB
+16:12:07 [psram/ui] after tileview             free   6953 KB   (-0 KB)
+16:12:07 [psram/radar] radar::init start        free   6953 KB
+16:12:07 [psram/radar] after plate img          free   6953 KB   (-0 KB)
+16:12:07 [psram/radar] after flow buffer        free   6953 KB   (-0 KB)
+16:12:07 [psram/radar] after flow canvas        free   6953 KB   (-0 KB)
+16:12:07 [psram/radar] after sweep img          free   6953 KB   (-0 KB)
+16:12:07 [psram/radar] after text buffer        free   6953 KB   (-0 KB)
+16:12:07 [psram/radar] after statics            free   6953 KB   (-0 KB)
+16:12:07 [psram/radar] after overlay img        free   6953 KB   (-0 KB)
+16:12:07 [psram/radar] before refreshCustomStyle free   6953 KB   (-0 KB)
+16:12:07 [psram/radar] after refreshCustomStyle free   6953 KB   (-0 KB)
+16:12:07 [psram/radar] after setTheme (init done) free   6953 KB   (-0 KB)
+16:12:07 [psram/ui] after radar::init          free   6953 KB   (-0 KB)
+16:12:07 [psram/ui] after detail card+photo    free   6953 KB   (-0 KB)
+16:12:07 [psram/ui] after radar HUD            free   6953 KB   (-0 KB)
+16:12:07 [psram/ui] after weather tile         free   6953 KB   (-0 KB)
+16:12:07 [psram/display] after ui_create          free   6953 KB   (-0 KB)
+16:12:07 [display] LVGL ready
+16:12:07 [theme_art] 'aviator-eyl2' already baked and unchanged — nothing to do
+16:12:07 [theme_sd] /themes/aviator-eyl2/splash.png: read 319 KB in 221 ms (1443 KB/s)
+16:12:07 [splash] decoded from SD /themes/aviator-eyl2/splash.png (327588 bytes) in 249 ms
+16:12:07 [custom_sprite] splash overlay: theme does not declare splash_overlay.png, skipping SD
+16:12:07 [custom_sprite] splash overlay: no flash fallback either — nothing to draw
+16:12:07 [perf] radar aircraft draw: 18 us for 0 aircraft (rotated image icons)
+16:12:08 [theme_font] 13 of 28 slots loaded from the theme
+16:12:08 [radar] map: 108519 px cleared by 1 exclusion zone(s)
+16:12:08 [theme_sd] /themes/aviator-eyl2/radar_rings.png: read 32 KB in 24 ms (1333 KB/s)
+16:12:08 [radar_sprite] rings: decoded 466x466 (636 KB)
+16:12:08 [radar_sprite] rings: source SD /themes/aviator-eyl2/radar_rings.png
+16:12:08 [radar_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:12:08 [radar] 108519 px of map and rings put back to the plate by 1 keep-out area(s)
+16:12:08 [radar] flattened into the plate: map=1 rings=1 static1=0 static2=0 wash=0
+16:12:08 [knob] ready on GPIO18(A)/17(B)/16(SW) — turn + push
+16:12:08 [psram] after display+radar        free   3999 KB   (+4190890 KB)
+16:12:08 [intram] after display+radar       free 130764 B  largest 65524 B  blocks 828   (-95120 B)
+16:12:08 [psram] after clockview            free   3575 KB   (+4193879 KB)
+16:12:08 [intram] after clockview           free 129536 B  largest 65524 B  blocks 855   (-1228 B)
+16:12:08 [psram] after intelview (lazy)     free   3575 KB   (+0 KB)
+16:12:08 [intram] after intelview (lazy)    free 129536 B  largest 65524 B  blocks 855   (+0 B)
+16:12:08 [psram] after settingsview (lazy)  free   3575 KB   (+0 KB)
+16:12:08 [intram] after settingsview (lazy) free 129536 B  largest 65524 B  blocks 855   (+0 B)
+16:12:08 >> mem
+16:12:08 [theme_sd] /themes/aviator-eyl2/clock_shadow_hour.png: read 12 KB in 10 ms (1200 KB/s)
+16:12:08 [custom_sprite] hand: decoded 319x319 (298 KB) in 52 ms
+16:12:08 [custom_sprite] hand: source SD /themes/aviator-eyl2/clock_shadow_hour.png
+16:12:08 [theme_sd] /themes/aviator-eyl2/clock_shadow_minute.png: read 14 KB in 11 ms (1272 KB/s)
+16:12:09 [custom_sprite] hand: decoded 431x431 (544 KB) in 89 ms
+16:12:09 [custom_sprite] hand: source SD /themes/aviator-eyl2/clock_shadow_minute.png
+16:12:09 [custom_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:12:09 [custom_sprite] overlay: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:12:09 [theme_sd] /themes/aviator-eyl2/clock_shadow_second.png: read 1 KB in 1 ms (1000 KB/s)
+16:12:09 [custom_sprite] hand: decoded 26x108 (8 KB) in 4 ms
+16:12:09 [custom_sprite] hand: source SD /themes/aviator-eyl2/clock_shadow_second.png
+16:12:09 [shell] app 1/8: Clock
+16:12:09 [psram] after app_shell::begin     free    977 KB   (+4191706 KB)
+16:12:09 [intram] after app_shell::begin    free 128492 B  largest 65524 B  blocks 879   (-1044 B)
+16:12:09 [imu] QMI8658 ready at 0x6B
+16:12:09 [batt] AXP2101 ready
+16:12:09 [batt] ALDO1 (codec AVDD) enabled @3.3V
+16:12:09 [rtc] PCF85063 ready
+16:12:09 [rtc] system clock seeded from RTC
+16:12:09 [wind] stored wind runs to 0
+16:12:10 [theme_sd] /themes/aviator-eyl2/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:10 [theme_sd] /themes/untitled-theme-nip1/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:10 [theme_sd] /themes/untitled-theme-ldbl/theme.json: read 2 KB in 3 ms (666 KB/s)
+16:12:10 [theme_sd] /themes/skeleton-gorb-os-xtb6/theme.json: read 1 KB in 2 ms (500 KB/s)
+16:12:10 [theme_sd] /themes/steam-punk-animated-hvuh/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:10 [theme_sd] /themes/untitled-theme-9pmt/theme.json: read 2 KB in 3 ms (666 KB/s)
+16:12:10 [theme_sd] /themes/untitled-theme-v7ln/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:10 [theme_sd] /themes/untitled-theme-083t/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:10 [theme_sd] /themes/untitled-theme-dibe/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:10 [theme_sd] /themes/my-first-theme-lcw9/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:10 [theme_sd] /themes/pip-boy-2000/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:10 [theme_sd] /themes/untitled-theme-vckd/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:10 [theme_sd] /themes/untitled-theme-m30w/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:10 [theme_sd] /themes/untitled-theme-2kqw/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:10 [theme_sd] /themes/untitled-theme-6ro5/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:10 [theme_sd] /themes/untitled-theme-48kw/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:10 [theme_sd] /themes/untitled-theme-58k2/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:10 [theme_sd] /themes/untitled-theme-82d9/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:10 [theme_sd] /themes/untitled-theme-bkv6/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:10 [theme_sd] /themes/untitled-theme-jnqx/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:10 [theme_sd] /themes/steam-punk-e0hi/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:10 [theme_sd] /themes/untitled-theme-ldhp/theme.json: read 1 KB in 2 ms (500 KB/s)
+16:12:10 [theme_sd] /themes/untitled-theme-m59n/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:10 [theme_sd] /themes/untitled-theme-n4yb/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:10 [theme_sd] /themes/untitled-theme-x2ts/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:10 [theme_sd] /themes/untitled-theme-0oun/theme.json: read 2 KB in 3 ms (666 KB/s)
+16:12:10 [theme_sd] /themes/untitled-theme-p0l9/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:10 [theme_sd] /themes/untitled-theme-pz45/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:10 [theme_sd] /themes/untitled-theme-qup4/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:10 [theme_sd] /themes/my-first-theme-qs0y/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:10 [theme_sd] /themes/untitled-theme-xgyc/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:12 [theme_sd] /themes/untitled-theme-6yuf/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:12 [chime] 15 available, playing "Bell tower"
+16:12:12 [audio] ES8311 regs: 00=80 01=BF 02=18 03=10 04=20 05=00 06=03 09=0C 0A=0C 0D=01 0E=02 12=00 14=1A 31=00 32=BF 37=08 44=58
+16:12:12 [audio] ES8311 ready
+16:12:12 [psram] before wifi connect        free    946 KB   (+4194272 KB)
+16:12:12 [intram] before wifi connect       free 115240 B  largest 51188 B  blocks 915   (-13252 B)
+16:12:12 [wifi] stored network: Deco255
+16:12:12 *wm:AutoConnect
+16:12:12 *wm:Connecting to SAVED AP: Deco255
+16:12:12 >> turn 1
+16:12:13 >> turn 1
+16:12:14 >> turn 1
+16:12:15 *wm:AutoConnect: SUCCESS
+16:12:15 *wm:STA IP Address: 192.168.68.52
+16:12:15 [wifi] connected
+16:12:15 [psram] before adsb task           free    936 KB   (+4194294 KB)
+16:12:15 [intram] before adsb task          free  73172 B  largest 31732 B  blocks 1050   (-42068 B)
+16:12:15 [adsb] WiFi up, IP 192.168.68.52
+16:12:15 [web] config: http://theorb.local/  (or the IP above)
+16:12:15 >> turn 1
+16:12:16 >> turn 1
+16:12:17 [adsb] HTTPS api.adsb.lol -> 200 internal_largest=31732 psram_free=1563032 psram_largest=884724
+16:12:17 [adsb] source=api.adsb.lol aircraft=0
+16:12:17 [adsb] fetched 0 aircraft
+16:12:17 [intel] 3 headlines (330 bytes)
+16:12:17 >> turn 1
+16:12:18 >> turn -1
+16:12:19 setup done (firmware 2.18.01-gift4-trace, already seen this build)
+16:12:19 [alarm] off, 07:00, Every day, bell
+16:12:19 !orb {"ok":true,"free":57984,"largest":31732,"freeBlocks":30,"allocBlocks":1161,"psramFree":1609044}
+16:12:19 >> turn -1
+16:12:19 !orb {"ok":true,"turned":-1}
+16:12:19 >> turn -1
+16:12:20 !orb {"ok":true,"turned":-1}
+16:12:20 >> turn -1
+16:12:20 !orb {"ok":true,"turned":-1}
+16:12:20 >> turn -1
+16:12:20 !orb {"ok":true,"turned":-1}
+16:12:20 >> turn -1
+16:12:20 !orb {"ok":true,"turned":-1}
+16:12:20 >> mem
+16:12:20 !orb {"ok":true,"free":52328,"largest":31732,"freeBlocks":29,"allocBlocks":1189,"psramFree":1608912}
+16:12:20 ## MEM in Settings: free 52328 largest 31732
+16:12:21 [weather] fetching 30.30700, -90.97720...
+16:12:21 28
+16:12:21 [weather] forecast updated
+16:12:29 >> mem
+16:12:29 [compose] full face 102 ms  -> plate 28  text 5  hands 42  rest 27
+16:12:29 !orb {"ok":true,"free":52676,"largest":31732,"freeBlocks":27,"allocBlocks":1182,"psramFree":1608912}
+16:12:29 ## MEM in Settings: free 52676 largest 31732
+16:12:29 [memdbg] internal free=52676 largest=31732 blocks(free/alloc)=27/1182 stacks(adsb/audio/loop)=1200/7372/2280 radar=0 fps=0
+16:12:29 [loop] 124 passes/s: input 6 ms/s lvgl 255 ms/s net 111 ms/s work 13 ms/s delay 610 ms/s (delay=5 ms)
+16:12:37 [compose] full face 102 ms  -> plate 28  text 5  hands 42  rest 27
+16:12:37 >> mem
+16:12:37 !orb {"ok":true,"free":52676,"largest":31732,"freeBlocks":27,"allocBlocks":1182,"psramFree":1608912}
+16:12:37 ## MEM in Settings: free 52676 largest 31732
+16:12:37 >> app 3
+16:12:37 [custom_sprite] released ~850 KB of decoded PSRAM in 0 ms
+16:12:37 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:12:37 [theme_sd] /themes/aviator-eyl2/settings_overlay.png: read 21 KB in 16 ms (1312 KB/s)
+16:12:37 [settings_sprite] overlay: decoded 466x466 (636 KB)
+16:12:37 [settings_sprite] overlay: source SD /themes/aviator-eyl2/settings_overlay.png
+16:12:38 [shell] app 4/8: Weather
+16:12:38 !orb {"ok":true,"app":"Weather","i":3}
+16:12:39 [loop] 123 passes/s: input 6 ms/s lvgl 241 ms/s net 131 ms/s work 12 ms/s delay 606 ms/s (delay=5 ms)
+16:12:43 >> mem
+16:12:43 !orb {"ok":true,"free":43232,"largest":31732,"freeBlocks":30,"allocBlocks":1404,"psramFree":3514516}
+16:12:43 ## MEM in app 3 (Weather): free 43232 largest 31732
+16:12:43 >> app 7
+16:12:43 abort() was called at PC 0x4037838b on core 1
+16:12:43 Backtrace: 0x40377536:0x3fcc03e0 0x4037f169:0x3fcc0400 0x40385d01:0x3fcc0420 0x4037838b:0x3fcc04a0 0x4037857a:0x3fcc04c0 0x4214b96f:0x3fcc04e0 0x4214ba53:0x3fcc0500 0x4214baf9:0x3fcc0530 0x42149922:0x3fcc0550 0x42149ce5:0x3fcc0570 0x42149d9f:0x3fcc05a0 0x42089bc0:0x3fcc0640 0x42047ae6:0x3fcc0670 0x4203d773:0x3fcc06c0 0x4203d925:0x3fcc0740 0x4203fda5:0x3fcc0770 0x42009094:0x3fcc0790 0x4200972f:0x3fcc07c0 0x42028f69:0x3fcc07e0 0x42025a65:0x3fcc0910 0x420a69ab:0x3fcc0aa0 0x4037fee2:0x3fcc0ac0
+16:12:43 ELF file SHA256: 9161271fd
+16:12:43 Rebooting...
+16:12:43 ESP-ROM:esp32s3-20210327
+16:12:43 Build:Mar 27 2021
+16:12:43 rst:0xc (RTC_SW_CPU_RST),boot:0x2b (SPI_FAST_FLASH_BOOT)
+16:12:43 Saved PC:0x4037c0fe
+16:12:43 SPIWP:0xee
+16:12:43 mode:DIO, clock div:1
+16:12:43 load:0x3fce2820,len:0x1188
+16:12:43 load:0x403c8700,len:0x4
+16:12:43 load:0x403c8704,len:0xbf0
+16:12:43 load:0x403cb700,len:0x30e4
+16:12:43 entry 0x403c88ac
+16:12:44 The Orb OS boot
+16:12:44 [diag] boot #14, reset reason: PANIC / crash
+16:12:44 [diag] recent history (spans the last reboot):
+16:12:44   t+510155ms  heap 48708 min 592 app Clock
+16:12:44   t+525162ms  heap 48708 min 592 app Clock
+16:12:44   t+540171ms  heap 48376 min 592 app Clock
+16:12:44   t+555180ms  heap 48376 min 592 app Clock
+16:12:44   t+570194ms  heap 48376 min 592 app Clock
+16:12:44   t+585205ms  heap 48376 min 592 app Clock
+16:12:44   t+600213ms  heap 48696 min 592 app Clock
+16:12:44   t+615219ms  heap 48696 min 592 app Clock
+16:12:44   t+630234ms  heap 48696 min 592 app Clock
+16:12:44   t+645241ms  heap 48696 min 592 app Clock
+16:12:44   t+660256ms  heap 48696 min 592 app Clock
+16:12:44   t+675270ms  heap 48696 min 592 app Clock
+16:12:44   t+690286ms  heap 48696 min 592 app Clock
+16:12:44   t+705293ms  heap 48696 min 592 app Clock
+16:12:44   t+720303ms  heap 48696 min 592 app Clock
+16:12:44   t+735314ms  heap 48696 min 592 app Clock
+16:12:44   t+750324ms  heap 48696 min 592 app Clock
+16:12:44   t+765337ms  heap 48696 min 592 app Clock
+16:12:44   t+780211ms  feed stuck 180s; staying up (heap 48696)
+16:12:44   t+780347ms  heap 48696 min 592 app Clock
+16:12:44   t+795361ms  heap 48696 min 592 app Clock
+16:12:44   t+251ms  ---- boot #12 (PANIC / crash) ----
+16:12:44   t+3675ms  app Clock
+16:12:44   t+10093ms  wifi up 192.168.68.52
+16:12:44   t+23936ms  heap 52672 min 50412 app Clock
+16:12:44   t+31980ms  app Clock
+16:12:44   t+38587ms  app Settings
+16:12:44   t+39684ms  heap 3244 min 1764 app Settings
+16:12:44   t+55514ms  heap 3244 min 1764 app Settings
+16:12:44   t+66344ms  app Flights
+16:12:44   t+70590ms  heap 52476 min 1320 app Flights
+16:12:44   t+72871ms  app Settings
+16:12:44   t+85745ms  heap 2900 min 1304 app Settings
+16:12:44   t+100422ms  app News
+16:12:44   t+100758ms  heap 49488 min 608 app News
+16:12:44   t+251ms  ---- boot #13 (PANIC / crash) ----
+16:12:44   t+3648ms  app Clock
+16:12:44   t+10104ms  wifi up 192.168.68.52
+16:12:44   t+23882ms  heap 52676 min 50388 app Clock
+16:12:44   t+32168ms  app Weather
+16:12:44 [tls] PSRAM allocator enabled; free=8385672 largest=8257524 internal_largest=163828
+16:12:44 [psram] boot start                 free   8189 KB
+16:12:44 [intram] boot start                free 227580 B  largest 163828 B  blocks 119
+16:12:44 [sd] SDHC card mounted, 29.12 GB
+16:12:44 [psram] after sdcard               free   8162 KB   (+4194277 KB)
+16:12:44 [intram] after sdcard              free 226736 B  largest 163828 B  blocks 131   (-844 B)
+16:12:44 [update] 2.18.01-gift4-trace seq 6 in slot app0; last update: card files: 0; looks: 1 added, 1 removed; firmware already current
+16:12:44 PSRAM: 8358500 bytes free
+16:12:44 [roads_sd] init: buffers reserved (PSRAM free 8160244)
+16:12:44 [theme_sd] /themes/aviator-eyl2/clock_style.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:44 [theme_sd] /themes/aviator-eyl2/ticker_style.json: read 0 KB in 1 ms (0 KB/s)
+16:12:44 [theme_sd] /themes/aviator-eyl2/weather_style.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:44 [theme_sd] /themes/aviator-eyl2/radar_style.json: read 3 KB in 2 ms (1500 KB/s)
+16:12:44 [theme_sd] /themes/aviator-eyl2/settings_style.json: read 0 KB in 0 ms (0 KB/s)
+16:12:45 [theme_sd] /themes/aviator-eyl2/splash_style.json: read 1 KB in 1 ms (1000 KB/s)
+16:12:45 [theme_sd] /themes/aviator-eyl2/intel_style.json: read 1 KB in 1 ms (1000 KB/s)
+16:12:45 [theme_sd] /themes/aviator-eyl2/menu_style.json: read 0 KB in 1 ms (0 KB/s)
+16:12:45 [theme_sd] /themes/aviator-eyl2/theme.json: read 2 KB in 1 ms (2000 KB/s)
+16:12:45 [theme_style] theme declares 39 asset(s)
+16:12:45 [theme_sd] /themes/aviator-eyl2/wind.pcm: read 75 KB in 53 ms (1415 KB/s)
+16:12:45 [theme_audio] /themes/aviator-eyl2/wind.pcm: 76904 bytes
+16:12:45 [theme_sd] /themes/aviator-eyl2/tick1.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:12:45 [theme_audio] /themes/aviator-eyl2/tick1.pcm: 61440 bytes
+16:12:45 [theme_sd] /themes/aviator-eyl2/tick2.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:12:45 [theme_audio] /themes/aviator-eyl2/tick2.pcm: 61440 bytes
+16:12:45 [theme_sd] /themes/aviator-eyl2/tick3.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:12:45 [theme_audio] /themes/aviator-eyl2/tick3.pcm: 61440 bytes
+16:12:45 [theme_sd] /themes/aviator-eyl2/tick4.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:12:45 [theme_audio] /themes/aviator-eyl2/tick4.pcm: 61440 bytes
+16:12:45 [theme_sd] /themes/aviator-eyl2/tick5.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:12:45 [theme_audio] /themes/aviator-eyl2/tick5.pcm: 61440 bytes
+16:12:45 [theme_sd] /themes/aviator-eyl2/tick6.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:12:45 [theme_audio] /themes/aviator-eyl2/tick6.pcm: 61440 bytes
+16:12:45 [theme_sd] /themes/aviator-eyl2/tick7.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:12:45 [theme_audio] /themes/aviator-eyl2/tick7.pcm: 61440 bytes
+16:12:45 [theme_sd] /themes/aviator-eyl2/tick8.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:12:45 [theme_audio] /themes/aviator-eyl2/tick8.pcm: 61440 bytes
+16:12:45 [theme_audio] tick set: 8 take(s), played in order
+16:12:45 [theme] applied: rangeKm=29 maxAircraft=6 minAltFt=4500 hideGround=1 deadZonePx=0
+16:12:45 [psram] after theme_select         free   7413 KB   (+4193555 KB)
+16:12:45 [intram] after theme_select        free 226004 B  largest 155636 B  blocks 139   (-732 B)
+16:12:45 [theme_art] partition 3456 KB, 22 baked asset(s), 84 KB free
+16:12:45 [psram] after theme_art            free   7413 KB   (+0 KB)
+16:12:45 [intram] after theme_art           free 225884 B  largest 155636 B  blocks 142   (-120 B)
+16:12:45 [display] init CO5300 QSPI...
+16:12:46 [psram/display] after gfx begin          free   7413 KB
+16:12:46 [display] LCD_TE on GPIO13: toggling -> TE sync on
+16:12:46 [display] panel up; init LVGL...
+16:12:46 [psram/display] before lv_init           free   7413 KB   (-0 KB)
+16:12:46 [psram/display] after lv_init            free   7413 KB   (-0 KB)
+16:12:46 [psram/display] after draw buffer        free   7413 KB   (-0 KB)
+16:12:46 [psram/display] after rot+frame buffers  free   6953 KB   (-460 KB)
+16:12:46 [display] PSRAM free: 6953 KB
+16:12:46 [psram/display] before ui_create         free   6953 KB   (-0 KB)
+16:12:46 [psram/ui] ui_create start            free   6953 KB
+16:12:46 [psram/ui] after tileview             free   6953 KB   (-0 KB)
+16:12:46 [psram/radar] radar::init start        free   6953 KB
+16:12:46 [psram/radar] after plate img          free   6953 KB   (-0 KB)
+16:12:46 [psram/radar] after flow buffer        free   6953 KB   (-0 KB)
+16:12:46 [psram/radar] after flow canvas        free   6953 KB   (-0 KB)
+16:12:46 [psram/radar] after sweep img          free   6953 KB   (-0 KB)
+16:12:46 [psram/radar] after text buffer        free   6953 KB   (-0 KB)
+16:12:46 [psram/radar] after statics            free   6953 KB   (-0 KB)
+16:12:46 [psram/radar] after overlay img        free   6953 KB   (-0 KB)
+16:12:46 [psram/radar] before refreshCustomStyle free   6953 KB   (-0 KB)
+16:12:46 [psram/radar] after refreshCustomStyle free   6953 KB   (-0 KB)
+16:12:46 [psram/radar] after setTheme (init done) free   6953 KB   (-0 KB)
+16:12:46 [psram/ui] after radar::init          free   6953 KB   (-0 KB)
+16:12:46 [psram/ui] after detail card+photo    free   6953 KB   (-0 KB)
+16:12:46 [psram/ui] after radar HUD            free   6953 KB   (-0 KB)
+16:12:46 [psram/ui] after weather tile         free   6953 KB   (-0 KB)
+16:12:46 [psram/display] after ui_create          free   6953 KB   (-0 KB)
+16:12:46 [display] LVGL ready
+16:12:46 [theme_art] 'aviator-eyl2' already baked and unchanged — nothing to do
+16:12:46 [theme_sd] /themes/aviator-eyl2/splash.png: read 319 KB in 221 ms (1443 KB/s)
+16:12:46 [splash] decoded from SD /themes/aviator-eyl2/splash.png (327588 bytes) in 249 ms
+16:12:46 [custom_sprite] splash overlay: theme does not declare splash_overlay.png, skipping SD
+16:12:46 [custom_sprite] splash overlay: no flash fallback either — nothing to draw
+16:12:46 [perf] radar aircraft draw: 18 us for 0 aircraft (rotated image icons)
+16:12:47 [theme_font] 13 of 28 slots loaded from the theme
+16:12:47 [radar] map: 108519 px cleared by 1 exclusion zone(s)
+16:12:47 [theme_sd] /themes/aviator-eyl2/radar_rings.png: read 32 KB in 24 ms (1333 KB/s)
+16:12:47 [radar_sprite] rings: decoded 466x466 (636 KB)
+16:12:47 [radar_sprite] rings: source SD /themes/aviator-eyl2/radar_rings.png
+16:12:47 [radar_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:12:47 [radar] 108519 px of map and rings put back to the plate by 1 keep-out area(s)
+16:12:47 [radar] flattened into the plate: map=1 rings=1 static1=0 static2=0 wash=0
+16:12:47 [knob] ready on GPIO18(A)/17(B)/16(SW) — turn + push
+16:12:47 [psram] after display+radar        free   3999 KB   (+4190890 KB)
+16:12:47 [intram] after display+radar       free 130764 B  largest 65524 B  blocks 828   (-95120 B)
+16:12:47 [psram] after clockview            free   3575 KB   (+4193879 KB)
+16:12:47 [intram] after clockview           free 129536 B  largest 65524 B  blocks 855   (-1228 B)
+16:12:47 [psram] after intelview (lazy)     free   3575 KB   (+0 KB)
+16:12:47 [intram] after intelview (lazy)    free 129536 B  largest 65524 B  blocks 855   (+0 B)
+16:12:47 [psram] after settingsview (lazy)  free   3575 KB   (+0 KB)
+16:12:47 [intram] after settingsview (lazy) free 129536 B  largest 65524 B  blocks 855   (+0 B)
+16:12:47 >> mem
+16:12:47 [theme_sd] /themes/aviator-eyl2/clock_shadow_hour.png: read 12 KB in 10 ms (1200 KB/s)
+16:12:47 [custom_sprite] hand: decoded 319x319 (298 KB) in 52 ms
+16:12:47 [custom_sprite] hand: source SD /themes/aviator-eyl2/clock_shadow_hour.png
+16:12:47 [theme_sd] /themes/aviator-eyl2/clock_shadow_minute.png: read 14 KB in 11 ms (1272 KB/s)
+16:12:47 [custom_sprite] hand: decoded 431x431 (544 KB) in 89 ms
+16:12:47 [custom_sprite] hand: source SD /themes/aviator-eyl2/clock_shadow_minute.png
+16:12:48 [custom_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:12:48 [custom_sprite] overlay: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:12:48 [theme_sd] /themes/aviator-eyl2/clock_shadow_second.png: read 1 KB in 2 ms (500 KB/s)
+16:12:48 [custom_sprite] hand: decoded 26x108 (8 KB) in 4 ms
+16:12:48 [custom_sprite] hand: source SD /themes/aviator-eyl2/clock_shadow_second.png
+16:12:48 [shell] app 1/8: Clock
+16:12:48 [psram] after app_shell::begin     free    977 KB   (+4191706 KB)
+16:12:48 [intram] after app_shell::begin    free 128492 B  largest 65524 B  blocks 879   (-1044 B)
+16:12:48 [imu] QMI8658 ready at 0x6B
+16:12:48 [batt] AXP2101 ready
+16:12:48 [batt] ALDO1 (codec AVDD) enabled @3.3V
+16:12:48 [rtc] PCF85063 ready
+16:12:48 [rtc] system clock seeded from RTC
+16:12:48 [wind] stored wind runs to 0
+16:12:48 [theme_sd] /themes/aviator-eyl2/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:48 [theme_sd] /themes/untitled-theme-nip1/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:48 [theme_sd] /themes/untitled-theme-ldbl/theme.json: read 2 KB in 3 ms (666 KB/s)
+16:12:48 [theme_sd] /themes/skeleton-gorb-os-xtb6/theme.json: read 1 KB in 2 ms (500 KB/s)
+16:12:48 [theme_sd] /themes/steam-punk-animated-hvuh/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:48 [theme_sd] /themes/untitled-theme-9pmt/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:48 [theme_sd] /themes/untitled-theme-v7ln/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:48 [theme_sd] /themes/untitled-theme-083t/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:48 [theme_sd] /themes/untitled-theme-dibe/theme.json: read 2 KB in 3 ms (666 KB/s)
+16:12:49 [theme_sd] /themes/my-first-theme-lcw9/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:49 [theme_sd] /themes/pip-boy-2000/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:49 [theme_sd] /themes/untitled-theme-vckd/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:49 [theme_sd] /themes/untitled-theme-m30w/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:49 [theme_sd] /themes/untitled-theme-2kqw/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:49 [theme_sd] /themes/untitled-theme-6ro5/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:49 [theme_sd] /themes/untitled-theme-48kw/theme.json: read 2 KB in 1 ms (2000 KB/s)
+16:12:49 [theme_sd] /themes/untitled-theme-58k2/theme.json: read 2 KB in 3 ms (666 KB/s)
+16:12:49 [theme_sd] /themes/untitled-theme-82d9/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:49 [theme_sd] /themes/untitled-theme-bkv6/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:49 [theme_sd] /themes/untitled-theme-jnqx/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:49 [theme_sd] /themes/steam-punk-e0hi/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:49 [theme_sd] /themes/untitled-theme-ldhp/theme.json: read 1 KB in 2 ms (500 KB/s)
+16:12:49 [theme_sd] /themes/untitled-theme-m59n/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:49 [theme_sd] /themes/untitled-theme-n4yb/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:49 [theme_sd] /themes/untitled-theme-x2ts/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:49 [theme_sd] /themes/untitled-theme-0oun/theme.json: read 2 KB in 3 ms (666 KB/s)
+16:12:49 [theme_sd] /themes/untitled-theme-p0l9/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:49 [theme_sd] /themes/untitled-theme-pz45/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:49 [theme_sd] /themes/untitled-theme-qup4/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:49 [theme_sd] /themes/my-first-theme-qs0y/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:49 [theme_sd] /themes/untitled-theme-xgyc/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:49 [theme_sd] /themes/untitled-theme-6yuf/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:12:50 [chime] 15 available, playing "Bell tower"
+16:12:50 [audio] ES8311 regs: 00=80 01=BF 02=18 03=10 04=20 05=00 06=03 09=0C 0A=0C 0D=01 0E=02 12=00 14=1A 31=00 32=BF 37=08 44=58
+16:12:50 [audio] ES8311 ready
+16:12:50 [psram] before wifi connect        free    946 KB   (+4194272 KB)
+16:12:50 [intram] before wifi connect       free 115240 B  largest 51188 B  blocks 915   (-13252 B)
+16:12:51 [wifi] stored network: Deco255
+16:12:51 *wm:AutoConnect
+16:12:51 *wm:Connecting to SAVED AP: Deco255
+16:12:51 >> turn 1
+16:12:52 >> turn 1
+16:12:53 >> turn 1
+16:12:54 *wm:AutoConnect: SUCCESS
+16:12:54 *wm:STA IP Address: 192.168.68.52
+16:12:54 [wifi] connected
+16:12:54 [psram] before adsb task           free    936 KB   (+4194294 KB)
+16:12:54 [intram] before adsb task          free  73124 B  largest 31732 B  blocks 1051   (-42116 B)
+16:12:54 [adsb] WiFi up, IP 192.168.68.52
+16:12:54 [web] config: http://theorb.local/  (or the IP above)
+16:12:54 >> turn 1
+16:12:55 >> turn 1
+16:12:56 [adsb] HTTPS api.adsb.lol -> 200 internal_largest=31732 psram_free=1563064 psram_largest=884724
+16:12:56 [adsb] source=api.adsb.lol aircraft=0
+16:12:56 [adsb] fetched 0 aircraft
+16:12:56 [intel] 3 headlines (330 bytes)
+16:12:56 >> turn 1
+16:12:57 >> turn -1
+16:12:58 setup done (firmware 2.18.01-gift4-trace, already seen this build)
+16:12:58 [alarm] off, 07:00, Every day, bell
+16:12:58 !orb {"ok":true,"free":57980,"largest":31732,"freeBlocks":36,"allocBlocks":1161,"psramFree":1609040}
+16:12:58 >> turn -1
+16:12:58 !orb {"ok":true,"turned":-1}
+16:12:58 >> turn -1
+16:12:58 !orb {"ok":true,"turned":-1}
+16:12:58 >> turn -1
+16:12:59 !orb {"ok":true,"turned":-1}
+16:12:59 >> turn -1
+16:12:59 !orb {"ok":true,"turned":-1}
+16:12:59 >> turn -1
+16:12:59 !orb {"ok":true,"turned":-1}
+16:12:59 >> mem
+16:12:59 !orb {"ok":true,"free":52324,"largest":31732,"freeBlocks":30,"allocBlocks":1189,"psramFree":1608920}
+16:12:59 ## MEM in Settings: free 52324 largest 31732
+16:13:00 [weather] fetching 30.30700, -90.97720...
+16:13:00 [compose] full face 107 ms  -> plate 29  text 5  hands 45  rest 28
+16:13:03 [weather] forecast updated
+16:13:07 >> mem
+16:13:08 !orb {"ok":true,"free":52672,"largest":31732,"freeBlocks":29,"allocBlocks":1182,"psramFree":1608920}
+16:13:08 ## MEM in Settings: free 52672 largest 31732
+16:13:08 [compose] full face 102 ms  -> plate 28  text 5  hands 42  rest 27
+16:13:08 [memdbg] internal free=52672 largest=31732 blocks(free/alloc)=29/1182 stacks(adsb/audio/loop)=1104/7372/2280 radar=0 fps=0
+16:13:08 [loop] 120 passes/s: input 6 ms/s lvgl 282 ms/s net 107 ms/s work 13 ms/s delay 589 ms/s (delay=5 ms)
+16:13:16 >> mem
+16:13:16 [compose] full face 102 ms  -> plate 28  text 5  hands 42  rest 27
+16:13:16 !orb {"ok":true,"free":52672,"largest":31732,"freeBlocks":29,"allocBlocks":1182,"psramFree":1608920}
+16:13:16 ## MEM in Settings: free 52672 largest 31732
+16:13:16 >> app 4
+16:13:16 [custom_sprite] released ~850 KB of decoded PSRAM in 0 ms
+16:13:16 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:13:16 [theme_sd] /themes/aviator-eyl2/settings_overlay.png: read 21 KB in 15 ms (1400 KB/s)
+16:13:16 [settings_sprite] overlay: decoded 466x466 (636 KB)
+16:13:16 [settings_sprite] overlay: source SD /themes/aviator-eyl2/settings_overlay.png
+16:13:16 [shell] app 5/8: Alarm
+16:13:16 !orb {"ok":true,"app":"Alarm","i":4}
+16:13:18 [loop] 124 passes/s: input 6 ms/s lvgl 240 ms/s net 127 ms/s work 12 ms/s delay 610 ms/s (delay=5 ms)
+16:13:21 >> mem
+16:13:21 !orb {"ok":true,"free":50288,"largest":31732,"freeBlocks":29,"allocBlocks":1235,"psramFree":3514524}
+16:13:21 ## MEM in app 4 (Alarm): free 50288 largest 31732
+16:13:21 >> app 7
+16:13:22 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:13:22 [theme_sd] /themes/aviator-eyl2/settings_overlay.png: read 21 KB in 15 ms (1400 KB/s)
+16:13:22 [settings_sprite] overlay: decoded 466x466 (636 KB)
+16:13:22 [settings_sprite] overlay: source SD /themes/aviator-eyl2/settings_overlay.png
+16:13:23 [shell] app 8/8: Settings
+16:13:23 !orb {"ok":true,"app":"Settings","i":7}
+16:13:23 >> mem
+16:13:23 !orb {"ok":true,"free":860,"largest":196,"freeBlocks":42,"allocBlocks":2304,"psramFree":2859896}
+16:13:23 ## MEM in Settings: free 860 largest 196
+16:13:23 >> turn 1
+16:13:24 !orb {"ok":true,"turned":1}
+16:13:24 >> turn 1
+16:13:25 !orb {"ok":true,"turned":1}
+16:13:25 >> turn 1
+16:13:26 !orb {"ok":true,"turned":1}
+16:13:26 >> turn 1
+16:13:26 !orb {"ok":true,"turned":1}
+16:13:26 >> turn 1
+16:13:27 !orb {"ok":true,"turned":1}
+16:13:27 >> turn 1
+16:13:28 !orb {"ok":true,"turned":1}
+16:13:28 >> turn -1
+16:13:29 !orb {"ok":true,"turned":-1}
+16:13:29 >> turn -1
+16:13:30 !orb {"ok":true,"turned":-1}
+16:13:30 >> turn -1
+16:13:30 !orb {"ok":true,"turned":-1}
+16:13:30 >> turn -1
+16:13:31 !orb {"ok":true,"turned":-1}
+16:13:31 >> turn -1
+16:13:32 !orb {"ok":true,"turned":-1}
+16:13:32 >> turn -1
+16:13:33 !orb {"ok":true,"turned":-1}
+16:13:33 >> mem
+16:13:33 !orb {"ok":true,"free":3280,"largest":852,"freeBlocks":52,"allocBlocks":2250,"psramFree":2859896}
+16:13:33 ## MEM in Settings: free 3280 largest 852
+16:13:38 [loop] 82 passes/s: input 4 ms/s lvgl 94 ms/s net 488 ms/s work 8 ms/s delay 402 ms/s (delay=5 ms)
+16:13:39 [memdbg] internal free=3280 largest=852 blocks(free/alloc)=52/2250 stacks(adsb/audio/loop)=1104/7372/2280 radar=0 fps=0
+16:13:41 >> mem
+16:13:42 !orb {"ok":true,"free":3280,"largest":852,"freeBlocks":52,"allocBlocks":2250,"psramFree":2859896}
+16:13:42 ## MEM in Settings: free 3280 largest 852
+16:13:48 [loop] 165 passes/s: input 8 ms/s lvgl 16 ms/s net 146 ms/s work 16 ms/s delay 810 ms/s (delay=5 ms)
+16:13:50 >> mem
+16:13:50 !orb {"ok":true,"free":3280,"largest":852,"freeBlocks":52,"allocBlocks":2250,"psramFree":2859896}
+16:13:50 ## MEM in Settings: free 3280 largest 852
+16:13:50 >> app 5
+16:13:50 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:13:50 [theme_sd] /themes/aviator-eyl2/settings_overlay.png: read 21 KB in 15 ms (1400 KB/s)
+16:13:50 [settings_sprite] overlay: decoded 466x466 (636 KB)
+16:13:50 [settings_sprite] overlay: source SD /themes/aviator-eyl2/settings_overlay.png
+16:13:50 [shell] app 6/8: Timer
+16:13:50 !orb {"ok":true,"app":"Timer","i":5}
+16:13:54 [shell] release Settings (internal RAM 1848 free, 564 largest)
+16:13:54 [memdbg] internal free=50676 largest=31732 blocks(free/alloc)=39/1232 stacks(adsb/audio/loop)=1104/7372/2280 radar=0 fps=0
+16:13:55 >> mem
+16:13:56 !orb {"ok":true,"free":50140,"largest":31732,"freeBlocks":40,"allocBlocks":1240,"psramFree":4114844}
+16:13:56 ## MEM in app 5 (Timer): free 50140 largest 31732
+16:13:56 >> app 7
+16:13:56 E (72439) esp-aes: Failed to allocate memory
+16:13:56 [adsb] HTTPS api.adsb.lol -> -5 internal_largest=5108 psram_free=4160724 psram_largest=1736692
+16:13:56 [adsb] TLS error 49: UNKNOWN ERROR CODE (0031)
+16:13:56 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:13:56 [theme_sd] /themes/aviator-eyl2/settings_overlay.png: read 21 KB in 15 ms (1400 KB/s)
+16:13:56 [settings_sprite] overlay: decoded 466x466 (636 KB)
+16:13:56 [settings_sprite] overlay: source SD /themes/aviator-eyl2/settings_overlay.png
+16:13:57 [shell] app 8/8: Settings
+16:13:57 !orb {"ok":true,"app":"Settings","i":7}
+16:13:57 >> mem
+16:13:57 !orb {"ok":true,"free":756,"largest":100,"freeBlocks":43,"allocBlocks":2309,"psramFree":2857688}
+16:13:57 ## MEM in Settings: free 756 largest 100
+16:13:57 >> turn 1
+16:13:58 !orb {"ok":true,"turned":1}
+16:13:58 >> turn 1
+16:13:58 E (74846) esp-aes: Failed to allocate memory
+16:13:58 [adsb] HTTPS opendata.adsb.fi -> -5 internal_largest=532 psram_free=2857756 psram_largest=1736692
+16:13:58 [adsb] TLS error 49: UNKNOWN ERROR CODE (0031)
+16:13:58 [adsb] poll failed (backing off ~2s)
+16:13:59 !orb {"ok":true,"turned":1}
+16:13:59 >> turn 1
+16:14:00 !orb {"ok":true,"turned":1}
+16:14:00 >> turn 1
+16:14:00 !orb {"ok":true,"turned":1}
+16:14:00 >> turn 1
+16:14:01 !orb {"ok":true,"turned":1}
+16:14:01 >> turn 1
+16:14:02 !orb {"ok":true,"turned":1}
+16:14:02 >> turn -1
+16:14:03 !orb {"ok":true,"turned":-1}
+16:14:03 >> turn -1
+16:14:04 !orb {"ok":true,"turned":-1}
+16:14:04 >> turn -1
+16:14:05 !orb {"ok":true,"turned":-1}
+16:14:05 >> turn -1
+16:14:05 !orb {"ok":true,"turned":-1}
+16:14:05 >> turn -1
+16:14:06 !orb {"ok":true,"turned":-1}
+16:14:06 >> turn -1
+16:14:07 !orb {"ok":true,"turned":-1}
+16:14:07 >> mem
+16:14:07 !orb {"ok":true,"free":2928,"largest":532,"freeBlocks":61,"allocBlocks":2261,"psramFree":2859856}
+16:14:07 ## MEM in Settings: free 2928 largest 532
+16:14:09 [loop] 26 passes/s: input 1 ms/s lvgl 161 ms/s net 701 ms/s work 3 ms/s delay 131 ms/s (delay=5 ms)
+16:14:10 [memdbg] internal free=2928 largest=532 blocks(free/alloc)=61/2261 stacks(adsb/audio/loop)=1104/7372/2280 radar=0 fps=0
+16:14:16 >> mem
+16:14:16 !orb {"ok":true,"free":2928,"largest":532,"freeBlocks":61,"allocBlocks":2261,"psramFree":2859896}
+16:14:16 ## MEM in Settings: free 2928 largest 532
+16:14:19 [loop] 165 passes/s: input 8 ms/s lvgl 15 ms/s net 146 ms/s work 16 ms/s delay 810 ms/s (delay=5 ms)
+16:14:24 >> mem
+16:14:24 !orb {"ok":true,"free":2928,"largest":532,"freeBlocks":61,"allocBlocks":2261,"psramFree":2859896}
+16:14:24 ## MEM in Settings: free 2928 largest 532
+16:14:24 >> app 0
+16:14:25 [custom_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:14:25 [custom_sprite] overlay: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:14:25 [clock] shadow 2 wanted but not loaded - PSRAM free 2368 KB
+16:14:25 [shell] app 1/8: Clock
+16:14:25 !orb {"ok":true,"app":"Clock","i":0}
+16:14:25 [shell] release Settings (internal RAM 3224 free, 532 largest)
+16:14:25 [memdbg] internal free=52072 largest=31732 blocks(free/alloc)=56/1204 stacks(adsb/audio/loop)=1104/7372/2280 radar=0 fps=0
+16:14:29 [loop] 137 passes/s: input 7 ms/s lvgl 126 ms/s net 175 ms/s work 13 ms/s delay 675 ms/s (delay=5 ms)
+16:14:30 >> mem
+16:14:30 !orb {"ok":true,"free":52080,"largest":31732,"freeBlocks":55,"allocBlocks":1204,"psramFree":2428712}
+16:14:30 ## MEM in app 0 (Clock): free 52080 largest 31732
+16:14:30 >> app 7
+16:14:30 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:14:30 [theme_sd] /themes/aviator-eyl2/settings_overlay.png: read 21 KB in 15 ms (1400 KB/s)
+16:14:30 [settings_sprite] overlay: decoded 466x466 (636 KB)
+16:14:30 [settings_sprite] overlay: source SD /themes/aviator-eyl2/settings_overlay.png
+16:14:31 [shell] app 8/8: Settings
+16:14:31 !orb {"ok":true,"app":"Settings","i":7}
+16:14:31 >> mem
+16:14:31 !orb {"ok":true,"free":2580,"largest":1780,"freeBlocks":48,"allocBlocks":2273,"psramFree":2859896}
+16:14:31 ## MEM in Settings: free 2580 largest 1780
+16:14:31 >> turn 1
+16:14:32 !orb {"ok":true,"turned":1}
+16:14:32 >> turn 1
+16:14:33 !orb {"ok":true,"turned":1}
+16:14:33 >> turn 1
+16:14:34 !orb {"ok":true,"turned":1}
+16:14:34 >> turn 1
+16:14:35 !orb {"ok":true,"turned":1}
+16:14:35 >> turn 1
+16:14:36 !orb {"ok":true,"turned":1}
+16:14:36 >> turn 1
+16:14:37 !orb {"ok":true,"turned":1}
+16:14:37 >> turn -1
+16:14:37 !orb {"ok":true,"turned":-1}
+16:14:37 >> turn -1
+16:14:38 !orb {"ok":true,"turned":-1}
+16:14:38 >> turn -1
+16:14:39 !orb {"ok":true,"turned":-1}
+16:14:39 >> turn -1
+16:14:40 !orb {"ok":true,"turned":-1}
+16:14:40 >> turn -1
+16:14:41 !orb {"ok":true,"turned":-1}
+16:14:41 >> turn -1
+16:14:42 !orb {"ok":true,"turned":-1}
+16:14:42 >> mem
+16:14:42 !orb {"ok":true,"free":2628,"largest":1780,"freeBlocks":48,"allocBlocks":2272,"psramFree":2859896}
+16:14:42 ## MEM in Settings: free 2628 largest 1780
+16:14:49 [loop] 120 passes/s: input 6 ms/s lvgl 70 ms/s net 320 ms/s work 12 ms/s delay 589 ms/s (delay=5 ms)
+16:14:50 >> mem
+16:14:50 !orb {"ok":true,"free":2628,"largest":1780,"freeBlocks":48,"allocBlocks":2272,"psramFree":2859896}
+16:14:50 ## MEM in Settings: free 2628 largest 1780
+16:14:57 [memdbg] internal free=2228 largest=1396 blocks(free/alloc)=48/2279 stacks(adsb/audio/loop)=1104/7372/2280 radar=0 fps=0
+16:14:58 >> mem
+16:14:59 !orb {"ok":true,"free":2228,"largest":1396,"freeBlocks":48,"allocBlocks":2279,"psramFree":2857720}
+16:14:59 ## MEM in Settings: free 2228 largest 1396
+16:14:59 >> app 1
+16:14:59 [theme_sd] /themes/aviator-eyl2/radar_static1.png: read 77 KB in 54 ms (1425 KB/s)
+16:14:59 [radar_sprite] static1: decoded 470x138 (190 KB)
+16:14:59 [radar_sprite] static1: source SD /themes/aviator-eyl2/radar_static1.png
+16:14:59 [radar] 108519 px of map and rings put back to the plate by 1 keep-out area(s)
+16:14:59 [radar] flattened into the plate: map=1 rings=1 static1=0 static2=0 wash=0
+16:14:59 [zorder] background=0 map=2 rings=3 sweep=30 aircraft=25 cardArt=26 cardPlate=27 readout=28 wash=24 glass=32
+16:14:59 [shell] app 2/8: Flights
+16:14:59 !orb {"ok":true,"app":"Flights","i":1}
+16:15:01 [radar] map: 108519 px cleared by 1 exclusion zone(s)
+16:15:01 [radar] 108519 px of map and rings put back to the plate by 1 keep-out area(s)
+16:15:01 [radar] flattened into the plate: map=1 rings=1 static1=0 static2=0 wash=0
+16:15:01 [acdbg] table=0 inRange=0 flying=0 drawn=0 dimming=0 cap=6 rangeKm=29
+16:15:01 [loop] 133 passes/s: input 6 ms/s lvgl 12 ms/s net 142 ms/s work 184 ms/s delay 652 ms/s (delay=5 ms)
+16:15:01 [shell] release Settings (internal RAM 1172 free, 108 largest)
+16:15:03 [perf] radar aircraft draw: 24 us for 0 aircraft (rotated image icons)
+16:15:03 [perf] radar aircraft draw: 242 us for 0 aircraft (rotated image icons)
+16:15:04 >> mem
+16:15:04 !orb {"ok":true,"free":51360,"largest":31732,"freeBlocks":66,"allocBlocks":1222,"psramFree":3929392}
+16:15:04 ## MEM in app 1 (Flights): free 51360 largest 31732
+16:15:04 >> app 7
+16:15:05 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:15:05 [theme_sd] /themes/aviator-eyl2/settings_overlay.png: read 21 KB in 15 ms (1400 KB/s)
+16:15:05 [settings_sprite] overlay: decoded 466x466 (636 KB)
+16:15:05 [settings_sprite] overlay: source SD /themes/aviator-eyl2/settings_overlay.png
+16:15:06 E (142175) esp-aes: Failed to allocate memory
+16:15:06 [adsb] HTTPS api.adsb.lol -> -1 internal_largest=820 psram_free=3504780 psram_largest=1081332
+16:15:06 [adsb] TLS error -1: ERROR - Generic error
+16:15:06 [shell] app 8/8: Settings
+16:15:06 !orb {"ok":true,"app":"Settings","i":7}
+16:15:06 >> mem
+16:15:06 !orb {"ok":true,"free":1568,"largest":564,"freeBlocks":52,"allocBlocks":2296,"psramFree":3504112}
+16:15:06 ## MEM in Settings: free 1568 largest 564
+16:15:06 >> turn 1
+16:15:07 !orb {"ok":true,"turned":1}
+16:15:07 >> turn 1
+16:15:08 !orb {"ok":true,"turned":1}
+16:15:08 >> turn 1
+16:15:09 !orb {"ok":true,"turned":1}
+16:15:09 >> turn 1
+16:15:09 !orb {"ok":true,"turned":1}
+16:15:09 >> turn 1
+16:15:10 !orb {"ok":true,"turned":1}
+16:15:10 >> turn 1
+16:15:11 [adsb] HTTPS opendata.adsb.fi -> -1 internal_largest=692 psram_free=3504780 psram_largest=1081332
+16:15:11 [adsb] TLS error -1: ERROR - Generic error
+16:15:11 [adsb] poll failed (backing off ~4s)
+16:15:11 !orb {"ok":true,"turned":1}
+16:15:11 >> turn -1
+16:15:12 !orb {"ok":true,"turned":-1}
+16:15:12 >> turn -1
+16:15:13 !orb {"ok":true,"turned":-1}
+16:15:13 >> turn -1
+16:15:13 !orb {"ok":true,"turned":-1}
+16:15:13 >> turn -1
+16:15:14 !orb {"ok":true,"turned":-1}
+16:15:14 >> turn -1
+16:15:15 !orb {"ok":true,"turned":-1}
+16:15:15 >> turn -1
+16:15:16 !orb {"ok":true,"turned":-1}
+16:15:16 >> mem
+16:15:16 !orb {"ok":true,"free":2216,"largest":820,"freeBlocks":53,"allocBlocks":2286,"psramFree":3506892}
+16:15:16 ## MEM in Settings: free 2216 largest 820
+16:15:22 [loop] 92 passes/s: input 5 ms/s lvgl 99 ms/s net 433 ms/s work 9 ms/s delay 451 ms/s (delay=5 ms)
+16:15:24 >> mem
+16:15:25 !orb {"ok":true,"free":2216,"largest":820,"freeBlocks":53,"allocBlocks":2286,"psramFree":3506892}
+16:15:25 ## MEM in Settings: free 2216 largest 820
+16:15:28 [memdbg] internal free=2216 largest=820 blocks(free/alloc)=53/2286 stacks(adsb/audio/loop)=912/7372/2280 radar=0 fps=0
+16:15:32 [loop] 165 passes/s: input 8 ms/s lvgl 16 ms/s net 145 ms/s work 16 ms/s delay 812 ms/s (delay=5 ms)
+16:15:33 >> mem
+16:15:33 !orb {"ok":true,"free":2216,"largest":820,"freeBlocks":53,"allocBlocks":2286,"psramFree":3506892}
+16:15:33 ## MEM in Settings: free 2216 largest 820
+16:15:33 >> app 2
+16:15:33 [shell] app 3/8: News
+16:15:33 !orb {"ok":true,"app":"News","i":2}
+16:15:38 >> mem
+16:15:38 [shell] release Settings (internal RAM 740 free, 4 largest)
+16:15:38 !orb {"ok":true,"free":49608,"largest":31732,"freeBlocks":71,"allocBlocks":1273,"psramFree":4801336}
+16:15:38 ## MEM in app 2 (News): free 49608 largest 31732
+16:15:38 >> app 7
+16:15:39 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:15:39 abort() was called at PC 0x4037838b on core 1
+16:15:39 Backtrace: 0x40377536:0x3fcc03e0 0x4037f169:0x3fcc0400 0x40385d01:0x3fcc0420 0x4037838b:0x3fcc04a0 0x4037857a:0x3fcc04c0 0x4214b96f:0x3fcc04e0 0x4214ba53:0x3fcc0500 0x4214baf9:0x3fcc0530 0x42149922:0x3fcc0550 0x42149ce5:0x3fcc0570 0x42149d9f:0x3fcc05a0 0x42089bc0:0x3fcc0640 0x42047ae6:0x3fcc0670 0x4203d773:0x3fcc06c0 0x4203d925:0x3fcc0740 0x4203fda5:0x3fcc0770 0x42009094:0x3fcc0790 0x4200972f:0x3fcc07c0 0x42028f69:0x3fcc07e0 0x42025a65:0x3fcc0910 0x420a69ab:0x3fcc0aa0 0x4037fee2:0x3fcc0ac0
+16:15:39 ELF file SHA256: 9161271fd
+16:15:39 Rebooting...
+16:15:39 ESP-ROM:esp32s3-20210327
+16:15:39 Build:Mar 27 2021
+16:15:39 rst:0xc (RTC_SW_CPU_RST),boot:0x2b (SPI_FAST_FLASH_BOOT)
+16:15:39 Saved PC:0x4037c0fe
+16:15:39 SPIWP:0xee
+16:15:39 mode:DIO, clock div:1
+16:15:39 load:0x3fce2820,len:0x1188
+16:15:39 load:0x403c8700,len:0x4
+16:15:39 load:0x403c8704,len:0xbf0
+16:15:39 load:0x403cb700,len:0x30e4
+16:15:39 entry 0x403c88ac
+16:15:40 The Orb OS boot
+16:15:40 [diag] boot #15, reset reason: PANIC / crash
+16:15:40 [diag] recent history (spans the last reboot):
+16:15:40   t+3675ms  app Clock
+16:15:40   t+10093ms  wifi up 192.168.68.52
+16:15:40   t+23936ms  heap 52672 min 50412 app Clock
+16:15:40   t+31980ms  app Clock
+16:15:40   t+38587ms  app Settings
+16:15:40   t+39684ms  heap 3244 min 1764 app Settings
+16:15:40   t+55514ms  heap 3244 min 1764 app Settings
+16:15:40   t+66344ms  app Flights
+16:15:40   t+70590ms  heap 52476 min 1320 app Flights
+16:15:40   t+72871ms  app Settings
+16:15:40   t+85745ms  heap 2900 min 1304 app Settings
+16:15:40   t+100422ms  app News
+16:15:40   t+100758ms  heap 49488 min 608 app News
+16:15:40   t+251ms  ---- boot #13 (PANIC / crash) ----
+16:15:40   t+3648ms  app Clock
+16:15:40   t+10104ms  wifi up 192.168.68.52
+16:15:40   t+23882ms  heap 52676 min 50388 app Clock
+16:15:40   t+32168ms  app Weather
+16:15:40   t+251ms  ---- boot #14 (PANIC / crash) ----
+16:15:40   t+3653ms  app Clock
+16:15:40   t+10100ms  wifi up 192.168.68.52
+16:15:40   t+23973ms  heap 52672 min 50352 app Clock
+16:15:40   t+32141ms  app Alarm
+16:15:40   t+38582ms  app Settings
+16:15:40   t+39683ms  heap 3280 min 844 app Settings
+16:15:40   t+54832ms  heap 3280 min 844 app Settings
+16:15:40   t+66205ms  app Timer
+16:15:40   t+69846ms  heap 50676 min 844 app Timer
+16:15:40   t+72677ms  app Settings
+16:15:40   t+86355ms  heap 2928 min 636 app Settings
+16:15:40   t+100672ms  app Clock
+16:15:40   t+101361ms  heap 52072 min 636 app Clock
+16:15:40   t+107153ms  app Settings
+16:15:40   t+117523ms  heap 2628 min 588 app Settings
+16:15:40   t+132527ms  heap 2228 min 588 app Settings
+16:15:40   t+134912ms  app Flights
+16:15:40   t+141586ms  app Settings
+16:15:40   t+148594ms  heap 2216 min 588 app Settings
+16:15:40   t+163609ms  heap 2216 min 588 app Settings
+16:15:40   t+169045ms  app News
+16:15:40 [tls] PSRAM allocator enabled; free=8385672 largest=8257524 internal_largest=163828
+16:15:40 [psram] boot start                 free   8189 KB
+16:15:40 [intram] boot start                free 227580 B  largest 163828 B  blocks 119
+16:15:40 [sd] SDHC card mounted, 29.12 GB
+16:15:40 [psram] after sdcard               free   8162 KB   (+4194277 KB)
+16:15:40 [intram] after sdcard              free 226736 B  largest 163828 B  blocks 131   (-844 B)
+16:15:40 [update] 2.18.01-gift4-trace seq 6 in slot app0; last update: card files: 0; looks: 1 added, 1 removed; firmware already current
+16:15:40 PSRAM: 8358500 bytes free
+16:15:40 [roads_sd] init: buffers reserved (PSRAM free 8160244)
+16:15:40 [theme_sd] /themes/aviator-eyl2/clock_style.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:40 [theme_sd] /themes/aviator-eyl2/ticker_style.json: read 0 KB in 1 ms (0 KB/s)
+16:15:40 [theme_sd] /themes/aviator-eyl2/weather_style.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:40 [theme_sd] /themes/aviator-eyl2/radar_style.json: read 3 KB in 2 ms (1500 KB/s)
+16:15:40 [theme_sd] /themes/aviator-eyl2/settings_style.json: read 0 KB in 0 ms (0 KB/s)
+16:15:40 [theme_sd] /themes/aviator-eyl2/splash_style.json: read 1 KB in 1 ms (1000 KB/s)
+16:15:40 [theme_sd] /themes/aviator-eyl2/intel_style.json: read 1 KB in 2 ms (500 KB/s)
+16:15:40 [theme_sd] /themes/aviator-eyl2/menu_style.json: read 0 KB in 1 ms (0 KB/s)
+16:15:40 [theme_sd] /themes/aviator-eyl2/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:40 [theme_style] theme declares 39 asset(s)
+16:15:40 [theme_sd] /themes/aviator-eyl2/wind.pcm: read 75 KB in 54 ms (1388 KB/s)
+16:15:40 [theme_audio] /themes/aviator-eyl2/wind.pcm: 76904 bytes
+16:15:40 [theme_sd] /themes/aviator-eyl2/tick1.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:15:40 [theme_audio] /themes/aviator-eyl2/tick1.pcm: 61440 bytes
+16:15:40 [theme_sd] /themes/aviator-eyl2/tick2.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:15:40 [theme_audio] /themes/aviator-eyl2/tick2.pcm: 61440 bytes
+16:15:40 [theme_sd] /themes/aviator-eyl2/tick3.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:15:40 [theme_audio] /themes/aviator-eyl2/tick3.pcm: 61440 bytes
+16:15:40 [theme_sd] /themes/aviator-eyl2/tick4.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:15:40 [theme_audio] /themes/aviator-eyl2/tick4.pcm: 61440 bytes
+16:15:40 [theme_sd] /themes/aviator-eyl2/tick5.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:15:40 [theme_audio] /themes/aviator-eyl2/tick5.pcm: 61440 bytes
+16:15:40 [theme_sd] /themes/aviator-eyl2/tick6.pcm: read 60 KB in 41 ms (1463 KB/s)
+16:15:40 [theme_audio] /themes/aviator-eyl2/tick6.pcm: 61440 bytes
+16:15:41 [theme_sd] /themes/aviator-eyl2/tick7.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:15:41 [theme_audio] /themes/aviator-eyl2/tick7.pcm: 61440 bytes
+16:15:41 [theme_sd] /themes/aviator-eyl2/tick8.pcm: read 60 KB in 42 ms (1428 KB/s)
+16:15:41 [theme_audio] /themes/aviator-eyl2/tick8.pcm: 61440 bytes
+16:15:41 [theme_audio] tick set: 8 take(s), played in order
+16:15:41 [theme] applied: rangeKm=29 maxAircraft=6 minAltFt=4500 hideGround=1 deadZonePx=0
+16:15:41 [psram] after theme_select         free   7413 KB   (+4193555 KB)
+16:15:41 [intram] after theme_select        free 226004 B  largest 155636 B  blocks 139   (-732 B)
+16:15:41 [theme_art] partition 3456 KB, 22 baked asset(s), 84 KB free
+16:15:41 [psram] after theme_art            free   7413 KB   (+0 KB)
+16:15:41 [intram] after theme_art           free 225884 B  largest 155636 B  blocks 142   (-120 B)
+16:15:41 [display] init CO5300 QSPI...
+16:15:41 [psram/display] after gfx begin          free   7413 KB
+16:15:41 [display] LCD_TE on GPIO13: toggling -> TE sync on
+16:15:41 [display] panel up; init LVGL...
+16:15:41 [psram/display] before lv_init           free   7413 KB   (-0 KB)
+16:15:41 [psram/display] after lv_init            free   7413 KB   (-0 KB)
+16:15:41 [psram/display] after draw buffer        free   7413 KB   (-0 KB)
+16:15:41 [psram/display] after rot+frame buffers  free   6953 KB   (-460 KB)
+16:15:41 [display] PSRAM free: 6953 KB
+16:15:41 [psram/display] before ui_create         free   6953 KB   (-0 KB)
+16:15:41 [psram/ui] ui_create start            free   6953 KB
+16:15:41 [psram/ui] after tileview             free   6953 KB   (-0 KB)
+16:15:41 [psram/radar] radar::init start        free   6953 KB
+16:15:41 [psram/radar] after plate img          free   6953 KB   (-0 KB)
+16:15:41 [psram/radar] after flow buffer        free   6953 KB   (-0 KB)
+16:15:41 [psram/radar] after flow canvas        free   6953 KB   (-0 KB)
+16:15:41 [psram/radar] after sweep img          free   6953 KB   (-0 KB)
+16:15:41 [psram/radar] after text buffer        free   6953 KB   (-0 KB)
+16:15:41 [psram/radar] after statics            free   6953 KB   (-0 KB)
+16:15:41 [psram/radar] after overlay img        free   6953 KB   (-0 KB)
+16:15:41 [psram/radar] before refreshCustomStyle free   6953 KB   (-0 KB)
+16:15:41 [psram/radar] after refreshCustomStyle free   6953 KB   (-0 KB)
+16:15:41 [psram/radar] after setTheme (init done) free   6953 KB   (-0 KB)
+16:15:41 [psram/ui] after radar::init          free   6953 KB   (-0 KB)
+16:15:41 [psram/ui] after detail card+photo    free   6953 KB   (-0 KB)
+16:15:41 [psram/ui] after radar HUD            free   6953 KB   (-0 KB)
+16:15:41 [psram/ui] after weather tile         free   6953 KB   (-0 KB)
+16:15:41 [psram/display] after ui_create          free   6953 KB   (-0 KB)
+16:15:41 [display] LVGL ready
+16:15:41 [theme_art] 'aviator-eyl2' already baked and unchanged — nothing to do
+16:15:41 [theme_sd] /themes/aviator-eyl2/splash.png: read 319 KB in 221 ms (1443 KB/s)
+16:15:42 [splash] decoded from SD /themes/aviator-eyl2/splash.png (327588 bytes) in 249 ms
+16:15:42 [custom_sprite] splash overlay: theme does not declare splash_overlay.png, skipping SD
+16:15:42 [custom_sprite] splash overlay: no flash fallback either — nothing to draw
+16:15:42 [perf] radar aircraft draw: 18 us for 0 aircraft (rotated image icons)
+16:15:42 [theme_font] 13 of 28 slots loaded from the theme
+16:15:42 [radar] map: 108519 px cleared by 1 exclusion zone(s)
+16:15:42 [theme_sd] /themes/aviator-eyl2/radar_rings.png: read 32 KB in 23 ms (1391 KB/s)
+16:15:42 [radar_sprite] rings: decoded 466x466 (636 KB)
+16:15:42 [radar_sprite] rings: source SD /themes/aviator-eyl2/radar_rings.png
+16:15:42 [radar_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:15:42 [radar] 108519 px of map and rings put back to the plate by 1 keep-out area(s)
+16:15:42 [radar] flattened into the plate: map=1 rings=1 static1=0 static2=0 wash=0
+16:15:42 [knob] ready on GPIO18(A)/17(B)/16(SW) — turn + push
+16:15:42 [psram] after display+radar        free   3999 KB   (+4190890 KB)
+16:15:42 [intram] after display+radar       free 130764 B  largest 65524 B  blocks 828   (-95120 B)
+16:15:42 [psram] after clockview            free   3575 KB   (+4193879 KB)
+16:15:42 [intram] after clockview           free 129536 B  largest 65524 B  blocks 855   (-1228 B)
+16:15:42 [psram] after intelview (lazy)     free   3575 KB   (+0 KB)
+16:15:42 [intram] after intelview (lazy)    free 129536 B  largest 65524 B  blocks 855   (+0 B)
+16:15:42 [psram] after settingsview (lazy)  free   3575 KB   (+0 KB)
+16:15:42 [intram] after settingsview (lazy) free 129536 B  largest 65524 B  blocks 855   (+0 B)
+16:15:43 >> mem
+16:15:43 [theme_sd] /themes/aviator-eyl2/clock_shadow_hour.png: read 12 KB in 9 ms (1333 KB/s)
+16:15:43 [custom_sprite] hand: decoded 319x319 (298 KB) in 52 ms
+16:15:43 [custom_sprite] hand: source SD /themes/aviator-eyl2/clock_shadow_hour.png
+16:15:43 [theme_sd] /themes/aviator-eyl2/clock_shadow_minute.png: read 14 KB in 10 ms (1400 KB/s)
+16:15:43 [custom_sprite] hand: decoded 431x431 (544 KB) in 89 ms
+16:15:43 [custom_sprite] hand: source SD /themes/aviator-eyl2/clock_shadow_minute.png
+16:15:43 [custom_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:15:43 [custom_sprite] overlay: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:15:43 [theme_sd] /themes/aviator-eyl2/clock_shadow_second.png: read 1 KB in 1 ms (1000 KB/s)
+16:15:43 [custom_sprite] hand: decoded 26x108 (8 KB) in 4 ms
+16:15:43 [custom_sprite] hand: source SD /themes/aviator-eyl2/clock_shadow_second.png
+16:15:43 [shell] app 1/8: Clock
+16:15:43 [psram] after app_shell::begin     free    977 KB   (+4191706 KB)
+16:15:43 [intram] after app_shell::begin    free 128492 B  largest 65524 B  blocks 879   (-1044 B)
+16:15:43 [imu] QMI8658 ready at 0x6B
+16:15:43 [batt] AXP2101 ready
+16:15:43 [batt] ALDO1 (codec AVDD) enabled @3.3V
+16:15:43 [rtc] PCF85063 ready
+16:15:43 [rtc] system clock seeded from RTC
+16:15:43 [wind] stored wind runs to 0
+16:15:44 [theme_sd] /themes/aviator-eyl2/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:44 [theme_sd] /themes/untitled-theme-nip1/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:44 [theme_sd] /themes/untitled-theme-ldbl/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:44 [theme_sd] /themes/skeleton-gorb-os-xtb6/theme.json: read 1 KB in 1 ms (1000 KB/s)
+16:15:44 [theme_sd] /themes/steam-punk-animated-hvuh/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:44 [theme_sd] /themes/untitled-theme-9pmt/theme.json: read 2 KB in 3 ms (666 KB/s)
+16:15:44 [theme_sd] /themes/untitled-theme-v7ln/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:44 [theme_sd] /themes/untitled-theme-083t/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:44 [theme_sd] /themes/untitled-theme-dibe/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:44 [theme_sd] /themes/my-first-theme-lcw9/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:44 [theme_sd] /themes/pip-boy-2000/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:44 [theme_sd] /themes/untitled-theme-vckd/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:44 [theme_sd] /themes/untitled-theme-m30w/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:44 [theme_sd] /themes/untitled-theme-2kqw/theme.json: read 2 KB in 3 ms (666 KB/s)
+16:15:44 [theme_sd] /themes/untitled-theme-6ro5/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:44 [theme_sd] /themes/untitled-theme-48kw/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:44 [theme_sd] /themes/untitled-theme-58k2/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:44 [theme_sd] /themes/untitled-theme-82d9/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:44 [theme_sd] /themes/untitled-theme-bkv6/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:44 [theme_sd] /themes/untitled-theme-jnqx/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:44 [theme_sd] /themes/steam-punk-e0hi/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:44 [theme_sd] /themes/untitled-theme-ldhp/theme.json: read 1 KB in 2 ms (500 KB/s)
+16:15:44 [theme_sd] /themes/untitled-theme-m59n/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:44 [theme_sd] /themes/untitled-theme-n4yb/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:44 [theme_sd] /themes/untitled-theme-x2ts/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:44 [theme_sd] /themes/untitled-theme-0oun/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:45 [theme_sd] /themes/untitled-theme-p0l9/theme.json: read 2 KB in 3 ms (666 KB/s)
+16:15:45 [theme_sd] /themes/untitled-theme-pz45/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:45 [theme_sd] /themes/untitled-theme-qup4/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:45 [theme_sd] /themes/my-first-theme-qs0y/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:45 [theme_sd] /themes/untitled-theme-xgyc/theme.json: read 2 KB in 2 ms (1000 KB/s)
+16:15:45 [theme_sd] /themes/untitled-theme-6yuf/theme.json: read 2 KB in 3 ms (666 KB/s)
+16:15:46 [chime] 15 available, playing "Bell tower"
+16:15:46 [audio] ES8311 regs: 00=80 01=BF 02=18 03=10 04=20 05=00 06=03 09=0C 0A=0C 0D=01 0E=02 12=00 14=1A 31=00 32=BF 37=08 44=58
+16:15:46 [audio] ES8311 ready
+16:15:46 [psram] before wifi connect        free    946 KB   (+4194272 KB)
+16:15:46 [intram] before wifi connect       free 115240 B  largest 51188 B  blocks 915   (-13252 B)
+16:15:46 [wifi] stored network: Deco255
+16:15:46 *wm:AutoConnect
+16:15:46 *wm:Connecting to SAVED AP: Deco255
+16:15:47 >> turn 1
+16:15:48 >> turn 1
+16:15:49 >> turn 1
+16:15:50 *wm:AutoConnect: SUCCESS
+16:15:50 >> turn 1
+16:15:50 STA IP Address: 192.168.68.52
+16:15:50 [wifi] connected
+16:15:50 [psram] before adsb task           free    936 KB   (+4194294 KB)
+16:15:50 [intram] before adsb task          free  73124 B  largest 31732 B  blocks 1051   (-42116 B)
+16:15:50 [adsb] WiFi up, IP 192.168.68.52
+16:15:50 [web] config: http://theorb.local/  (or the IP above)
+16:15:51 >> turn 1
+16:15:52 [adsb] HTTPS api.adsb.lol -> 200 internal_largest=31732 psram_free=1563064 psram_largest=884724
+16:15:52 [adsb] source=api.adsb.lol aircraft=0
+16:15:52 [adsb] fetched 0 aircraft
+16:15:52 >> turn 1
+16:15:53 >> turn -1
+16:15:54 [intel] 3 headlines (330 bytes)
+16:15:54 setup done (firmware 2.18.01-gift4-trace, already seen this build)
+16:15:54 [alarm] off, 07:00, Every day, bell
+16:15:54 !orb {"ok":true,"free":57980,"largest":31732,"freeBlocks":36,"allocBlocks":1161,"psramFree":1609040}
+16:15:54 >> turn -1
+16:15:54 !orb {"ok":true,"turned":-1}
+16:15:54 >> turn -1
+16:15:54 !orb {"ok":true,"turned":-1}
+16:15:54 >> turn -1
+16:15:54 !orb {"ok":true,"turned":-1}
+16:15:54 >> turn -1
+16:15:55 !orb {"ok":true,"turned":-1}
+16:15:55 >> turn -1
+16:15:55 [compose] full face 107 ms  -> plate 29  text 5  hands 46  rest 28
+16:15:55 !orb {"ok":true,"turned":-1}
+16:15:55 >> mem
+16:15:55 !orb {"ok":true,"free":52324,"largest":31732,"freeBlocks":30,"allocBlocks":1189,"psramFree":1608920}
+16:15:55 ## MEM in Settings: free 52324 largest 31732
+16:15:55 ated
+16:16:03 [compose] full face 102 ms  -> plate 28  text 5  hands 42  rest 27
+16:16:03 >> mem
+16:16:03 !orb {"ok":true,"free":52672,"largest":31732,"freeBlocks":29,"allocBlocks":1182,"psramFree":1608920}
+16:16:03 ## MEM in Settings: free 52672 largest 31732
+16:16:04 [memdbg] internal free=52672 largest=31732 blocks(free/alloc)=29/1182 stacks(adsb/audio/loop)=1152/7372/2280 radar=0 fps=0
+16:16:04 [loop] 107 passes/s: input 5 ms/s lvgl 352 ms/s net 97 ms/s work 12 ms/s delay 530 ms/s (delay=5 ms)
+16:16:11 [compose] full face 102 ms  -> plate 28  text 5  hands 42  rest 27
+16:16:11 >> mem
+16:16:12 !orb {"ok":true,"free":52672,"largest":31732,"freeBlocks":29,"allocBlocks":1182,"psramFree":1608920}
+16:16:12 ## MEM in Settings: free 52672 largest 31732
+16:16:12 >> app 3
+16:16:12 [custom_sprite] released ~850 KB of decoded PSRAM in 0 ms
+16:16:12 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+16:16:12 [theme_sd] /themes/aviator-eyl2/settings_overlay.png: read 21 KB in 16 ms (1312 KB/s)
+16:16:12 [settings_sprite] overlay: decoded 466x466 (636 KB)
+16:16:12 [settings_sprite] overlay: source SD /themes/aviator-eyl2/settings_overlay.png
+16:16:14 [shell] app 4/8: Weather
+16:16:14 !orb {"ok":true,"app":"Weather","i":3}
+16:16:19 [memdbg] internal free=43228 largest=31732 blocks(free/alloc)=27/1404 stacks(adsb/audio/loop)=1152/7372/2280 radar=0 fps=0
+16:16:19 >> mem
+16:16:19 !orb {"ok":true,"free":43228,"largest":31732,"freeBlocks":27,"allocBlocks":1404,"psramFree":3514524}
+16:16:19 ## MEM in app 3 (Weather): free 43228 largest 31732
+16:16:19 ## FAIL {"aborts": 4, "restarts": 4, "settings_min_free": 756, "settings_min_largest": 100, "other_min_free": 43228, "readings": 47}

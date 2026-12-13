@@ -1,0 +1,1 @@
+Sat Dec 12 16:16:19 2026 FAIL {"aborts": 4, "restarts": 4, "settings_min_free": 756, "settings_min_largest": 100, "other_min_free": 43228, "readings": 47}

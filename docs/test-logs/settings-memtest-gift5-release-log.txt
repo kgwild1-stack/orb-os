@@ -1,0 +1,649 @@
+17:43:20 == port open
+17:43:21 [chime] 15 available, playing "Bell tower"
+17:43:21 [audio] ES8311 regs: 00=80 01=BF 02=18 03=10 04=20 05=00 06=03 09=0C 0A=0C 0D=01 0E=02 12=00 14=1A 31=00 32=BF 37=08 44=58
+17:43:21 [audio] ES8311 ready
+17:43:21 [psram] before wifi connect        free    896 KB   (+4194272 KB)
+17:43:21 [intram] before wifi connect       free 115172 B  largest 51188 B  blocks 916   (-13252 B)
+17:43:21 [wifi] stored network: Deco255
+17:43:21 *wm:AutoConnect
+17:43:21 *wm:Connecting to SAVED AP: Deco255
+17:43:23 >> hello
+17:43:24 *wm:AutoConnect: SUCCESS
+17:43:24 *wm:STA IP Address: 192.168.68.52
+17:43:24 [wifi] connected
+17:43:24 [psram] before adsb task           free    886 KB   (+4194294 KB)
+17:43:24 [intram] before adsb task          free  73056 B  largest 31732 B  blocks 1052   (-42116 B)
+17:43:24 [adsb] WiFi up, IP 192.168.68.52
+17:43:24 [web] config: http://theorb.local/  (or the IP above)
+17:43:26 [adsb] HTTPS api.adsb.lol -> 200 internal_largest=31732 psram_free=1511788 psram_largest=835572
+17:43:26 [adsb] source=api.adsb.lol aircraft=0
+17:43:26 [adsb] fetched 0 aircraft
+17:43:26 [intel] 3 headlines (330 bytes)
+17:43:26 >> hello
+17:43:28 setup done (firmware 2.18.01-gift5, first boot after an update)
+17:43:28 [alarm] off, 07:00, Every day, bell
+17:43:28 !orb {"ok":true,"product":"The Orb","proto":1,"caps":57,"fw":"2.18.01-gift5","mac":"c4:9e:7e:0a:fd:e0","slug":"aviator-eyl2","theme":"Aviator","owner":"","weld":195835011,"assets":3920094458,"uptime_s":53}
+17:43:29 [weather] fetching 30.30700, -90.97720...
+17:43:38 [compose] full face 107 ms  -> plate 29  text 5  hands 46  rest 28
+17:43:38 [compose] full face 103 ms  -> plate 28  text 5  hands 42  rest 27
+17:43:38 [memdbg] internal free=52652 largest=31732 blocks(free/alloc)=29/1182 stacks(adsb/audio/loop)=1088/7372/2272 radar=0 fps=0
+17:43:38 [loop] 118 passes/s: input 7 ms/s lvgl 287 ms/s net 105 ms/s work 14 ms/s delay 582 ms/s (delay=5 ms)
+17:43:46 [compose] full face 103 ms  -> plate 29  text 5  hands 42  rest 27
+17:43:48 [loop] 116 passes/s: input 7 ms/s lvgl 301 ms/s net 103 ms/s work 13 ms/s delay 572 ms/s (delay=5 ms)
+17:43:53 [memdbg] internal free=52652 largest=31732 blocks(free/alloc)=29/1182 stacks(adsb/audio/loop)=1088/7372/2272 radar=0 fps=0
+17:43:54 [compose] full face 102 ms  -> plate 28  text 5  hands 42  rest 27
+17:43:58 [loop] 123 passes/s: input 7 ms/s lvgl 259 ms/s net 110 ms/s work 14 ms/s delay 607 ms/s (delay=5 ms)
+17:44:02 [compose] full face 102 ms  -> plate 28  text 5  hands 42  rest 27
+17:44:08 [loop] 116 passes/s: input 7 ms/s lvgl 301 ms/s net 104 ms/s work 13 ms/s delay 572 ms/s (delay=5 ms)
+17:44:08 >> apps
+17:44:09 [memdbg] internal free=52652 largest=31732 blocks(free/alloc)=29/1182 stacks(adsb/audio/loop)=1088/7372/2272 radar=0 fps=0
+17:44:09 !orb {"ok":true,"current":0,"apps":[{"i":0,"name":"Clock"},{"i":1,"name":"Flights"},{"i":2,"name":"News"},{"i":3,"name":"Weather"},{"i":4,"name":"Alarm"},{"i":5,"name":"Timer"},{"i":6,"name":"Phone","hidden":true},{"i":7,"name":"Settings"}]}
+17:44:09 ## apps: ['Clock', 'Flights', 'News', 'Weather', 'Alarm', 'Timer', 'Settings']
+17:44:09 >> mem
+17:44:09 !orb {"ok":true,"free":52652,"largest":31732,"freeBlocks":29,"allocBlocks":1182,"psramFree":1555292}
+17:44:09 ## MEM in start: free 52652 largest 31732
+17:44:09 >> app 7
+17:44:09 [custom_sprite] released ~850 KB of decoded PSRAM in 0 ms
+17:44:09 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+17:44:09 [theme_sd] /themes/aviator-eyl2/settings_overlay.png: read 21 KB in 16 ms (1312 KB/s)
+17:44:09 [settings_sprite] overlay: decoded 466x466 (636 KB)
+17:44:09 [settings_sprite] overlay: source SD /themes/aviator-eyl2/settings_overlay.png
+17:44:10 [shell] app 8/8: Settings
+17:44:10 !orb {"ok":true,"app":"Settings","i":7}
+17:44:10 >> mem
+17:44:10 !orb {"ok":true,"free":52496,"largest":31732,"freeBlocks":31,"allocBlocks":1190,"psramFree":2759484}
+17:44:10 ## MEM in Settings: free 52496 largest 31732
+17:44:10 >> turn 1
+17:44:11 !orb {"ok":true,"turned":1}
+17:44:11 >> turn 1
+17:44:12 !orb {"ok":true,"turned":1}
+17:44:12 >> turn 1
+17:44:13 !orb {"ok":true,"turned":1}
+17:44:13 >> turn 1
+17:44:14 !orb {"ok":true,"turned":1}
+17:44:14 >> turn 1
+17:44:14 !orb {"ok":true,"turned":1}
+17:44:14 >> turn 1
+17:44:15 !orb {"ok":true,"turned":1}
+17:44:15 >> turn -1
+17:44:16 !orb {"ok":true,"turned":-1}
+17:44:16 >> turn -1
+17:44:17 !orb {"ok":true,"turned":-1}
+17:44:17 >> turn -1
+17:44:18 !orb {"ok":true,"turned":-1}
+17:44:18 >> turn -1
+17:44:18 !orb {"ok":true,"turned":-1}
+17:44:18 >> turn -1
+17:44:20 !orb {"ok":true,"turned":-1}
+17:44:20 >> turn -1
+17:44:20 !orb {"ok":true,"turned":-1}
+17:44:20 >> mem
+17:44:21 !orb {"ok":true,"free":52544,"largest":31732,"freeBlocks":32,"allocBlocks":1189,"psramFree":2759484}
+17:44:21 ## MEM in Settings: free 52544 largest 31732
+17:44:26 [memdbg] internal free=52024 largest=31732 blocks(free/alloc)=30/1197 stacks(adsb/audio/loop)=1088/7372/2272 radar=0 fps=0
+17:44:26 [adsb] HTTPS api.adsb.lol -> 200 internal_largest=31732 psram_free=2712212 psram_largest=1736692
+17:44:26 [adsb] source=api.adsb.lol aircraft=1
+17:44:26 [adsb] fetched 1 aircraft
+17:44:29 [loop] 134 passes/s: input 9 ms/s lvgl 57 ms/s net 259 ms/s work 15 ms/s delay 656 ms/s (delay=5 ms)
+17:44:29 >> mem
+17:44:29 !orb {"ok":true,"free":52252,"largest":31732,"freeBlocks":31,"allocBlocks":1191,"psramFree":2759484}
+17:44:29 ## MEM in Settings: free 52252 largest 31732
+17:44:37 >> mem
+17:44:37 !orb {"ok":true,"free":52252,"largest":31732,"freeBlocks":31,"allocBlocks":1191,"psramFree":2759484}
+17:44:37 ## MEM in Settings: free 52252 largest 31732
+17:44:37 >> app 0
+17:44:38 [custom_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+17:44:38 [custom_sprite] overlay: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+17:44:38 [clock] shadow 2 wanted but not loaded - PSRAM free 2271 KB
+17:44:38 [compose] full face 102 ms  -> plate 28  text 5  hands 42  rest 27
+17:44:38 [shell] app 1/8: Clock
+17:44:38 !orb {"ok":true,"app":"Clock","i":0}
+17:44:39 [loop] 153 passes/s: input 9 ms/s lvgl 32 ms/s net 188 ms/s work 16 ms/s delay 751 ms/s (delay=5 ms)
+17:44:40 [memdbg] internal free=51952 largest=31732 blocks(free/alloc)=28/1196 stacks(adsb/audio/loop)=1088/7372/2272 radar=0 fps=0
+17:44:43 >> mem
+17:44:43 !orb {"ok":true,"free":51952,"largest":31732,"freeBlocks":28,"allocBlocks":1196,"psramFree":2325772}
+17:44:43 ## MEM in app 0 (Clock): free 51952 largest 31732
+17:44:43 >> app 7
+17:44:43 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+17:44:43 [theme_sd] /themes/aviator-eyl2/settings_overlay.png: read 21 KB in 16 ms (1312 KB/s)
+17:44:43 [settings_sprite] overlay: decoded 466x466 (636 KB)
+17:44:43 [settings_sprite] overlay: source SD /themes/aviator-eyl2/settings_overlay.png
+17:44:44 [shell] app 8/8: Settings
+17:44:44 !orb {"ok":true,"app":"Settings","i":7}
+17:44:44 >> mem
+17:44:44 !orb {"ok":true,"free":52204,"largest":31732,"freeBlocks":30,"allocBlocks":1192,"psramFree":2759472}
+17:44:44 ## MEM in Settings: free 52204 largest 31732
+17:44:44 >> turn 1
+17:44:45 !orb {"ok":true,"turned":1}
+17:44:45 >> turn 1
+17:44:46 !orb {"ok":true,"turned":1}
+17:44:46 >> turn 1
+17:44:47 !orb {"ok":true,"turned":1}
+17:44:47 >> turn 1
+17:44:48 !orb {"ok":true,"turned":1}
+17:44:48 >> turn 1
+17:44:49 !orb {"ok":true,"turned":1}
+17:44:49 >> turn 1
+17:44:50 !orb {"ok":true,"turned":1}
+17:44:50 >> turn -1
+17:44:50 !orb {"ok":true,"turned":-1}
+17:44:50 >> turn -1
+17:44:51 !orb {"ok":true,"turned":-1}
+17:44:51 >> turn -1
+17:44:52 !orb {"ok":true,"turned":-1}
+17:44:52 >> turn -1
+17:44:53 !orb {"ok":true,"turned":-1}
+17:44:53 >> turn -1
+17:44:54 !orb {"ok":true,"turned":-1}
+17:44:54 >> turn -1
+17:44:55 !orb {"ok":true,"turned":-1}
+17:44:55 >> mem
+17:44:55 !orb {"ok":true,"free":52252,"largest":31732,"freeBlocks":31,"allocBlocks":1191,"psramFree":2759472}
+17:44:55 ## MEM in Settings: free 52252 largest 31732
+17:44:59 [loop] 67 passes/s: input 4 ms/s lvgl 123 ms/s net 534 ms/s work 7 ms/s delay 328 ms/s (delay=5 ms)
+17:45:03 >> mem
+17:45:03 !orb {"ok":true,"free":52252,"largest":31732,"freeBlocks":31,"allocBlocks":1191,"psramFree":2759472}
+17:45:03 ## MEM in Settings: free 52252 largest 31732
+17:45:09 [loop] 165 passes/s: input 9 ms/s lvgl 16 ms/s net 146 ms/s work 16 ms/s delay 808 ms/s (delay=5 ms)
+17:45:10 [memdbg] internal free=52252 largest=31732 blocks(free/alloc)=31/1191 stacks(adsb/audio/loop)=1088/7372/2272 radar=0 fps=0
+17:45:11 >> mem
+17:45:12 !orb {"ok":true,"free":52252,"largest":31732,"freeBlocks":31,"allocBlocks":1191,"psramFree":2759472}
+17:45:12 ## MEM in Settings: free 52252 largest 31732
+17:45:12 >> app 1
+17:45:12 [theme_sd] /themes/aviator-eyl2/radar_static1.png: read 77 KB in 55 ms (1400 KB/s)
+17:45:12 [radar_sprite] static1: decoded 470x138 (190 KB)
+17:45:12 [radar_sprite] static1: source SD /themes/aviator-eyl2/radar_static1.png
+17:45:12 [radar] 108519 px of map and rings put back to the plate by 1 keep-out area(s)
+17:45:12 [radar] flattened into the plate: map=1 rings=1 static1=0 static2=0 wash=0
+17:45:12 [zorder] background=0 map=2 rings=3 sweep=30 aircraft=25 cardArt=26 cardPlate=27 readout=28 wash=24 glass=32
+17:45:12 [shell] app 2/8: Flights
+17:45:12 !orb {"ok":true,"app":"Flights","i":1}
+17:45:14 [radar] map: 108519 px cleared by 1 exclusion zone(s)
+17:45:14 [radar] 108519 px of map and rings put back to the plate by 1 keep-out area(s)
+17:45:14 [radar] flattened into the plate: map=1 rings=1 static1=0 static2=0 wash=0
+17:45:14 [acdbg] table=1 inRange=0 flying=0 drawn=1 dimming=1 cap=6 rangeKm=29
+17:45:14 [rframe] 31 frames, 2320 us each: grid 21 sweep 2207 aircraft 90 wx 0 | lvgl 566161 us/frame
+17:45:14 [perf] radar aircraft draw: 64 us for 0 aircraft (rotated image icons)
+17:45:17 >> mem
+17:45:17 [perf] radar aircraft draw: 302 us for 0 aircraft (rotated image icons)
+17:45:17 !orb {"ok":true,"free":51340,"largest":31732,"freeBlocks":32,"allocBlocks":1205,"psramFree":3826404}
+17:45:17 ## MEM in app 1 (Flights): free 51340 largest 31732
+17:45:17 >> app 7
+17:45:18 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+17:45:18 [theme_sd] /themes/aviator-eyl2/settings_overlay.png: read 21 KB in 15 ms (1400 KB/s)
+17:45:18 [settings_sprite] overlay: decoded 466x466 (636 KB)
+17:45:18 [settings_sprite] overlay: source SD /themes/aviator-eyl2/settings_overlay.png
+17:45:18 [shell] app 8/8: Settings
+17:45:18 !orb {"ok":true,"app":"Settings","i":7}
+17:45:18 >> mem
+17:45:19 !orb {"ok":true,"free":51408,"largest":31732,"freeBlocks":32,"allocBlocks":1205,"psramFree":3368900}
+17:45:19 ## MEM in Settings: free 51408 largest 31732
+17:45:19 >> turn 1
+17:45:19 !orb {"ok":true,"turned":1}
+17:45:19 >> turn 1
+17:45:20 >> turn 1
+17:45:21 !orb {"ok":true,"turned":1}
+17:45:21 >> turn 1
+17:45:21 [adsb] HTTPS api.adsb.lol -> 200 internal_largest=31732 psram_free=3359588 psram_largest=1736692
+17:45:21 [adsb] source=api.adsb.lol aircraft=1
+17:45:21 [adsb] fetched 1 aircraft
+17:45:21 !orb {"ok":true,"turned":1}
+17:45:21 >> turn 1
+17:45:22 !orb {"ok":true,"turned":1}
+17:45:22 >> turn 1
+17:45:22 !orb {"ok":true,"turned":1}
+17:45:22 >> turn -1
+17:45:23 !orb {"ok":true,"turned":1}
+17:45:23 >> turn -1
+17:45:24 !orb {"ok":true,"turned":-1}
+17:45:24 >> turn -1
+17:45:24 !orb {"ok":true,"turned":-1}
+17:45:24 >> turn -1
+17:45:25 !orb {"ok":true,"turned":-1}
+17:45:25 >> turn -1
+17:45:26 !orb {"ok":true,"turned":-1}
+17:45:26 >> turn -1
+17:45:27 !orb {"ok":true,"turned":-1}
+17:45:27 >> mem
+17:45:27 !orb {"ok":true,"turned":-1}
+17:45:27 !orb {"ok":true,"free":51860,"largest":31732,"freeBlocks":29,"allocBlocks":1197,"psramFree":3406896}
+17:45:27 ## MEM in Settings: free 51860 largest 31732
+17:45:29 [loop] 32 passes/s: input 1 ms/s lvgl 33 ms/s net 798 ms/s work 3 ms/s delay 161 ms/s (delay=5 ms)
+17:45:36 >> mem
+17:45:36 [memdbg] internal free=51860 largest=31732 blocks(free/alloc)=29/1197 stacks(adsb/audio/loop)=1088/7372/2272 radar=0 fps=1
+17:45:36 !orb {"ok":true,"free":51860,"largest":31732,"freeBlocks":29,"allocBlocks":1197,"psramFree":3406896}
+17:45:36 ## MEM in Settings: free 51860 largest 31732
+17:45:39 [loop] 165 passes/s: input 10 ms/s lvgl 17 ms/s net 146 ms/s work 17 ms/s delay 807 ms/s (delay=5 ms)
+17:45:44 >> mem
+17:45:44 !orb {"ok":true,"free":51860,"largest":31732,"freeBlocks":29,"allocBlocks":1197,"psramFree":3406856}
+17:45:44 ## MEM in Settings: free 51860 largest 31732
+17:45:44 >> app 2
+17:45:44 [shell] app 3/8: News
+17:45:44 !orb {"ok":true,"app":"News","i":2}
+17:45:49 [memdbg] internal free=37972 largest=29684 blocks(free/alloc)=39/1507 stacks(adsb/audio/loop)=1088/7372/2272 radar=0 fps=0
+17:45:49 [loop] 162 passes/s: input 10 ms/s lvgl 25 ms/s net 150 ms/s work 17 ms/s delay 794 ms/s (delay=5 ms)
+17:45:49 >> mem
+17:45:50 !orb {"ok":true,"free":37972,"largest":29684,"freeBlocks":39,"allocBlocks":1507,"psramFree":4710480}
+17:45:50 ## MEM in app 2 (News): free 37972 largest 29684
+17:45:50 >> app 7
+17:45:50 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+17:45:50 [theme_sd] /themes/aviator-eyl2/settings_overlay.png: read 21 KB in 16 ms (1312 KB/s)
+17:45:50 [settings_sprite] overlay: decoded 466x466 (636 KB)
+17:45:50 [settings_sprite] overlay: source SD /themes/aviator-eyl2/settings_overlay.png
+17:45:51 [shell] app 8/8: Settings
+17:45:51 !orb {"ok":true,"app":"Settings","i":7}
+17:45:51 >> mem
+17:45:51 !orb {"ok":true,"free":38040,"largest":29684,"freeBlocks":40,"allocBlocks":1507,"psramFree":3406920}
+17:45:51 ## MEM in Settings: free 38040 largest 29684
+17:45:51 >> turn 1
+17:45:52 !orb {"ok":true,"turned":1}
+17:45:52 >> turn 1
+17:45:53 !orb {"ok":true,"turned":1}
+17:45:53 >> turn 1
+17:45:53 !orb {"ok":true,"turned":1}
+17:45:53 >> turn 1
+17:45:54 !orb {"ok":true,"turned":1}
+17:45:54 >> turn 1
+17:45:55 !orb {"ok":true,"turned":1}
+17:45:55 >> turn 1
+17:45:56 !orb {"ok":true,"turned":1}
+17:45:56 >> turn -1
+17:45:57 !orb {"ok":true,"turned":-1}
+17:45:57 >> turn -1
+17:45:58 !orb {"ok":true,"turned":-1}
+17:45:58 >> turn -1
+17:45:58 !orb {"ok":true,"turned":-1}
+17:45:58 >> turn -1
+17:45:59 !orb {"ok":true,"turned":-1}
+17:45:59 >> turn -1
+17:46:00 !orb {"ok":true,"turned":-1}
+17:46:00 >> turn -1
+17:46:01 !orb {"ok":true,"turned":-1}
+17:46:01 >> mem
+17:46:01 !orb {"ok":true,"free":38088,"largest":29684,"freeBlocks":40,"allocBlocks":1506,"psramFree":3406920}
+17:46:01 ## MEM in Settings: free 38088 largest 29684
+17:46:03 [memdbg] internal free=38088 largest=29684 blocks(free/alloc)=40/1506 stacks(adsb/audio/loop)=1088/7372/2272 radar=0 fps=0
+17:46:09 >> mem
+17:46:10 !orb {"ok":true,"free":38088,"largest":29684,"freeBlocks":40,"allocBlocks":1506,"psramFree":3406920}
+17:46:10 ## MEM in Settings: free 38088 largest 29684
+17:46:10 [loop] 150 passes/s: input 9 ms/s lvgl 45 ms/s net 195 ms/s work 15 ms/s delay 733 ms/s (delay=5 ms)
+17:46:14 [adsb] HTTPS api.adsb.lol -> 200 internal_largest=28660 psram_free=3359652 psram_largest=1736692
+17:46:14 [adsb] source=api.adsb.lol aircraft=1
+17:46:14 [adsb] fetched 1 aircraft
+17:46:18 >> mem
+17:46:18 !orb {"ok":true,"free":38088,"largest":29684,"freeBlocks":40,"allocBlocks":1506,"psramFree":3406920}
+17:46:18 ## MEM in Settings: free 38088 largest 29684
+17:46:18 >> app 3
+17:46:18 [shell] release News (resident 2 > 1)
+17:46:18 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+17:46:18 [theme_sd] /themes/aviator-eyl2/settings_overlay.png: read 21 KB in 15 ms (1400 KB/s)
+17:46:18 [settings_sprite] overlay: decoded 466x466 (636 KB)
+17:46:18 [settings_sprite] overlay: source SD /themes/aviator-eyl2/settings_overlay.png
+17:46:19 [shell] app 4/8: Weather
+17:46:19 !orb {"ok":true,"app":"Weather","i":3}
+17:46:20 [loop] 158 passes/s: input 10 ms/s lvgl 36 ms/s net 160 ms/s work 17 ms/s delay 773 ms/s (delay=5 ms)
+17:46:24 >> mem
+17:46:24 !orb {"ok":true,"free":42120,"largest":31732,"freeBlocks":29,"allocBlocks":1425,"psramFree":4059028}
+17:46:24 ## MEM in app 3 (Weather): free 42120 largest 31732
+17:46:24 >> app 7
+17:46:24 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+17:46:24 [theme_sd] /themes/aviator-eyl2/settings_overlay.png: read 21 KB in 15 ms (1400 KB/s)
+17:46:24 [settings_sprite] overlay: decoded 466x466 (636 KB)
+17:46:24 [settings_sprite] overlay: source SD /themes/aviator-eyl2/settings_overlay.png
+17:46:25 [shell] app 8/8: Settings
+17:46:25 !orb {"ok":true,"app":"Settings","i":7}
+17:46:25 >> mem
+17:46:25 !orb {"ok":true,"free":42348,"largest":31732,"freeBlocks":32,"allocBlocks":1421,"psramFree":3406904}
+17:46:25 ## MEM in Settings: free 42348 largest 31732
+17:46:25 >> turn 1
+17:46:26 !orb {"ok":true,"turned":1}
+17:46:26 >> turn 1
+17:46:27 !orb {"ok":true,"turned":1}
+17:46:27 >> turn 1
+17:46:28 !orb {"ok":true,"turned":1}
+17:46:28 >> turn 1
+17:46:29 !orb {"ok":true,"turned":1}
+17:46:29 >> turn 1
+17:46:29 !orb {"ok":true,"turned":1}
+17:46:29 >> turn 1
+17:46:30 !orb {"ok":true,"turned":1}
+17:46:30 >> turn -1
+17:46:31 !orb {"ok":true,"turned":-1}
+17:46:31 >> turn -1
+17:46:32 !orb {"ok":true,"turned":-1}
+17:46:32 >> turn -1
+17:46:33 !orb {"ok":true,"turned":-1}
+17:46:33 >> turn -1
+17:46:33 !orb {"ok":true,"turned":-1}
+17:46:33 >> turn -1
+17:46:34 !orb {"ok":true,"turned":-1}
+17:46:34 >> turn -1
+17:46:35 !orb {"ok":true,"turned":-1}
+17:46:35 >> mem
+17:46:35 !orb {"ok":true,"free":42396,"largest":31732,"freeBlocks":32,"allocBlocks":1420,"psramFree":3406904}
+17:46:35 ## MEM in Settings: free 42396 largest 31732
+17:46:41 [loop] 93 passes/s: input 5 ms/s lvgl 94 ms/s net 433 ms/s work 10 ms/s delay 454 ms/s (delay=5 ms)
+17:46:44 >> mem
+17:46:44 !orb {"ok":true,"free":42396,"largest":31732,"freeBlocks":32,"allocBlocks":1420,"psramFree":3406904}
+17:46:44 ## MEM in Settings: free 42396 largest 31732
+17:46:49 [memdbg] internal free=42396 largest=31732 blocks(free/alloc)=32/1420 stacks(adsb/audio/loop)=1088/7372/2272 radar=0 fps=0
+17:46:51 [loop] 165 passes/s: input 10 ms/s lvgl 17 ms/s net 145 ms/s work 17 ms/s delay 807 ms/s (delay=5 ms)
+17:46:52 >> mem
+17:46:52 !orb {"ok":true,"free":42396,"largest":31732,"freeBlocks":32,"allocBlocks":1420,"psramFree":3406904}
+17:46:52 ## MEM in Settings: free 42396 largest 31732
+17:46:52 >> app 4
+17:46:52 [shell] release Weather (resident 2 > 1)
+17:46:52 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+17:46:52 [theme_sd] /themes/aviator-eyl2/settings_overlay.png: read 21 KB in 16 ms (1312 KB/s)
+17:46:52 [settings_sprite] overlay: decoded 466x466 (636 KB)
+17:46:52 [settings_sprite] overlay: source SD /themes/aviator-eyl2/settings_overlay.png
+17:46:52 [shell] app 5/8: Alarm
+17:46:52 !orb {"ok":true,"app":"Alarm","i":4}
+17:46:58 >> mem
+17:46:58 !orb {"ok":true,"free":49180,"largest":31732,"freeBlocks":27,"allocBlocks":1256,"psramFree":4059028}
+17:46:58 ## MEM in app 4 (Alarm): free 49180 largest 31732
+17:46:58 >> app 7
+17:46:58 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+17:46:58 [theme_sd] /themes/aviator-eyl2/settings_overlay.png: read 21 KB in 16 ms (1312 KB/s)
+17:46:58 [settings_sprite] overlay: decoded 466x466 (636 KB)
+17:46:58 [settings_sprite] overlay: source SD /themes/aviator-eyl2/settings_overlay.png
+17:46:59 [shell] app 8/8: Settings
+17:46:59 !orb {"ok":true,"app":"Settings","i":7}
+17:46:59 >> mem
+17:46:59 !orb {"ok":true,"free":49420,"largest":31732,"freeBlocks":29,"allocBlocks":1252,"psramFree":3406904}
+17:46:59 ## MEM in Settings: free 49420 largest 31732
+17:46:59 >> turn 1
+17:47:00 !orb {"ok":true,"turned":1}
+17:47:00 >> turn 1
+17:47:01 !orb {"ok":true,"turned":1}
+17:47:01 >> turn 1
+17:47:02 !orb {"ok":true,"turned":1}
+17:47:02 >> turn 1
+17:47:02 !orb {"ok":true,"turned":1}
+17:47:02 >> turn 1
+17:47:03 !orb {"ok":true,"turned":1}
+17:47:03 >> turn 1
+17:47:04 !orb {"ok":true,"turned":1}
+17:47:04 >> turn -1
+17:47:05 !orb {"ok":true,"turned":-1}
+17:47:05 >> turn -1
+17:47:05 !orb {"ok":true,"turned":-1}
+17:47:05 >> turn -1
+17:47:06 !orb {"ok":true,"turned":-1}
+17:47:06 >> turn -1
+17:47:07 !orb {"ok":true,"turned":-1}
+17:47:07 >> turn -1
+17:47:08 !orb {"ok":true,"turned":-1}
+17:47:08 >> turn -1
+17:47:09 !orb {"ok":true,"turned":-1}
+17:47:09 >> mem
+17:47:09 !orb {"ok":true,"free":49468,"largest":31732,"freeBlocks":30,"allocBlocks":1251,"psramFree":3406904}
+17:47:09 ## MEM in Settings: free 49468 largest 31732
+17:47:11 [loop] 29 passes/s: input 1 ms/s lvgl 145 ms/s net 703 ms/s work 4 ms/s delay 144 ms/s (delay=5 ms)
+17:47:14 [adsb] HTTPS api.adsb.lol -> 200 internal_largest=31732 psram_free=3359644 psram_largest=1736692
+17:47:14 [adsb] source=api.adsb.lol aircraft=2
+17:47:14 [adsb] fetched 2 aircraft
+17:47:17 >> mem
+17:47:18 !orb {"ok":true,"free":49204,"largest":31732,"freeBlocks":31,"allocBlocks":1252,"psramFree":3406904}
+17:47:18 ## MEM in Settings: free 49204 largest 31732
+17:47:21 [memdbg] internal free=49204 largest=31732 blocks(free/alloc)=31/1252 stacks(adsb/audio/loop)=1088/7372/2272 radar=0 fps=0
+17:47:21 [loop] 164 passes/s: input 10 ms/s lvgl 18 ms/s net 146 ms/s work 17 ms/s delay 805 ms/s (delay=5 ms)
+17:47:26 >> mem
+17:47:26 !orb {"ok":true,"free":49204,"largest":31732,"freeBlocks":31,"allocBlocks":1252,"psramFree":3406904}
+17:47:26 ## MEM in Settings: free 49204 largest 31732
+17:47:26 >> app 5
+17:47:26 [shell] release Alarm (resident 2 > 1)
+17:47:26 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+17:47:26 [theme_sd] /themes/aviator-eyl2/settings_overlay.png: read 21 KB in 16 ms (1312 KB/s)
+17:47:26 [settings_sprite] overlay: decoded 466x466 (636 KB)
+17:47:26 [settings_sprite] overlay: source SD /themes/aviator-eyl2/settings_overlay.png
+17:47:26 [shell] app 6/8: Timer
+17:47:26 !orb {"ok":true,"app":"Timer","i":5}
+17:47:31 [loop] 161 passes/s: input 9 ms/s lvgl 26 ms/s net 156 ms/s work 16 ms/s delay 788 ms/s (delay=5 ms)
+17:47:31 >> mem
+17:47:32 !orb {"ok":true,"free":49568,"largest":31732,"freeBlocks":26,"allocBlocks":1243,"psramFree":4059028}
+17:47:32 ## MEM in app 5 (Timer): free 49568 largest 31732
+17:47:32 >> app 7
+17:47:32 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+17:47:32 [theme_sd] /themes/aviator-eyl2/settings_overlay.png: read 21 KB in 16 ms (1312 KB/s)
+17:47:32 [settings_sprite] overlay: decoded 466x466 (636 KB)
+17:47:32 [settings_sprite] overlay: source SD /themes/aviator-eyl2/settings_overlay.png
+17:47:33 [shell] app 8/8: Settings
+17:47:33 !orb {"ok":true,"app":"Settings","i":7}
+17:47:33 >> mem
+17:47:33 !orb {"ok":true,"free":49816,"largest":31732,"freeBlocks":29,"allocBlocks":1239,"psramFree":3406904}
+17:47:33 ## MEM in Settings: free 49816 largest 31732
+17:47:33 >> turn 1
+17:47:34 !orb {"ok":true,"turned":1}
+17:47:34 >> turn 1
+17:47:35 !orb {"ok":true,"turned":1}
+17:47:35 >> turn 1
+17:47:36 >> turn 1
+17:47:37 >> turn 1
+17:47:38 >> turn 1
+17:47:39 >> turn -1
+17:47:40 [net] HTTP -1 over plain: http://192.168.68.76:8000/manifest.json?t=9afef1c
+17:47:40 [update] could not reach the update site
+17:47:40 >> turn -1
+17:47:40 !orb {"ok":true,"turned":1}
+17:47:40 >> turn -1
+17:47:41 !orb {"ok":true,"turned":1}
+17:47:41 >> turn -1
+17:47:42 !orb {"ok":true,"turned":1}
+17:47:42 >> turn -1
+17:47:42 !orb {"ok":true,"turned":1}
+17:47:42 >> turn -1
+17:47:43 !orb {"ok":true,"turned":-1}
+17:47:43 >> mem
+17:47:44 !orb {"ok":true,"turned":-1}
+17:47:44 !orb {"ok":true,"turned":-1}
+17:47:45 !orb {"ok":true,"turned":-1}
+17:47:46 !orb {"ok":true,"turned":-1}
+17:47:46 !orb {"ok":true,"turned":-1}
+17:47:46 !orb {"ok":true,"free":49864,"largest":31732,"freeBlocks":29,"allocBlocks":1238,"psramFree":3406904}
+17:47:46 ## MEM in Settings: free 49864 largest 31732
+17:47:55 >> mem
+17:47:55 !orb {"ok":true,"free":49864,"largest":31732,"freeBlocks":29,"allocBlocks":1238,"psramFree":3406904}
+17:47:55 ## MEM in Settings: free 49864 largest 31732
+17:47:56 [loop] 162 passes/s: input 9 ms/s lvgl 32 ms/s net 143 ms/s work 16 ms/s delay 796 ms/s (delay=5 ms)
+17:48:02 [memdbg] internal free=49864 largest=31732 blocks(free/alloc)=29/1238 stacks(adsb/audio/loop)=1088/7372/2272 radar=0 fps=0
+17:48:03 >> mem
+17:48:03 !orb {"ok":true,"free":49864,"largest":31732,"freeBlocks":29,"allocBlocks":1238,"psramFree":3406904}
+17:48:03 ## MEM in Settings: free 49864 largest 31732
+17:48:03 >> app 0
+17:48:03 [shell] release Timer (resident 2 > 1)
+17:48:04 [custom_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+17:48:04 [custom_sprite] overlay: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+17:48:04 [shell] app 1/8: Clock
+17:48:04 !orb {"ok":true,"app":"Clock","i":0}
+17:48:04 [compose] full face 100 ms  -> plate 29  text 5  hands 39  rest 27
+17:48:06 [loop] 148 passes/s: input 8 ms/s lvgl 66 ms/s net 183 ms/s work 15 ms/s delay 724 ms/s (delay=5 ms)
+17:48:09 >> mem
+17:48:09 !orb {"ok":true,"free":51244,"largest":31732,"freeBlocks":27,"allocBlocks":1204,"psramFree":2973216}
+17:48:09 ## MEM in app 0 (Clock): free 51244 largest 31732
+17:48:09 >> app 7
+17:48:09 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+17:48:09 [theme_sd] /themes/aviator-eyl2/settings_overlay.png: read 21 KB in 16 ms (1312 KB/s)
+17:48:09 [settings_sprite] overlay: decoded 466x466 (636 KB)
+17:48:09 [settings_sprite] overlay: source SD /themes/aviator-eyl2/settings_overlay.png
+17:48:10 [shell] app 8/8: Settings
+17:48:10 !orb {"ok":true,"app":"Settings","i":7}
+17:48:10 >> mem
+17:48:10 !orb {"ok":true,"free":51500,"largest":31732,"freeBlocks":29,"allocBlocks":1200,"psramFree":3406904}
+17:48:10 ## MEM in Settings: free 51500 largest 31732
+17:48:10 >> turn 1
+17:48:11 !orb {"ok":true,"turned":1}
+17:48:11 >> turn 1
+17:48:12 !orb {"ok":true,"turned":1}
+17:48:12 >> turn 1
+17:48:13 !orb {"ok":true,"turned":1}
+17:48:13 >> turn 1
+17:48:14 [adsb] HTTPS api.adsb.lol -> 200 internal_largest=31732 psram_free=3359632 psram_largest=1736692
+17:48:14 [adsb] source=api.adsb.lol aircraft=2
+17:48:14 [adsb] fetched 2 aircraft
+17:48:14 !orb {"ok":true,"turned":1}
+17:48:14 >> turn 1
+17:48:15 !orb {"ok":true,"turned":1}
+17:48:15 >> turn 1
+17:48:15 !orb {"ok":true,"turned":1}
+17:48:15 >> turn -1
+17:48:16 !orb {"ok":true,"turned":-1}
+17:48:16 >> turn -1
+17:48:17 !orb {"ok":true,"turned":-1}
+17:48:17 >> turn -1
+17:48:18 !orb {"ok":true,"turned":-1}
+17:48:18 >> turn -1
+17:48:19 !orb {"ok":true,"turned":-1}
+17:48:19 >> turn -1
+17:48:20 !orb {"ok":true,"turned":-1}
+17:48:20 >> turn -1
+17:48:21 !orb {"ok":true,"turned":-1}
+17:48:21 >> mem
+17:48:21 !orb {"ok":true,"free":51456,"largest":31732,"freeBlocks":30,"allocBlocks":1199,"psramFree":3406904}
+17:48:21 ## MEM in Settings: free 51456 largest 31732
+17:48:27 [loop] 106 passes/s: input 6 ms/s lvgl 82 ms/s net 377 ms/s work 11 ms/s delay 521 ms/s (delay=5 ms)
+17:48:29 >> mem
+17:48:29 !orb {"ok":true,"free":51456,"largest":31732,"freeBlocks":30,"allocBlocks":1199,"psramFree":3406904}
+17:48:29 ## MEM in Settings: free 51456 largest 31732
+17:48:32 [memdbg] internal free=51456 largest=31732 blocks(free/alloc)=30/1199 stacks(adsb/audio/loop)=1088/7372/2272 radar=0 fps=0
+17:48:37 [loop] 165 passes/s: input 9 ms/s lvgl 16 ms/s net 146 ms/s work 16 ms/s delay 808 ms/s (delay=5 ms)
+17:48:37 >> mem
+17:48:38 !orb {"ok":true,"free":51456,"largest":31732,"freeBlocks":30,"allocBlocks":1199,"psramFree":3406904}
+17:48:38 ## MEM in Settings: free 51456 largest 31732
+17:48:38 >> app 1
+17:48:38 [radar_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+17:48:38 [theme_sd] /themes/aviator-eyl2/radar_rings.png: read 32 KB in 24 ms (1333 KB/s)
+17:48:38 [radar_sprite] rings: decoded 466x466 (636 KB)
+17:48:38 [radar_sprite] rings: source SD /themes/aviator-eyl2/radar_rings.png
+17:48:38 [theme_sd] /themes/aviator-eyl2/radar_static1.png: read 77 KB in 55 ms (1400 KB/s)
+17:48:38 [radar_sprite] static1: decoded 470x138 (190 KB)
+17:48:38 [radar_sprite] static1: source SD /themes/aviator-eyl2/radar_static1.png
+17:48:38 [radar] 108519 px of map and rings put back to the plate by 1 keep-out area(s)
+17:48:38 [radar] flattened into the plate: map=1 rings=1 static1=0 static2=0 wash=0
+17:48:38 [zorder] background=0 map=2 rings=3 sweep=30 aircraft=25 cardArt=26 cardPlate=27 readout=28 wash=24 glass=32
+17:48:38 [shell] app 2/8: Flights
+17:48:38 !orb {"ok":true,"app":"Flights","i":1}
+17:48:40 [adsb] HTTPS api.adsb.lol -> 200 internal_largest=31732 psram_free=3817176 psram_largest=1736692
+17:48:40 [adsb] source=api.adsb.lol aircraft=2
+17:48:40 [adsb] fetched 2 aircraft
+17:48:40 [radar_sprite] blip: flash-resident 57x51 (0 ms, 0 KB PSRAM)
+17:48:40 [perf] radar aircraft draw: 264 us for 0 aircraft (rotated image icons)
+17:48:42 [perf] radar aircraft draw: 31 us for 0 aircraft (rotated image icons)
+17:48:43 >> mem
+17:48:44 [glide] 17 steps in 5109 ms, 12 glyph moves, 87 px total
+17:48:44 !orb {"ok":true,"free":51072,"largest":31732,"freeBlocks":32,"allocBlocks":1204,"psramFree":3864432}
+17:48:44 ## MEM in app 1 (Flights): free 51072 largest 31732
+17:48:44 >> app 7
+17:48:44 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+17:48:44 [theme_sd] /themes/aviator-eyl2/settings_overlay.png: read 21 KB in 16 ms (1312 KB/s)
+17:48:44 [settings_sprite] overlay: decoded 466x466 (636 KB)
+17:48:44 [settings_sprite] overlay: source SD /themes/aviator-eyl2/settings_overlay.png
+17:48:45 [shell] app 8/8: Settings
+17:48:45 !orb {"ok":true,"app":"Settings","i":7}
+17:48:45 >> mem
+17:48:45 !orb {"ok":true,"free":51140,"largest":31732,"freeBlocks":31,"allocBlocks":1204,"psramFree":3406904}
+17:48:45 ## MEM in Settings: free 51140 largest 31732
+17:48:45 >> turn 1
+17:48:46 !orb {"ok":true,"turned":1}
+17:48:46 >> turn 1
+17:48:47 !orb {"ok":true,"turned":1}
+17:48:47 >> turn 1
+17:48:47 !orb {"ok":true,"turned":1}
+17:48:47 >> turn 1
+17:48:48 !orb {"ok":true,"turned":1}
+17:48:48 >> turn 1
+17:48:49 !orb {"ok":true,"turned":1}
+17:48:49 >> turn 1
+17:48:50 !orb {"ok":true,"turned":1}
+17:48:50 >> turn -1
+17:48:51 !orb {"ok":true,"turned":-1}
+17:48:51 >> turn -1
+17:48:52 !orb {"ok":true,"turned":-1}
+17:48:52 >> turn -1
+17:48:52 !orb {"ok":true,"turned":-1}
+17:48:52 >> turn -1
+17:48:53 !orb {"ok":true,"turned":-1}
+17:48:53 >> turn -1
+17:48:54 !orb {"ok":true,"turned":-1}
+17:48:54 >> turn -1
+17:48:55 !orb {"ok":true,"turned":-1}
+17:48:55 >> mem
+17:48:55 !orb {"ok":true,"free":51188,"largest":31732,"freeBlocks":32,"allocBlocks":1203,"psramFree":3406904}
+17:48:55 ## MEM in Settings: free 51188 largest 31732
+17:48:57 [loop] 40 passes/s: input 2 ms/s lvgl 149 ms/s net 644 ms/s work 4 ms/s delay 197 ms/s (delay=5 ms)
+17:49:03 [memdbg] internal free=51188 largest=31732 blocks(free/alloc)=32/1203 stacks(adsb/audio/loop)=1088/7372/2272 radar=0 fps=0
+17:49:03 >> mem
+17:49:04 !orb {"ok":true,"free":51188,"largest":31732,"freeBlocks":32,"allocBlocks":1203,"psramFree":3406904}
+17:49:04 ## MEM in Settings: free 51188 largest 31732
+17:49:07 [loop] 165 passes/s: input 9 ms/s lvgl 16 ms/s net 146 ms/s work 16 ms/s delay 808 ms/s (delay=5 ms)
+17:49:12 >> mem
+17:49:12 !orb {"ok":true,"free":51188,"largest":31732,"freeBlocks":32,"allocBlocks":1203,"psramFree":3406904}
+17:49:12 ## MEM in Settings: free 51188 largest 31732
+17:49:12 >> app 2
+17:49:12 [shell] app 3/8: News
+17:49:12 !orb {"ok":true,"app":"News","i":2}
+17:49:17 >> mem
+17:49:17 !orb {"ok":true,"free":37304,"largest":28660,"freeBlocks":40,"allocBlocks":1512,"psramFree":4710512}
+17:49:17 ## MEM in app 2 (News): free 37304 largest 28660
+17:49:17 >> app 7
+17:49:18 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+17:49:18 [theme_sd] /themes/aviator-eyl2/settings_overlay.png: read 21 KB in 16 ms (1312 KB/s)
+17:49:18 [settings_sprite] overlay: decoded 466x466 (636 KB)
+17:49:18 [settings_sprite] overlay: source SD /themes/aviator-eyl2/settings_overlay.png
+17:49:18 [shell] app 8/8: Settings
+17:49:18 !orb {"ok":true,"app":"Settings","i":7}
+17:49:18 >> mem
+17:49:19 !orb {"ok":true,"free":37372,"largest":28660,"freeBlocks":41,"allocBlocks":1512,"psramFree":3406920}
+17:49:19 ## MEM in Settings: free 37372 largest 28660
+17:49:19 >> turn 1
+17:49:19 !orb {"ok":true,"turned":1}
+17:49:19 >> turn 1
+17:49:21 !orb {"ok":true,"turned":1}
+17:49:21 >> turn 1
+17:49:21 !orb {"ok":true,"turned":1}
+17:49:21 >> turn 1
+17:49:22 !orb {"ok":true,"turned":1}
+17:49:22 >> turn 1
+17:49:23 !orb {"ok":true,"turned":1}
+17:49:23 >> turn 1
+17:49:24 !orb {"ok":true,"turned":1}
+17:49:24 >> turn -1
+17:49:25 !orb {"ok":true,"turned":-1}
+17:49:25 >> turn -1
+17:49:25 !orb {"ok":true,"turned":-1}
+17:49:25 >> turn -1
+17:49:26 !orb {"ok":true,"turned":-1}
+17:49:26 >> turn -1
+17:49:27 !orb {"ok":true,"turned":-1}
+17:49:27 >> turn -1
+17:49:28 !orb {"ok":true,"turned":-1}
+17:49:28 >> turn -1
+17:49:29 !orb {"ok":true,"turned":-1}
+17:49:29 >> mem
+17:49:29 !orb {"ok":true,"free":37420,"largest":28660,"freeBlocks":41,"allocBlocks":1511,"psramFree":3406920}
+17:49:29 ## MEM in Settings: free 37420 largest 28660
+17:49:37 >> mem
+17:49:37 [memdbg] internal free=37420 largest=28660 blocks(free/alloc)=41/1511 stacks(adsb/audio/loop)=1088/7372/2272 radar=0 fps=0
+17:49:37 !orb {"ok":true,"free":37420,"largest":28660,"freeBlocks":41,"allocBlocks":1511,"psramFree":3406920}
+17:49:37 ## MEM in Settings: free 37420 largest 28660
+17:49:38 [loop] 150 passes/s: input 9 ms/s lvgl 44 ms/s net 195 ms/s work 15 ms/s delay 733 ms/s (delay=5 ms)
+17:49:40 [adsb] HTTPS api.adsb.lol -> 200 internal_largest=27636 psram_free=3359632 psram_largest=1736692
+17:49:40 [adsb] source=api.adsb.lol aircraft=1
+17:49:40 [adsb] fetched 1 aircraft
+17:49:45 >> mem
+17:49:46 !orb {"ok":true,"free":37420,"largest":28660,"freeBlocks":41,"allocBlocks":1511,"psramFree":3406920}
+17:49:46 ## MEM in Settings: free 37420 largest 28660
+17:49:46 >> app 3
+17:49:46 [shell] release News (resident 2 > 1)
+17:49:46 [settings_sprite] plate: flash-resident 466x466 (0 ms, 0 KB PSRAM)
+17:49:46 [theme_sd] /themes/aviator-eyl2/settings_overlay.png: read 21 KB in 15 ms (1400 KB/s)
+17:49:46 [settings_sprite] overlay: decoded 466x466 (636 KB)
+17:49:46 [settings_sprite] overlay: source SD /themes/aviator-eyl2/settings_overlay.png
+17:49:46 [shell] app 4/8: Weather
+17:49:46 !orb {"ok":true,"app":"Weather","i":3}
+17:49:48 [loop] 158 passes/s: input 10 ms/s lvgl 36 ms/s net 158 ms/s work 17 ms/s delay 774 ms/s (delay=5 ms)
+17:49:51 >> mem
+17:49:51 [memdbg] internal free=41460 largest=31732 blocks(free/alloc)=28/1430 stacks(adsb/audio/loop)=1088/7372/2272 radar=0 fps=0
+17:49:51 !orb {"ok":true,"free":41460,"largest":31732,"freeBlocks":28,"allocBlocks":1430,"psramFree":4059028}
+17:49:51 ## MEM in app 3 (Weather): free 41460 largest 31732
+17:49:51 ## PASS {"aborts": 0, "restarts": 0, "settings_min_free": 37372, "settings_min_largest": 28660, "other_min_free": 37304, "readings": 51}
