@@ -105,7 +105,16 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:8px 4px;bord
 
   <section class="tab" id="t-orbs">
     <h2>Orbs</h2>
-    <p class="sub">The test Orb, and every Orb made with Make Gift Orb.</p>
+    <p class="sub">Make gift Orbs, the test Orb, and every Orb made so far.</p>
+    <div class="box" style="margin-bottom:18px">
+      <h3>Make a gift Orb</h3>
+      <p class="hint" id="giftinfo"></p>
+      <p class="hint">Plug ONE Orb in by USB. This erases it and makes it a fresh gift Orb: the gift software, every look on the Looks page, no Wi-Fi saved, starting on Aviator. Your Wi-Fi is used only while loading; the password goes straight to the loader and is not kept.</p>
+      <label>Wi-Fi network for loading</label><input type="text" id="gssid">
+      <label>Password</label><input type="password" id="gpw">
+      <div style="margin-top:12px"><button class="b" id="btnGift" onclick="makeGift()">Make the Orb on the cable a gift Orb</button></div>
+      <p class="hint">Takes a few minutes (longer for a brand-new Orb). The check list appears on the right; it ends with READY TO BOX. Then plug in the next Orb and press the button again.</p>
+    </div>
     <div class="box">
       <h3>Test Orb</h3>
       <div id="testinfo"></div>
@@ -206,6 +215,10 @@ function render() {
   const un = $('usenew'); if (un) un.onchange = async () => { await api('firmware', {use_new: un.checked}); load(); };
   // orbs
   $('testinfo').innerHTML = `<p class="hint">MAC ${esc(S.test_orb.mac)}</p>`;
+  const g = S.gift || {};
+  setHTML($('giftinfo'), g.ready ? `Loads <b>${esc(g.version)}</b> (${esc(g.release)}) and the ${S.everyone ? 'set every Orb has' : 'gift set'}.` : '<span class="bad">The gift release is missing. Ask Claude.</span>');
+  if (!$('gssid').value && document.activeElement !== $('gssid')) $('gssid').value = g.wifi || '';
+  $('btnGift').disabled = busy || !g.ready;
   if (document.activeElement !== $('addr')) $('addr').value = S.test_orb.address || '';
   setHTML($('orbtable'), S.orbs.length ? S.orbs.map(o => `<tr><td>${esc(o.release)}</td><td>${esc(o.line)}</td></tr>`).join('') : '<tr><td class="none">None yet.</td></tr>');
   // job
@@ -266,6 +279,13 @@ async function wear() {
 async function act(path, confirmText) {
   if (confirmText && !confirm(confirmText)) return;
   try { await api(path); } catch (e) { alert(e.message); }
+  load();
+}
+async function makeGift() {
+  const ssid = $('gssid').value.trim(), password = $('gpw').value;
+  if (!ssid) return alert('Wi-Fi network name?');
+  if (!confirm('This ERASES the Orb plugged in by USB and makes it a fresh gift Orb.\n\nOnly one Orb plugged in, and Make Gift Orb.command must NOT be running. Go ahead?')) return;
+  try { await api('make-gift', {ssid, password}); $('gpw').value = ''; } catch (e) { alert(e.message); }
   load();
 }
 async function saveAddr() { await api('test-orb', {address: $('addr').value}); load(); }

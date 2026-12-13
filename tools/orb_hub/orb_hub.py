@@ -70,6 +70,8 @@ PORT = 8770
 MAX_LOOKS = 32
 CABLE_DIR = os.path.join(DATA, "cable load")  # scratch copy of the set for "Load onto my Orb by cable"
 PY_GIFT = os.path.join(MAIN, ".venv-gift", "bin", "python")
+GIFT_RELEASE = os.path.join(WORK, "releases", "gift-v5")   # what Make a gift Orb loads (same as Make Gift Orb.command)
+GIFT_WIFI_NAME = os.path.join(MAIN, ".gift-wifi-name")       # the loading network last used (shared with the command)
 TEST_MAC = "C4:9E:7E:0A:FD:E0"
 sys.path.insert(0, os.path.join(WORK, "tools"))
 
@@ -656,6 +658,47 @@ def job_cable_load(say):
     say("The Orb matches the set exactly." + ("" if s.get("wifi_proven") else
         " Before the first Send to everyone, try it once on the test Orb over Wi-Fi."))
 
+def gift_release_info():
+    rd = os.path.join(GIFT_RELEASE, "README.md")
+    ver = "?"
+    if os.path.exists(rd):
+        m = re.search(r"`(2\.[^`]+)`", open(rd).read())
+        if m: ver = m.group(1)
+    wifi = open(GIFT_WIFI_NAME).read().strip() if os.path.exists(GIFT_WIFI_NAME) else ""
+    return {"release": os.path.basename(GIFT_RELEASE), "version": ver,
+            "ready": os.path.exists(os.path.join(GIFT_RELEASE, "SHA256SUMS")), "wifi": wifi}
+
+def job_make_gift(ssid, password):
+    """Make Gift Orb, from the Hub: the same tools/make_gift_orb.py the command file runs, with
+    the same release and the same looks ("on every Orb"). Erases the Orb on the cable. The
+    password goes to the loader in its environment, as the command file does; never saved."""
+    def fn(say):
+        if not os.path.exists(os.path.join(GIFT_RELEASE, "SHA256SUMS")):
+            raise RuntimeError(f"The gift release is missing ({GIFT_RELEASE}).")
+        port = free_cable_port()
+        looks = ON_EVERY if os.path.isdir(ON_EVERY) else os.path.join(MAIN, "theme-backups")
+        with open(GIFT_WIFI_NAME, "w") as f:
+            f.write(ssid)
+        info = gift_release_info()
+        say(f"Making a gift Orb: {info['version']} from {info['release']}, looks from \"{os.path.basename(looks)}\" "
+            f"({len([x for x in os.listdir(looks) if x.endswith('.orb')])}), loading over {ssid}.")
+        env = dict(os.environ, ORB_WIFI_PASSWORD=password)
+        p = subprocess.Popen([PY_GIFT, "-u", os.path.join(WORK, "tools", "make_gift_orb.py"), "--wifi", ssid,
+                              "--release", GIFT_RELEASE, "--looks", looks, "--port", port],
+                             cwd=WORK, env=env, stdin=subprocess.DEVNULL,
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        ready = False
+        for line in p.stdout:
+            line = line.rstrip()
+            if line:
+                say(line)
+                if line.startswith("READY TO BOX"): ready = True
+        p.wait()
+        if not ready:
+            raise RuntimeError("NOT READY: see the FAIL lines above. Fix what they say, then make it again.")
+        say("Done: this Orb is ready to box. Plug in the next one and press the button again.")
+    return fn
+
 def job_usb_wifi(ssid, password):
     def fn(say):
         import orb_usb
@@ -727,6 +770,7 @@ def page_state():
                      "new": {k: new[k] for k in ("seq", "version")} if new else None,
                      "use_new": s.get("use_new_firmware", False)},
         "orbs": orbs,
+        "gift": gift_release_info(),
         "job": {k: JOB[k] for k in ("running", "title", "lines", "result", "done_at")},
     }
 
@@ -823,6 +867,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if u.path in jobs:
                 t, fn = jobs[u.path]
                 return self.send(200 if start_job(t, fn) else 409, {"ok": True})
+            if u.path == "/api/make-gift":
+                ssid = (j.get("ssid") or "").strip()
+                if not ssid:
+                    return self.send(400, {"error": "network name?"})
+                return self.send(200 if start_job("Make a gift Orb", job_make_gift(ssid, j.get("password") or "")) else 409, {"ok": True})
             if u.path == "/api/usb-wifi":
                 return self.send(200 if start_job("Put the test Orb on Wi-Fi", job_usb_wifi(j["ssid"], j["password"])) else 409, {"ok": True})
         except Exception as e:
