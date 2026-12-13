@@ -1,11 +1,11 @@
 {
  "format": 1,
- "seq": 5,
- "version": "2.18.01-gift3",
+ "seq": 7,
+ "version": "2.18.01-gift5",
  "firmware": {
-  "url": "fw-5.bin",
-  "size": 4367904,
-  "sha256": "3308072b8b1fe0948c2fc70a8141a0fdae4cea7cfcfc98a17b41380328a044dc"
+  "url": "fw-7.bin",
+  "size": 4377536,
+  "sha256": "e6cce3e2e02ce918a7b8fbb16c1a74baea58abb15256f8bc6a2ce0f8ec9b54d0"
  },
  "files": [
   {
@@ -291,5 +291,5 @@
  ],
  "replaces": {},
  "published_by": "Orb Hub",
- "at": "2026-12-12 18:22:42"
+ "at": "2026-12-12 18:53:09"
 }
