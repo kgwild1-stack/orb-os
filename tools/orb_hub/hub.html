@@ -284,8 +284,9 @@ async function act(path, confirmText) {
 async function makeGift() {
   const ssid = $('gssid').value.trim(), password = $('gpw').value;
   if (!ssid) return alert('Wi-Fi network name?');
+  if (!password) return alert('Type the Wi-Fi password in the Password box first.');
   if (!confirm('This ERASES the Orb plugged in by USB and makes it a fresh gift Orb.\n\nOnly one Orb plugged in, and Make Gift Orb.command must NOT be running. Go ahead?')) return;
-  try { await api('make-gift', {ssid, password}); $('gpw').value = ''; } catch (e) { alert(e.message); }
+  try { await api('make-gift', {ssid, password}); } catch (e) { alert(e.message); }
   load();
 }
 async function saveAddr() { await api('test-orb', {address: $('addr').value}); load(); }

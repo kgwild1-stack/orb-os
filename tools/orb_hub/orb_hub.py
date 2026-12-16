@@ -871,6 +871,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 ssid = (j.get("ssid") or "").strip()
                 if not ssid:
                     return self.send(400, {"error": "network name?"})
+                if not j.get("password"):
+                    return self.send(400, {"error": f"Type the password for {ssid} in the Password box first."})
                 return self.send(200 if start_job("Make a gift Orb", job_make_gift(ssid, j.get("password") or "")) else 409, {"ok": True})
             if u.path == "/api/usb-wifi":
                 return self.send(200 if start_job("Put the test Orb on Wi-Fi", job_usb_wifi(j["ssid"], j["password"])) else 409, {"ok": True})

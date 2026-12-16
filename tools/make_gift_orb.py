@@ -238,6 +238,8 @@ def main():
     say(f"  firmware {version}, {len(gifts)} looks, starting look {a.look} ({start})")
     port = find_port(a.port)
     ssid = a.wifi or input("Loading Wi-Fi network name: ").strip()
+    if not os.environ.get("ORB_WIFI_PASSWORD") and not sys.stdin.isatty():
+        sys.exit(f"No password for {ssid} was given, so nothing was done. Type it in the Password box and press the button again.")
     password = os.environ.get("ORB_WIFI_PASSWORD") or getpass.getpass(f"Password for {ssid} (not shown, not saved): ")
     tmp = tempfile.mkdtemp(prefix="gift-orb-")
     nvs = os.path.join(tmp, "nvs.bin")
