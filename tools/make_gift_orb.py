@@ -148,15 +148,19 @@ def put_card_file(base, sdpath, data):
     name = sdpath.rsplit("/", 1)[-1]
     body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"f\"; filename=\"{name}\"\r\n"
             f"Content-Type: application/octet-stream\r\n\r\n").encode() + data + f"\r\n--{boundary}--\r\n".encode()
-    for attempt in range(3):
+    # Patient: right after 32 new looks the Orb spends about a minute setting them up and does
+    # not answer (2026-12-16: three quick tries over ~40 s gave up on coastline.bin while the
+    # next file, a few seconds later, went through). Up to ~3 minutes before giving up.
+    waits = [5, 10, 20, 30, 40, 60]
+    for attempt in range(len(waits) + 1):
         try:
             st, out = load_looks.request(f"{base}/sdput?path={urllib.parse.quote(sdpath)}", body,
                                          {"Content-Type": f"multipart/form-data; boundary={boundary}"}, timeout=180)
             if st == 200: return True
             raise RuntimeError(f"{st} {out[:80]!r}")
         except Exception as e:
-            if attempt == 2: say(f"  {sdpath} FAILED: {e}"); return False
-            say(f"    retrying {sdpath} ({e})"); time.sleep(2)
+            if attempt == len(waits): say(f"  {sdpath} FAILED: {e}"); return False
+            say(f"    Orb busy, retrying {sdpath} in {waits[attempt]} s ({e})"); time.sleep(waits[attempt])
 
 
 def card_files(release):
@@ -281,6 +285,7 @@ def main():
     upd = {}
     if cards:
         say(f"3b. Card files ({len(cards)}: chimes and coastline)")
+        wait_reachable(f"http://{ip}")
         sent = sum(put_card_file(f"http://{ip}", p, d) for p, d in cards)
         try: load_looks.request(f"http://{ip}/installed", b"", timeout=20)
         except Exception: pass
@@ -307,8 +312,13 @@ def main():
     check("look-settings level (caps)", h.get("caps") == CAPS, str(h.get("caps")))
     check("starting look worn", h.get("slug") == start, h.get("slug", ""))
     check("no Orb Studio account linked", not h.get("owner"), h.get("owner") or "none")
-    th = orb.cmd("themes") or {}
-    on_card = {t["slug"] for t in th.get("themes", [])}
+    # A board new to this card rebuilds its look artwork on the first start and can answer
+    # "no looks" for a while (2026-12-16: 0 listed, then every look read back fine). Ask again.
+    for _ in range(12):
+        th = orb.cmd("themes") or {}
+        on_card = {t["slug"] for t in th.get("themes", [])}
+        if on_card == set(gifts): break
+        time.sleep(5)
     check(f"exactly the {len(gifts)} gift looks", on_card == set(gifts),
           f"{len(on_card)} on the card" + (f"; extra {sorted(on_card - set(gifts))}" if on_card - set(gifts) else "")
           + (f"; missing {sorted(set(gifts) - on_card)}" if set(gifts) - on_card else ""))
