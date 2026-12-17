@@ -3034,7 +3034,7 @@ void setup() {
                        timer_view::onTurn, true, timer_view::onEnter, timer_view::onExit);
     // This fork: the phone control QR code (app_shell::APP_PHONE). Hidden from the knob's
     // rotation: Settings > Phone app opens it, and a press goes back.
-    app_shell::addLazy("Phone", phone_qr::build, phone_qr::destroy, phone_qr::onPress, nullptr, false,
+    app_shell::addLazy("Phone", phone_qr::build, phone_qr::destroy, phone_qr::onPress, phone_qr::onTurn, false,
                        phone_qr::onEnter, phone_qr::onExit, true);
     // Settings is built the first time somebody opens it, not here. It was the single
     // largest holder of internal RAM on the device — 909 LVGL allocations and ~24 KB,

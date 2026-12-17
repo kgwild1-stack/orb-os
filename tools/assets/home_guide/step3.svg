@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="174" height="254" viewBox="0 0 174 254">
+<defs><radialGradient id="ob" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="#ffd9a0"/><stop offset=".45" stop-color="#e08a2e"/><stop offset="1" stop-color="#6b3410"/></radialGradient></defs>
+<g transform="translate(2 2)">
+  <rect x="0" y="0" width="170" height="250" rx="26" fill="#f4f1ec" stroke="#d9cdb6" stroke-width="3"/>
+  <rect x="0" y="0" width="170" height="250" rx="26" fill="rgba(34,32,28,.18)"/>
+  <path d="M0 74H170V224a26 26 0 0 1-26 26H26A26 26 0 0 1 0 224Z" fill="#fff"/>
+  <rect x="14" y="88" width="30" height="30" rx="8" fill="#e6e1d9"/><rect x="52" y="88" width="30" height="30" rx="8" fill="#e6e1d9"/><rect x="90" y="88" width="30" height="30" rx="8" fill="#e6e1d9"/><rect x="128" y="88" width="30" height="30" rx="8" fill="#e6e1d9"/>
+  <path d="M0 130H170" stroke="#e6e1d9"/><rect x="14" y="140" width="70" height="8" rx="4" fill="#e6e1d9"/><path d="M0 158H170" stroke="#e6e1d9"/>
+  <rect x="12" y="166" width="16" height="16" rx="4" fill="none" stroke="#e0954f" stroke-width="2"/><path d="M20 170v8M16 174h8" stroke="#e0954f" stroke-width="2" stroke-linecap="round"/>
+  <text x="34" y="179" font-size="12.5" font-weight="700" fill="#22201c" font-family="-apple-system, system-ui, sans-serif">Add to Home Screen</text>
+  <path d="M0 192H170" stroke="#e6e1d9"/><rect x="14" y="204" width="56" height="8" rx="4" fill="#e6e1d9"/>
+  <rect x="5" y="158" width="160" height="32" rx="9" fill="none" stroke="#e0954f" stroke-width="4"/>
+  <path d="M156 134v16M151 145l5 5 5-5" fill="none" stroke="#e0954f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

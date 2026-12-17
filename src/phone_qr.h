@@ -60,11 +60,28 @@ void openFromSettings();
 // from inside Settings' own press handler.
 void openSetup();
 // A phone just loaded the phone app (phone_page.cpp, GET /). If the control code is on
-// screen its job is done, so the Orb moves on exactly as a press would: to the start
-// screen after setup, back to Settings when opened from there. Kevin, 2026-12-02: the app
-// was open and the Orb was still showing the code. Nothing happens on any other screen, or
-// while the setup code shows.
+// screen its job is done. The phone's report (phoneReport, below) says what comes next: the
+// Home Screen guide for Safari, or on as a press would (to the start screen after setup,
+// back to Settings when opened from there) for a Home Screen app. A phone that does not
+// report within 6 seconds gets the press. Kevin, 2026-12-02: the app was open and the Orb
+// was still showing the code. Nothing happens on any other screen, or while the setup code
+// shows.
 void phoneOpened();
+
+// The phone app says where it is running, once each time it loads (POST /api/homeguide):
+// in Safari (inApp false) or opened from a Home Screen icon (inApp true).
+//   - In Safari straight after its code was scanned: the Home Screen guide, a picture of
+//     each of the four taps in Safari, since Safari's menus cover the phone's own guide.
+//   - In Safari at any other time: the same, by itself, from whatever screen is up, until the
+//     app has been opened from a Home Screen or a press has stopped the guide once (kept in
+//     NVS; a reset clears it). Never over setup, or a ringing alarm or timer.
+//   - From a Home Screen: "All set!" if the guide is showing, then on as a press would.
+// The guide stays on each tap until the knob turns ("Turn the knob for the next step"; gift7,
+// after Kevin found 6-second steps too fast to follow); a press ends it; 10 minutes without a
+// turn ends it by itself. Kevin, 2026-12-16, after a real setup got lost at the Home Screen step.
+void phoneReport(bool inApp);
+// A knob turn on the Phone screen (only delivered while the guide holds the knob).
+void onTurn(int delta);
 
 // Show the Phone screen once, on the next boot that reaches the home network. Kept in NVS
 // so it survives the reboot that ends setup.

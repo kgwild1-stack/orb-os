@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="174" height="254" viewBox="0 0 174 254">
+<defs><radialGradient id="ob" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="#ffd9a0"/><stop offset=".45" stop-color="#e08a2e"/><stop offset="1" stop-color="#6b3410"/></radialGradient></defs>
+<g transform="translate(2 2)">
+  <rect x="0" y="0" width="170" height="250" rx="26" fill="#f4f1ec" stroke="#d9cdb6" stroke-width="3"/>
+  <rect x="0" y="0" width="170" height="250" rx="26" fill="#fff" stroke="#d9cdb6" stroke-width="3"/>
+  <text x="14" y="38" font-size="11" font-weight="700" fill="#22201c" font-family="-apple-system, system-ui, sans-serif">Add to Home Screen</text>
+  <text x="148" y="38" font-size="13" font-weight="700" fill="#e0954f" text-anchor="middle" font-family="-apple-system, system-ui, sans-serif">Add</text>
+  <circle cx="148" cy="34" r="17" fill="none" stroke="#e0954f" stroke-width="4"/>
+  <path d="M0 58H170" stroke="#e6e1d9"/>
+  <rect x="16" y="76" width="50" height="50" rx="12" fill="#1d1a16"/><circle cx="41" cy="101" r="17" fill="url(#ob)"/>
+  <text x="80" y="107" font-size="16" font-weight="700" fill="#22201c" font-family="-apple-system, system-ui, sans-serif">Orb</text>
+</g>
+</svg>

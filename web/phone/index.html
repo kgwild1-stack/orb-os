@@ -196,28 +196,46 @@ details.more .hint{margin:4px 0 0}
 .snd.on .radio{border:7px solid var(--accent)}
 .snd.on{font-weight:600}
 
-/* welcome: the Home Screen guide, one Safari step at a time */
-.welcome{position:fixed;inset:0;background:var(--bg);z-index:25;display:flex;flex-direction:column;
-  padding:calc(env(safe-area-inset-top) + 40px) 24px calc(env(safe-area-inset-bottom) + 24px);overflow-y:auto}
-.welcome .lbl{margin:0;font-size:14px;font-weight:600;color:var(--accent);text-align:center}
-.welcome h3{margin:8px 0;font-size:28px;line-height:1.2;letter-spacing:-.02em;text-align:center}
-.welcome .body{margin:0 0 24px;font-size:17px;color:var(--soft);text-align:center;min-height:48px}
-.welcome .art{align-self:center;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
-.welcome .foot{margin-top:auto;padding-top:24px;display:flex;flex-direction:column;gap:10px}
-.dots{display:flex;gap:7px;justify-content:center;margin-bottom:6px}
-.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
-.dots i.on{background:var(--accent)}
-.appicon{width:110px;height:110px;border-radius:26px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
-.mock{width:290px;height:290px;border-radius:28px;background:var(--card);box-shadow:0 10px 30px var(--shade);position:relative;overflow:hidden}
-.mock .gl{height:12px;border-radius:6px;background:var(--line)}
-.mock .bar{position:absolute;left:0;right:0;bottom:0;height:70px;background:var(--bg);border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 16px}
-.mock .addr{flex:1;height:38px;border-radius:12px;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--soft)}
-.mock .menu{position:absolute;left:14px;right:14px;bottom:14px;background:var(--card);border-radius:16px;box-shadow:0 6px 22px rgba(0,0,0,.18);overflow:hidden}
-.mock .mrow{display:flex;align-items:center;gap:12px;height:44px;padding:0 16px;border-top:1px solid var(--line);font-size:15px;font-weight:500}
-.mock .mrow:first-child{border-top:0}
-.mock .mrow.hot{background:rgba(180,106,42,.12);font-weight:700}
-.ring{position:absolute;border:3px solid var(--accent);border-radius:14px;box-shadow:0 0 0 6px rgba(180,106,42,.18)}
-.tapme{position:absolute;background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:700;padding:4px 9px;border-radius:99px;white-space:nowrap}
+/* welcome: the Home Screen guide. Every step on one page, with a picture of each Safari screen
+   and the tap circled (2026-12-16). It used to show one step at a time, and Safari's own menu
+   covered it, so a real setup got lost there. The short list at the top stays in view while
+   Safari's menus are open. Drawn after Safari on Kevin's iPhone: address bar at the bottom,
+   the menu button three lines inside it at its left end (gift6 put it at the right: fixed in
+   gift7 after Kevin's test). The printed box card has the same
+   four pictures (docs/gift-insert). Agreed on the Orb Hub mockup canvas. */
+.welcome{position:fixed;inset:0;background:var(--bg);z-index:25;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:calc(env(safe-area-inset-top) + 28px) 20px calc(env(safe-area-inset-bottom) + 40px)}
+.welcome .in{max-width:420px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.welcome .top{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.welcome .top img{width:72px;height:72px;border-radius:17px;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.welcome h3{margin:0;font-size:28px;line-height:1.15;letter-spacing:-.02em}
+.welcome .top p,.welcome .wc p{margin:0;color:var(--soft)}
+.welcome .wc{background:var(--card);border-radius:16px;box-shadow:0 1px 2px var(--shade);padding:16px;display:flex;flex-direction:column;gap:10px}
+.welcome .wc p{font-size:16px}
+.welcome .wc h4{margin:0;font-size:21px;display:flex;align-items:center;gap:10px}
+.welcome .wl{padding:14px 16px}
+.welcome .wl b.k{font-size:14px;color:var(--accent)}
+.welcome .wl div{display:flex;align-items:center;gap:12px}
+.welcome .wl p{font-size:14px}
+.welcome .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:14px;font-weight:700;display:grid;place-items:center}
+.welcome h4 .n{width:30px;height:30px;font-size:16px}
+.welcome svg.pic{width:100%;height:auto;display:block;font-family:inherit}
+.pic .sc{fill:var(--bg);stroke:var(--line);stroke-width:2}
+.pic .pn{fill:var(--card);stroke:var(--line)}
+.pic .gl{fill:var(--line)}
+.pic .ln{stroke:var(--line);stroke-width:1.5}
+.pic .hot{fill:var(--accent);opacity:.13}
+.pic .ring{fill:none;stroke:var(--accent);stroke-width:4}
+.pic .acc{fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.pic .ink{stroke:var(--ink);stroke-width:3;stroke-linecap:round;fill:none}
+.pic .sft{stroke:var(--soft);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.pic text{fill:var(--ink)}
+.pic text.s{fill:var(--soft)}
+.pic text.a{fill:var(--accent)}
+.pic .tag{fill:var(--accent)}
+.pic text.t{fill:var(--accent-ink)}
+.welcome .end{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding-top:6px}
+.welcome .end h4{margin:0;font-size:21px}
 </style>
 </head>
 <body>
@@ -459,61 +477,106 @@ details.more .hint{margin:4px 0 0}
   <button class="btn ghost" id="busyBack" hidden onclick="leaveBusy()" style="margin-top:28px;max-width:280px">Back to the app</button>
 </div>
 
-<!-- The Home Screen guide. Drawn after Safari on Kevin's iPhone, whose menu button is three lines. -->
-<div class="welcome" id="welcome" hidden>
-  <p class="lbl" id="wLabel"></p>
-  <h3 id="wTitle"></h3>
-  <p class="body" id="wBody"></p>
-  <div class="art" data-step="0">
-    <img class="appicon" src="/apple-touch-icon.png" alt="">
-    <p style="margin:0;color:var(--soft)">Three quick taps in Safari. We'll show you each one.</p>
+<!-- The Home Screen guide: every step on one page, a picture of each Safari screen with the tap
+     circled. Drawn after Safari on Kevin's iPhone: the menu button is three lines inside the
+     address bar, at its left. -->
+<div class="welcome" id="welcome" hidden><div class="in">
+  <div class="top">
+    <img src="/apple-touch-icon.png" alt="">
+    <h3>Put the Orb on your Home Screen</h3>
+    <p>Then it opens like any other app. It takes four taps in Safari.</p>
   </div>
-  <div class="art" data-step="1"><div class="mock">
-    <div style="padding:22px 18px;display:flex;flex-direction:column;gap:10px"><div class="gl" style="width:70%"></div><div class="gl" style="width:90%"></div><div class="gl" style="width:55%"></div></div>
-    <div class="bar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--soft)"><path d="M15 5l-7 7 7 7"/></svg>
-      <div class="addr" id="wAddr">theorb</div>
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 7h14M5 12h14M5 17h14"/></svg></div>
-    <div class="ring" style="right:6px;bottom:12px;width:44px;height:44px"></div>
-    <span class="tapme" style="right:10px;bottom:66px">Tap here</span>
-  </div></div>
-  <div class="art" data-step="2"><div class="mock">
-    <div class="menu">
-      <div class="mrow"><div class="gl" style="width:55%"></div></div>
-      <div class="mrow hot"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent)"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Share</div>
-      <div class="mrow"><div class="gl" style="width:45%"></div></div>
-      <div class="mrow"><div class="gl" style="width:62%"></div></div>
-    </div>
-    <div class="ring" style="left:10px;right:10px;bottom:102px;height:46px"></div>
-    <span class="tapme" style="right:22px;bottom:156px">Tap here</span>
-  </div></div>
-  <div class="art" data-step="3"><div class="mock">
-    <div style="padding:18px 0 0">
-      <div style="display:flex;gap:10px;padding:0 16px 14px"><div style="width:44px;height:44px;border-radius:12px;background:var(--line)"></div><div style="width:44px;height:44px;border-radius:12px;background:var(--line)"></div><div style="width:44px;height:44px;border-radius:12px;background:var(--line)"></div><div style="width:44px;height:44px;border-radius:12px;background:var(--line)"></div></div>
-      <div class="mrow"><div class="gl" style="width:50%"></div></div>
-      <div class="mrow"><div class="gl" style="width:38%"></div></div>
-      <div class="mrow hot"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent)"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Add to Home Screen</div>
-      <div class="mrow"><div class="gl" style="width:44%"></div></div>
-    </div>
-    <div class="ring" style="left:6px;right:6px;top:160px;height:46px"></div>
-    <span class="tapme" style="right:18px;top:128px">Scroll down, then tap</span>
-  </div></div>
-  <div class="art" data-step="4"><div class="mock">
-    <div style="display:flex;justify-content:space-between;align-items:center;height:52px;padding:0 16px;border-bottom:1px solid var(--line);font-size:15px"><span style="color:var(--soft)">Cancel</span><span style="font-weight:600">Add to Home Screen</span><span style="color:var(--accent);font-weight:700">Add</span></div>
-    <div style="display:flex;gap:14px;align-items:center;padding:22px 18px"><img src="/apple-touch-icon.png" alt="" style="width:60px;height:60px;border-radius:14px"><div style="font-size:17px;font-weight:600">Orb</div></div>
-    <div class="ring" style="right:4px;top:6px;width:54px;height:40px"></div>
-    <span class="tapme" style="right:8px;top:54px">Tap Add</span>
-  </div></div>
-  <div class="art" data-step="5">
-    <img class="appicon" src="/apple-touch-icon.png" alt="">
-    <p style="margin:0;font-weight:600">Orb</p>
+
+  <div class="wc wl">
+    <b class="k">The four taps</b>
+    <div><span class="n">1</span><span><b>Menu</b>: the three lines at the left of the address</span></div>
+    <div><span class="n">2</span><span><b>Share</b></span></div>
+    <div><span class="n">3</span><span><b>Add to Home Screen</b> (scroll down a little)</span></div>
+    <div><span class="n">4</span><span><b>Add</b>, at the top right</span></div>
+    <p>Your Orb's screen shows each tap too, so you can follow along there while Safari's menus are open. Turn the Orb's knob for the next one. Pictures are below as well.</p>
   </div>
-  <div class="foot">
-    <div class="dots" id="wDots"></div>
-    <button class="btn" id="wNext"></button>
-    <button class="btn ghost" id="wBack">Back</button>
-    <button class="link" id="wSkip" style="align-self:center">Not now</button>
+
+  <div class="wc">
+    <h4><span class="n">1</span>Tap the menu button</h4>
+    <p>At the bottom of Safari, inside the address bar on its left. It's three lines.</p>
+    <svg class="pic" viewBox="0 0 300 170" role="img" aria-label="The bottom of Safari with the menu button circled">
+      <rect class="sc" x="1" y="1" width="298" height="168" rx="18"/>
+      <rect class="gl" x="22" y="22" width="170" height="11" rx="5.5"/><rect class="gl" x="22" y="44" width="236" height="11" rx="5.5"/><rect class="gl" x="22" y="66" width="130" height="11" rx="5.5"/>
+      <path class="ln" d="M2 100H298"/>
+      <circle class="gl" cx="30" cy="130" r="17"/><path class="sft" d="M33 123l-7 7 7 7"/>
+      <rect class="gl" x="56" y="112" width="190" height="36" rx="18"/>
+      <path class="ink" d="M70 121h20M70 130h20M70 139h20"/>
+      <text class="s" id="wAddr" x="160" y="135" font-size="14" text-anchor="middle">theorb</text>
+      <path class="sft" d="M229 125a6 6 0 1 0 2 5"/>
+      <rect class="sft" x="258" y="120" width="16" height="16" rx="3.5"/><rect class="sft" x="264" y="126" width="16" height="16" rx="3.5" style="fill:var(--bg)"/>
+      <circle class="ring" cx="80" cy="130" r="22"/>
+      <rect class="tag" x="39" y="76" width="82" height="22" rx="11"/>
+      <text class="t" x="80" y="91.5" font-size="12" font-weight="700" text-anchor="middle">Tap here</text>
+    </svg>
   </div>
-</div>
+
+  <div class="wc">
+    <h4><span class="n">2</span>Tap Share</h4>
+    <p>A menu opens over this page. Tap Share.</p>
+    <svg class="pic" viewBox="0 0 300 170" role="img" aria-label="Safari's menu with Share circled">
+      <rect class="sc" x="1" y="1" width="298" height="168" rx="18"/>
+      <rect class="pn" x="20" y="14" width="260" height="142" rx="16"/>
+      <rect class="gl" x="40" y="30" width="120" height="10" rx="5"/>
+      <path class="ln" d="M20 54H280"/>
+      <rect class="hot" x="22" y="56" width="256" height="36"/>
+      <path class="acc" d="M48 63v16M42 69l6-6 6 6M39 74v10h18V74"/>
+      <text x="70" y="80" font-size="17" font-weight="700">Share</text>
+      <path class="ln" d="M20 94H280"/>
+      <rect class="gl" x="40" y="107" width="96" height="10" rx="5"/>
+      <path class="ln" d="M20 130H280"/>
+      <rect class="gl" x="40" y="139" width="140" height="10" rx="5"/>
+      <rect class="ring" x="14" y="50" width="272" height="48" rx="12"/>
+    </svg>
+  </div>
+
+  <div class="wc">
+    <h4><span class="n">3</span>Tap Add to Home Screen</h4>
+    <p>Scroll down the list a little to find it.</p>
+    <svg class="pic" viewBox="0 0 300 170" role="img" aria-label="The share list with Add to Home Screen circled">
+      <rect class="pn" x="1" y="1" width="298" height="168" rx="18"/>
+      <rect class="gl" x="20" y="16" width="44" height="44" rx="11"/><rect class="gl" x="76" y="16" width="44" height="44" rx="11"/><rect class="gl" x="132" y="16" width="44" height="44" rx="11"/><rect class="gl" x="188" y="16" width="44" height="44" rx="11"/>
+      <path class="ln" d="M2 72H298"/>
+      <rect class="gl" x="22" y="84" width="110" height="10" rx="5"/>
+      <path class="ln" d="M2 104H298"/>
+      <rect class="hot" x="3" y="105" width="294" height="36"/>
+      <rect class="acc" x="22" y="112" width="22" height="22" rx="6"/>
+      <path class="acc" d="M33 117v12M27 123h12"/>
+      <text x="56" y="129" font-size="17" font-weight="700">Add to Home Screen</text>
+      <path class="ln" d="M2 142H298"/>
+      <rect class="gl" x="22" y="152" width="80" height="10" rx="5"/>
+      <rect class="ring" x="8" y="100" width="284" height="46" rx="12"/>
+      <path class="acc" d="M272 66v22M265 81l7 7 7-7"/>
+    </svg>
+  </div>
+
+  <div class="wc">
+    <h4><span class="n">4</span>Tap Add</h4>
+    <p>At the top right. The Orb icon is now on your Home Screen.</p>
+    <svg class="pic" viewBox="0 0 300 170" role="img" aria-label="The Add to Home Screen sheet with Add circled">
+      <rect class="pn" x="1" y="1" width="298" height="168" rx="18"/>
+      <text class="s" x="18" y="34" font-size="14">Cancel</text>
+      <text x="146" y="34" font-size="14" font-weight="700" text-anchor="middle">Add to Home Screen</text>
+      <text class="a" x="266" y="34" font-size="16" font-weight="700" text-anchor="middle">Add</text>
+      <circle class="ring" cx="266" cy="29" r="22"/>
+      <path class="ln" d="M2 58H298"/>
+      <clipPath id="wIc"><rect x="22" y="78" width="66" height="66" rx="15"/></clipPath>
+      <image href="/apple-touch-icon.png" x="22" y="78" width="66" height="66" clip-path="url(#wIc)"/>
+      <text x="106" y="117" font-size="20" font-weight="700">Orb</text>
+    </svg>
+  </div>
+
+  <div class="end">
+    <h4>All done?</h4>
+    <p style="margin:0;color:var(--soft);font-size:16px">Close Safari, and from now on open the Orb from its icon on your Home Screen.</p>
+    <button class="btn" id="wDone">I've done it</button>
+    <button class="link" id="wSkip">Not now</button>
+  </div>
+</div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1021,6 +1084,10 @@ async function loadOnce() {
     // First time in Safari: the step-by-step Home Screen guide, unless a sheet has something
     // more pressing to say.
     if (!afterLoad() && !standalone() && localStorage.getItem("orb.welcomeDone") !== "1" && $("welcome").hidden) openWelcome();
+    // Once per load, tell the Orb where this runs: in Safari its screen shows the Home Screen
+    // guide's pictures (Safari's menus cover ours, not the Orb's); from a Home Screen it says
+    // "All set!" and stops showing them (phone_qr.h, phoneReport).
+    if (!guideTold) { guideTold = true; api("/api/homeguide", {app: standalone() ? 1 : 0}).catch(() => {}); }
   } catch (e) {
     $("loading").hidden = true; $("offline").hidden = false; $("tabs").hidden = true;
     for (const t of TABS) $("tab-" + t).hidden = true;
@@ -1062,6 +1129,7 @@ function afterLoad() {
   }
   return /\.local$/.test(location.hostname);   // the guide belongs on the address, not the name
 }
+let guideTold = false;
 const standalone = () => navigator.standalone || matchMedia("(display-mode: standalone)").matches;
 
 // ---- restarts: a new look or a new town ----------------------------------------------------
@@ -1144,30 +1212,11 @@ function leaveBusy() { restartRun++; $("busy").hidden = true; load(); }
 
 
 // ---- the Home Screen guide ---------------------------------------------------------------------
-// One Safari step at a time, as agreed on the mockup canvas. Shown once, the first time the app
-// opens in Safari; Settings > Home Screen guide brings it back.
-const WELCOME = [
-  {label: "Welcome", title: "Your Orb is connected", body: "Let’s put it on your Home Screen, so it opens like an app.", next: "Show me how"},
-  {label: "Step 1 of 3", title: "Tap the menu button", body: "It’s the three lines at the bottom of Safari, beside the address.", next: "I tapped it"},
-  {label: "Step 2 of 3", title: "Tap Share", body: "A menu opens. Tap Share.", next: "I tapped it"},
-  {label: "Step 3 of 3", title: "Tap Add to Home Screen", body: "Scroll down the list a little to find it.", next: "I tapped it"},
-  {label: "Last tap", title: "Tap Add", body: "At the top right. The Orb is now on your Home Screen.", next: "Done"},
-  {label: "All set", title: "Open the Orb from your Home Screen", body: "Look for this icon. You can close Safari now.", next: "OK"}
-];
-let wStep = 0;
-function openWelcome() { wStep = 0; $("wAddr").textContent = location.hostname; drawWelcome(); $("welcome").hidden = false; }
+// Every step on one page, as agreed on the Orb Hub mockup canvas (2026-12-16). Shown once, the
+// first time the app opens in Safari; Settings > Home Screen guide brings it back.
+function openWelcome() { $("wAddr").textContent = location.hostname; $("welcome").hidden = false; $("welcome").scrollTop = 0; }
 function closeWelcome() { $("welcome").hidden = true; localStorage.setItem("orb.welcomeDone", "1"); }
-function drawWelcome() {
-  const s = WELCOME[wStep];
-  $("wLabel").textContent = s.label; $("wTitle").textContent = s.title; $("wBody").textContent = s.body;
-  $("wNext").textContent = s.next;
-  for (const a of $("welcome").querySelectorAll(".art")) a.hidden = +a.dataset.step !== wStep;
-  $("wBack").hidden = wStep === 0 || wStep === WELCOME.length - 1;
-  $("wSkip").hidden = wStep !== 0;
-  $("wDots").innerHTML = WELCOME.map((_, k) => '<i class="' + (k === wStep ? "on" : "") + '"></i>').join("");
-}
-$("wNext").onclick = () => { if (wStep === WELCOME.length - 1) closeWelcome(); else { wStep++; drawWelcome(); } };
-$("wBack").onclick = () => { if (wStep > 0) { wStep--; drawWelcome(); } };
+$("wDone").onclick = closeWelcome;
 $("wSkip").onclick = closeWelcome;
 
 // ---- wiring --------------------------------------------------------------------------------

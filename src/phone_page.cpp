@@ -707,6 +707,14 @@ void handle_page() {
     s_web->send_P(200, "text/html", (PGM_P)PHONE_PAGE, PHONE_PAGE_LEN);
 }
 
+// This fork: the phone app says, once per load, whether it runs in Safari or from a Home
+// Screen icon (app=0 or 1). The Orb's Phone screen shows the Home Screen guide from it.
+void handle_homeguide() {
+    log_req();
+    phone_qr::phoneReport(arg_int("app", 0) == 1);
+    send_ok();
+}
+
 void handle_icon() {
     s_web->sendHeader("Cache-Control", "max-age=604800");
     s_web->send_P(200, "image/png", (PGM_P)PHONE_ICON, PHONE_ICON_LEN);
@@ -726,6 +734,7 @@ void begin(WebServer &web) {
     web.on("/api/timer", HTTP_POST, handle_timer);
     web.on("/api/clientlog", HTTP_POST, handle_client_log);
     web.on("/api/screen", HTTP_POST, handle_screen);
+    web.on("/api/homeguide", HTTP_POST, handle_homeguide);
     web.on("/api/alarm-test", HTTP_POST, handle_alarm_test);
     web.on("/api/chime-preview", HTTP_POST, handle_chime_preview);
     web.on("/api/alarm-sound", HTTP_POST, handle_alarm_sound);

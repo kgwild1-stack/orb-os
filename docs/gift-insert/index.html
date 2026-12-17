@@ -60,7 +60,7 @@
 
   /* header */
   .masthead { text-align: center; }
-  .masthead .wings { width: 1.5in; display: block; margin: 0 auto 6px; border-radius: 50%;
+  .masthead .wings { width: 1.1in; display: block; margin: 0 auto 6px; border-radius: 50%;
     box-shadow: 0 0 0 1.5px var(--brass-lo), 0 0 0 4px var(--paper), 0 0 0 5px var(--brass); }
   .masthead h1 { font-size: 46pt; line-height: .95; margin: 0; letter-spacing: .02em; }
   .masthead .kicker { margin-top: 4px; }
@@ -113,7 +113,20 @@
   .tab h3 { margin: 0; font: 400 12.5pt "Saira Stencil One", sans-serif; letter-spacing: .05em; }
   .tab p { margin: 0; font-size: 11.6pt; line-height: 1.24; }
 
+  /* step 5's four taps in Safari, drawn after Safari on Kevin's iPhone (address bar at the
+     bottom, menu button three lines inside it at its left end; gift6's card put it at the
+     right, fixed for gift7 after Kevin's test). Added 2026-12-16 after a real setup test got
+     lost at this step. The same drawings are in the phone app's Home Screen guide. */
+  .taps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 14px; margin: 5px 0 2px; }
+  .tapbox { position: relative; }
+  .tapbox + .tapbox::before { content: "\279C"; position: absolute; left: -12px; top: 42px; font-size: 11pt; color: var(--brass-lo); }
+  .tapbox svg { display: block; width: 100%; height: auto; }
+  .tapbox p { margin: 3px 0 0; font-size: 10.8pt; line-height: 1.17; }
+  .tapbox p .n { font: 400 9.5pt "Saira Stencil One", sans-serif; color: var(--rust); letter-spacing: .05em; margin-right: 3px; }
+
   /* the closing stamp */
+  .tab-end { display: grid; place-items: center; }
+  .tab-end .stamp { margin: -4px 0 0; font-size: 11pt; padding: 4px 11px 6px; }
   .cleared { display: grid; grid-template-columns: 1fr auto; gap: 30px; align-items: center; margin: 10px 0 8px; }
   .cleared p { font-size: 13pt; margin: 0; }
   .stamp { transform: rotate(-7deg); margin-right: 30px; border: 3px double var(--rust); color: var(--rust); border-radius: 6px;
@@ -129,6 +142,8 @@
   .back .plate { font: 700 12.5pt "Cinzel Decorative", serif; letter-spacing: .04em; padding-top: 6px;
     background: linear-gradient(180deg, #e7b98a 0%, #c27c45 40%, #9a5426 62%, #d29a68 100%); color: #26150a; }
   .back ol.steps li::before { background: radial-gradient(circle at 35% 30%, #f8d9b6 0%, #c98a55 45%, #7c421b 100%); font-family: "Cinzel Decorative", serif; font-weight: 900; font-size: 11pt; }
+  .front .intro { grid-template-columns: 1fr 1.3in; }
+  .front .dial { width: 1.3in; height: 1.3in; }
   .back .intro { grid-template-columns: 1fr 1.3in; }
   .back .intro p { font-size: 12.2pt; }
   .back .dial { width: 1.3in; height: 1.3in; box-shadow: 0 0 0 3px #5a3417, 0 0 0 6px #d29a68, 0 0 0 8px #5a3417, 0 0 0 11px rgba(90,52,23,.16); }
@@ -202,8 +217,76 @@
       <li>Tap <b>Configure WiFi</b>, pick your home Wi-Fi, type its password, and tap <b>Save</b>.</li>
       <li>The Orb restarts and says <span class="say">Connected!</span> Wait a few seconds
         for a <b>new code</b> to appear, and scan that one too. It opens the Orb's app on your phone.</li>
-      <li>The app shows you how to <b>put it on your Home Screen</b>. After that, just tap
-        the Orb icon whenever you like, as with any other app.</li>
+      <li><b>Put the Orb on your Home Screen</b>, so it opens like any other app. Four taps in Safari (the Orb's screen shows them too: turn its knob for the next):
+        <div class="taps">
+          <div class="tapbox">
+            <svg viewBox="0 0 150 100" font-family="-apple-system, Helvetica, Arial, sans-serif">
+              <rect x="1" y="1" width="148" height="98" rx="12" fill="#fbf6ea" stroke="#2d2416" stroke-width="1.6"/>
+              <rect x="14" y="13" width="90" height="6" rx="3" fill="#d9ccb0"/>
+              <rect x="14" y="25" width="118" height="6" rx="3" fill="#d9ccb0"/>
+              <rect x="14" y="37" width="70" height="6" rx="3" fill="#d9ccb0"/>
+              <path d="M1.8 58H148.2" stroke="#c9b893" stroke-width="1"/>
+              <circle cx="15" cy="78" r="9.5" fill="#e8dcc0"/><path d="M17 74l-4 4 4 4" fill="none" stroke="#8a7a5e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="30" y="68" width="96" height="20" rx="10" fill="#e8dcc0"/>
+              <path d="M38 72.5h12M38 78h12M38 83.5h12" stroke="#2d2416" stroke-width="2" stroke-linecap="round"/>
+              <text x="85" y="81" font-size="8" fill="#5a4a33" text-anchor="middle">192.168.1.23</text>
+              <path d="M117 75.5a3.5 3.5 0 1 0 1.2 2.8" fill="none" stroke="#8a7a5e" stroke-width="1.4" stroke-linecap="round"/>
+              <rect x="132" y="72" width="9" height="9" rx="2" fill="none" stroke="#8a7a5e" stroke-width="1.4"/><rect x="135.5" y="75.5" width="9" height="9" rx="2" fill="#fbf6ea" stroke="#8a7a5e" stroke-width="1.4"/>
+              <circle cx="44" cy="78" r="12.5" fill="none" stroke="#833e21" stroke-width="2.6"/>
+              <text x="44" y="57" font-size="9" font-weight="700" fill="#833e21" text-anchor="middle">TAP</text>
+            </svg>
+            <p><span class="n">TAP 1</span> The <b>menu</b>: three lines, at the left of the address</p>
+          </div>
+          <div class="tapbox">
+            <svg viewBox="0 0 150 100" font-family="-apple-system, Helvetica, Arial, sans-serif">
+              <rect x="1" y="1" width="148" height="98" rx="12" fill="#efe6d2" stroke="#2d2416" stroke-width="1.6"/>
+              <rect x="10" y="8" width="130" height="84" rx="9" fill="#fbf6ea" stroke="#b9a77f" stroke-width="1"/>
+              <rect x="22" y="18" width="70" height="6" rx="3" fill="#d9ccb0"/>
+              <path d="M10 32H140" stroke="#ddd0b4"/>
+              <rect x="12" y="34" width="126" height="20" fill="rgba(131,62,33,.12)"/>
+              <path d="M27 38.5v9M23.5 42 27 38.5l3.5 3.5M22 45v5.5h10V45" fill="none" stroke="#833e21" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <text x="40" y="48.5" font-size="11" font-weight="700" fill="#2d2416">Share</text>
+              <path d="M10 56H140" stroke="#ddd0b4"/>
+              <rect x="22" y="63" width="56" height="6" rx="3" fill="#d9ccb0"/>
+              <path d="M10 76H140" stroke="#ddd0b4"/>
+              <rect x="22" y="82" width="80" height="6" rx="3" fill="#d9ccb0"/>
+              <rect x="7" y="31" width="136" height="26" rx="8" fill="none" stroke="#833e21" stroke-width="2.6"/>
+            </svg>
+            <p><span class="n">TAP 2</span> A menu opens. Tap <b>Share</b></p>
+          </div>
+          <div class="tapbox">
+            <svg viewBox="0 0 150 100" font-family="-apple-system, Helvetica, Arial, sans-serif">
+              <rect x="1" y="1" width="148" height="98" rx="12" fill="#fbf6ea" stroke="#2d2416" stroke-width="1.6"/>
+              <rect x="12" y="9" width="22" height="22" rx="6" fill="#d9ccb0"/><rect x="40" y="9" width="22" height="22" rx="6" fill="#d9ccb0"/>
+              <rect x="68" y="9" width="22" height="22" rx="6" fill="#d9ccb0"/><rect x="96" y="9" width="22" height="22" rx="6" fill="#d9ccb0"/>
+              <path d="M1.8 38H148.2" stroke="#ddd0b4"/>
+              <rect x="14" y="44" width="58" height="6" rx="3" fill="#d9ccb0"/>
+              <path d="M1.8 57H148.2" stroke="#ddd0b4"/>
+              <rect x="2" y="58" width="146" height="21" fill="rgba(131,62,33,.12)"/>
+              <rect x="13" y="62" width="13" height="13" rx="3.5" fill="none" stroke="#833e21" stroke-width="1.6"/>
+              <path d="M19.5 65.5v6M16.5 68.5h6" stroke="#833e21" stroke-width="1.6" stroke-linecap="round"/>
+              <text x="33" y="72.5" font-size="10.5" font-weight="700" fill="#2d2416">Add to Home Screen</text>
+              <path d="M1.8 80H148.2" stroke="#ddd0b4"/>
+              <rect x="14" y="86" width="46" height="6" rx="3" fill="#d9ccb0"/>
+              <rect x="5" y="55" width="140" height="27" rx="8" fill="none" stroke="#833e21" stroke-width="2.6"/>
+              <path d="M139 36v12M135.5 44.5 139 48l3.5-3.5" fill="none" stroke="#833e21" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <p><span class="n">TAP 3</span> Scroll down a little, tap <b>Add&nbsp;to Home Screen</b></p>
+          </div>
+          <div class="tapbox">
+            <svg viewBox="0 0 150 100" font-family="-apple-system, Helvetica, Arial, sans-serif">
+              <rect x="1" y="1" width="148" height="98" rx="12" fill="#fbf6ea" stroke="#2d2416" stroke-width="1.6"/>
+              <text x="8" y="19" font-size="7.4" fill="#8a7a5e">Cancel</text>
+              <text x="73" y="19" font-size="7.4" font-weight="700" fill="#2d2416" text-anchor="middle">Add to Home Screen</text>
+              <text x="132" y="19" font-size="10" font-weight="700" fill="#833e21" text-anchor="middle">Add</text>
+              <circle cx="132" cy="15.5" r="12" fill="none" stroke="#833e21" stroke-width="2.6"/>
+              <path d="M1.8 32H148.2" stroke="#ddd0b4"/>
+              <image href="img/orb-icon.png" x="14" y="44" width="40" height="40" clip-path="inset(0 round 9px)"/>
+              <text x="64" y="69" font-size="12" font-weight="700" fill="#2d2416">Orb</text>
+            </svg>
+            <p><span class="n">TAP 4</span> <b>Add</b>, top right. Then open the Orb from this icon.</p>
+          </div>
+        </div></li>
     </ol>
     <div class="note"><span class="sc">Lost the app?</span> On the Orb, turn the knob to
       <b>Settings</b>, choose <b>Phone app</b>, and scan the code again.</div>
@@ -220,16 +303,12 @@
         <div><h3>ALARM</h3><p>A wake-up alarm, and the kitchen timer.</p></div></div>
       <div class="tab"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/></svg></span>
         <div><h3>SETTINGS</h3><p>Your town, the plane tracker, and which screens to show.</p></div></div>
+      <div class="tab-end"><div class="stamp">CLEARED<br>FOR TAKEOFF<small>NO COMPUTER NEEDED</small></div></div>
     </div>
 
-    <div class="cleared">
-      <p><b>And that's all there is.</b> You don't need a computer, an account, or any other
-        website. Enjoy it.</p>
-      <div class="stamp">CLEARED<br>FOR TAKEOFF<small>NO COMPUTER NEEDED</small></div>
-    </div>
 
     <div class="foot">
-      <span>Gift edition · 2.18.01-gift2</span>
+      <span>Gift edition</span>
       <span class="over">Please turn over for later ⟶</span>
     </div>
   </div>

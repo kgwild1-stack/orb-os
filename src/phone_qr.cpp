@@ -9,11 +9,15 @@
 #include "settings_sprite.h"  // the Settings screen's themed background and glass
 #include "theme_font.h"       // the Settings screen's typefaces
 #include "theme_style.h"      // the Settings screen's colours
+#include "home_guide_pics.h"  // this fork: the Home Screen guide's pictures (tools/make_home_guide_pics.py)
+#include "orb_timer.h"        // ringing(): the guide never takes the screen from a ringing timer
+#include "display.h"          // noteActivity(): wake a dimmed screen for the guide
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
+#include <initializer_list>
 
 #ifdef ARDUINO
 #include <Arduino.h>
@@ -104,6 +108,53 @@ uint32_t    s_pauseUntil = 0;       // lv_tick_get() time the pause ends; 0 = no
 bool        s_setup = false;
 lv_obj_t   *s_join  = nullptr;      // plain black, over everything else on this screen
 
+// Guide mode: the Home Screen guide, a picture of each of the four taps in Safari. Safari's
+// own menus cover the phone app's guide, but not the Orb, so the Orb shows them while the
+// phone does it (Kevin, 2026-12-16; agreed on the Orb Hub mockup canvas). See phoneReport()
+// in phone_qr.h for when it starts and stops. It stays on each tap until the knob turns: the
+// first build moved on every 6 s, faster than anyone could follow on the phone (Kevin's gift6
+// test, 2026-12-16), so gift7 says "Turn the knob for the next step" instead.
+constexpr uint32_t GUIDE_MAX_MS     = 600000;   // no turn for 10 minutes: back to the clock
+constexpr uint32_t GUIDE_ALL_SET_MS = 5000;     // "All set!" shows this long
+constexpr uint32_t CODE_WAIT_MS     = 6000;     // a scanned code waits this long for the phone's report
+constexpr int      GUIDE_ALL_SET    = 4;        // the step after the four taps
+// Laid out for the round glass, inside a look's painted dial ring (about 210 px out from the
+// centre on Aviator): the hint in two short lines at the top, the picture (150 x 219) under it,
+// then the words and dots as before.
+constexpr int      HINT_Y = -160, HINT_W = 260, PIC_Y = -24, SUB_W = 240;
+struct GuideText { const char *title, *sub, *hint; };
+const GuideText GUIDE[] = {
+    // Safari's menu is three lines inside the address bar, at its left (Kevin's iPhone,
+    // 2026-12-16); gift6 said bottom right.
+    {"Tap the menu",       "Three lines, left of the address", "Turn the knob\nfor the next step"},
+    {"Tap Share",          "In the menu that opens",           "Turn the knob\nfor the next step"},
+    {"Add to Home Screen", "Scroll down, then tap it",         "Turn the knob\nfor the next step"},
+    {"Tap Add",            "At the top right",                 "Last step\nTurn back to see the others"},
+    {"All set!",           "Open the Orb from its icon",       ""},
+};
+const lv_img_dsc_t *const GUIDE_PIC[] = {
+    &home_guide_step1, &home_guide_step2, &home_guide_step3, &home_guide_step4, &home_guide_allset,
+};
+bool        s_guide = false;
+int         s_step = 0, s_stepDrawn = -1;
+uint32_t    s_guideStart = 0, s_stepAt = 0;
+lv_obj_t   *s_pic = nullptr;
+lv_obj_t   *s_hint = nullptr;       // "Turn the knob for the next step", above the picture
+lv_obj_t   *s_dots[4] = {};
+// A phone loaded the page while the control code was up. Its report (in Safari, or from the
+// Home Screen) says what comes next; a phone that never reports leaves as a press would.
+bool        s_codeScanned = false;
+uint32_t    s_scannedAt = 0;
+bool        s_fromSettings = false;   // a press goes back to Settings (opened from there)
+
+// "Don't show the guide by itself any more": set once the app has been opened from a Home
+// Screen, or a press has stopped the guide. Kept in NVS; a reset clears it.
+int         s_noGuide = -1;           // -1 not read yet
+bool        no_guide();
+void        set_no_guide();
+
+
+void leave();
 
 void attach_art() {
     if (!s_plate) {
@@ -125,6 +176,7 @@ void attach_art() {
     // The code goes over the glass: a tint or a reflection across it is what stops a camera
     // reading it.
     if (s_code) lv_obj_move_foreground(s_code);
+    if (s_pic) lv_obj_move_foreground(s_pic);   // the guide's picture too, for the same reason
 }
 
 void release_art() {
@@ -139,8 +191,83 @@ bool pausing() {
     return false;
 }
 
+// The widest of the Settings typefaces that fits, else a plain one: themes' fonts differ a lot.
+const lv_font_t *fitting(const char *text, int width, const lv_font_t *a, const lv_font_t *b) {
+    for (const lv_font_t *f : {a, b}) {
+        lv_point_t sz;
+        lv_txt_get_size(&sz, text, f, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+        if (sz.x <= width) return f;
+    }
+    return &lv_font_montserrat_20;
+}
+
+// The largest of the theme's item font and Montserrat 18, 16 and 14 that fits on one line.
+const lv_font_t *fitting_small(const char *text, int width) {
+    for (const lv_font_t *f : {theme_font::settings_item(), &lv_font_montserrat_18,
+                               &lv_font_montserrat_16, &lv_font_montserrat_14}) {
+        lv_point_t sz;
+        lv_txt_get_size(&sz, text, f, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+        if (sz.x <= width) return f;
+    }
+    return &lv_font_montserrat_14;
+}
+
+void draw_guide() {
+    if (s_stepDrawn == s_step) return;
+    s_stepDrawn = s_step;
+    const theme_style::Settings &ss = theme_style::settings();
+    lv_obj_add_flag(s_code, LV_OBJ_FLAG_HIDDEN);
+    lv_img_set_src(s_pic, GUIDE_PIC[s_step]);
+    lv_obj_clear_flag(s_pic, LV_OBJ_FLAG_HIDDEN);
+    // Laid out for the round glass: picture above centre, words below where the circle is
+    // still about 400 px wide, the dots where it is 280.
+    const GuideText &g = GUIDE[s_step];
+    lv_obj_set_width(s_title, 380);
+    lv_obj_set_style_text_font(s_title, fitting(g.title, 380, theme_font::settings_sel(), theme_font::settings_item()), 0);
+    lv_obj_align(s_title, LV_ALIGN_CENTER, 0, 120);
+    lv_label_set_text(s_title, g.title);
+    lv_obj_set_width(s_addr, SUB_W);
+    lv_obj_set_style_text_font(s_addr, fitting_small(g.sub, SUB_W), 0);
+    lv_obj_align(s_addr, LV_ALIGN_CENTER, 0, 158);
+    lv_obj_set_style_text_opa(s_addr, LV_OPA_COVER, 0);   // an instruction, not an aside
+    lv_label_set_text(s_addr, g.sub);
+    if (*g.hint) {
+        lv_obj_set_style_text_color(s_hint, lv_color_hex(ss.selColor), 0);
+        lv_label_set_text(s_hint, g.hint);
+        lv_obj_clear_flag(s_hint, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_move_foreground(s_hint);
+    } else {
+        lv_obj_add_flag(s_hint, LV_OBJ_FLAG_HIDDEN);
+    }
+    for (int i = 0; i < 4; ++i) {
+        if (s_step == GUIDE_ALL_SET) { lv_obj_add_flag(s_dots[i], LV_OBJ_FLAG_HIDDEN); continue; }
+        lv_obj_clear_flag(s_dots[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_style_bg_color(s_dots[i], lv_color_hex(i == s_step ? ss.selColor : ss.itemColor), 0);
+        lv_obj_set_style_bg_opa(s_dots[i], i == s_step ? LV_OPA_COVER : LV_OPA_40, 0);
+    }
+}
+
+void hide_guide() {
+    if (!s_pic || lv_obj_has_flag(s_pic, LV_OBJ_FLAG_HIDDEN)) return;   // not drawn
+    s_stepDrawn = -1;
+    lv_obj_add_flag(s_pic, LV_OBJ_FLAG_HIDDEN);
+    if (s_hint) lv_obj_add_flag(s_hint, LV_OBJ_FLAG_HIDDEN);
+    for (lv_obj_t *d : s_dots) if (d) lv_obj_add_flag(d, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_width(s_title, 320);
+    lv_obj_set_width(s_addr, 320);
+    lv_obj_set_style_text_font(s_addr, theme_font::settings_item(), 0);   // as build() made it
+    lv_obj_set_style_text_opa(s_addr, (lv_opa_t)(theme_style::settings().itemOpa * 3 / 4), 0);
+}
+
 void refresh() {
     if (!s_screen) return;
+    if (s_guide && !s_setup) {
+        lv_obj_add_flag(s_join, LV_OBJ_FLAG_HIDDEN);
+        draw_guide();
+        s_shown = SHOWN_NONE;   // the code side is redrawn from scratch when the guide ends
+        return;
+    }
+    hide_guide();
     if (s_setup) {
         lv_obj_clear_flag(s_join, LV_OBJ_FLAG_HIDDEN);
         lv_obj_move_foreground(s_join);
@@ -191,7 +318,45 @@ void refresh() {
     }
 }
 
-void watch(lv_timer_t *) { refresh(); }
+void end_guide(bool andLeave) {
+    if (!s_guide) return;
+    s_guide = false;
+    app_shell::setCaptured(false);
+    refresh();
+    if (andLeave) leave();
+}
+
+// Once a second while the Phone screen is built.
+void guide_tick() {
+    const uint32_t now = lv_tick_get();
+    if (s_codeScanned && now - s_scannedAt > CODE_WAIT_MS) {   // the phone never said: leave
+        s_codeScanned = false;
+        if (!s_guide && app_shell::index() == app_shell::APP_PHONE) leave();
+    }
+    if (!s_guide) return;
+    if (s_step == GUIDE_ALL_SET) { if (now - s_stepAt > GUIDE_ALL_SET_MS) end_guide(true); return; }
+    if (now - s_stepAt > GUIDE_MAX_MS) { end_guide(true); return; }   // s_stepAt: the last turn
+}
+
+void watch(lv_timer_t *) { guide_tick(); refresh(); }
+
+void start_guide() {
+    const uint32_t now = lv_tick_get();
+    s_guide = true;
+    s_step = 0;
+    s_stepDrawn = -1;
+    s_guideStart = s_stepAt = now;
+#ifdef ARDUINO
+    display::noteActivity();   // wake a dimmed screen: this is for someone holding a phone
+#endif
+    if (app_shell::index() == app_shell::APP_PHONE && s_screen) {
+        app_shell::setCaptured(true);
+        refresh();
+    } else {
+        // Deferred, as openFromSettings() is: a web handler should not switch screens under LVGL.
+        lv_async_call([](void *) { app_shell::selectApp(app_shell::APP_PHONE); }, nullptr);
+    }
+}
 
 }  // namespace
 
@@ -242,6 +407,25 @@ lv_obj_t *build() {
     s_addr  = add_text(s_screen, "", theme_font::settings_item(), lv_color_hex(ss.itemColor), 154, 320);
     lv_obj_set_style_text_opa(s_addr, (lv_opa_t)(ss.itemOpa * 3 / 4), 0);
 
+    // The Home Screen guide: a picture and four dots, hidden until guide mode.
+    s_pic = lv_img_create(s_screen);
+    lv_obj_align(s_pic, LV_ALIGN_CENTER, 0, PIC_Y);
+    lv_obj_add_flag(s_pic, LV_OBJ_FLAG_HIDDEN);
+    s_hint = add_text(s_screen, "", &lv_font_montserrat_18, lv_color_hex(ss.selColor), HINT_Y, HINT_W);
+    lv_label_set_long_mode(s_hint, LV_LABEL_LONG_WRAP);   // two lines, split where the text says
+    lv_obj_add_flag(s_hint, LV_OBJ_FLAG_HIDDEN);
+    for (int i = 0; i < 4; ++i) {
+        lv_obj_t *d = lv_obj_create(s_screen);
+        lv_obj_remove_style_all(d);
+        lv_obj_set_size(d, 10, 10);
+        lv_obj_set_style_radius(d, LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_bg_opa(d, LV_OPA_COVER, 0);
+        lv_obj_clear_flag(d, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_align(d, LV_ALIGN_CENTER, (i - 1) * 22 - 11, 190);
+        lv_obj_add_flag(d, LV_OBJ_FLAG_HIDDEN);
+        s_dots[i] = d;
+    }
+
     // The setup code, as the first-boot page always showed it: plain black, no theme art.
     s_join = lv_obj_create(s_screen);
     lv_obj_remove_style_all(s_join);
@@ -265,8 +449,10 @@ void destroy() {
     release_art();
     if (!settings_art_in_use()) settings_sprite_release();
     if (s_screen) { lv_obj_del(s_screen); s_screen = nullptr; }
-    s_title = s_code = s_addr = s_join = nullptr;
+    s_title = s_code = s_addr = s_join = s_pic = s_hint = nullptr;
+    for (lv_obj_t *&d : s_dots) d = nullptr;
     s_shown = SHOWN_NONE;
+    s_stepDrawn = -1;
 }
 
 void onEnter() {
@@ -275,15 +461,31 @@ void onEnter() {
     // Simulator only: ORB_PHONE_AFTER_SETUP=1 shows the "Connected!" pause, so --themeshot
     // can photograph it.
     if (getenv("ORB_PHONE_AFTER_SETUP")) s_pauseNext = true;
+    // ORB_PHONE_GUIDE=<0..4> shows the Home Screen guide at that step, for --themeshot.
+    if (const char *g = getenv("ORB_PHONE_GUIDE")) {
+        s_guide = true;
+        s_step = atoi(g) % 5;
+        s_guideStart = s_stepAt = lv_tick_get();
+    }
 #endif
     if (s_pauseNext) { s_pauseNext = false; s_pauseUntil = lv_tick_get() + AFTER_SETUP_PAUSE_MS; }
     if (!s_setup) attach_art();   // the setup page is plain black and covers the screen
+    if (s_guide && !s_setup) app_shell::setCaptured(true);   // the knob steps through the guide
+    s_stepDrawn = -1;
+    refresh();
+}
+
+// A turn while the guide shows: the next or previous tap. It stops at the first and the
+// last (no wrapping round: "Last step" means last).
+void onTurn(int delta) {
+    if (!s_guide || s_step == GUIDE_ALL_SET || !delta) return;
+    s_step = delta > 0 ? (s_step < 3 ? s_step + 1 : 3) : (s_step > 0 ? s_step - 1 : 0);
+    s_stepAt = lv_tick_get();
     refresh();
 }
 
 // Settings > Phone app. Deferred: this is called from inside Settings' own press handler,
 // and switching screens there could free Settings under it.
-static bool s_fromSettings = false;
 void openFromSettings() {
     s_fromSettings = true;
     s_setup = false;
@@ -303,6 +505,14 @@ void openSetup() {
 }
 
 void onPress() {
+    if (s_guide && !s_setup) {
+        // A press stops the guide, and it stops coming back by itself: Settings > Phone app
+        // and a fresh scan still bring it.
+        set_no_guide();
+        end_guide(true);
+        return;
+    }
+    s_codeScanned = false;
     if (s_setup) {
         // To the knob's choice, "Choose a network here" selected. Its "Use my phone instead"
         // comes back here through openSetup().
@@ -314,6 +524,15 @@ void onPress() {
         }, nullptr);
         return;
     }
+    leave();
+}
+
+}  // namespace phone_qr
+
+namespace {
+// Off the Phone screen: back to Settings if that is where it was opened, otherwise (the
+// first time after setup, or a guide that came up by itself) on to the start screen.
+void leave() {
     int to = app_shell::APP_SETTINGS;
     if (!s_fromSettings) {
         to = app_shell::APP_CLOCK;
@@ -324,14 +543,50 @@ void onPress() {
     s_fromSettings = false;
     lv_async_call([](void *p) { app_shell::selectApp((int)(intptr_t)p); }, (void *)(intptr_t)to);
 }
+}  // namespace
 
+namespace phone_qr {
+
+// The code's job is done, but where to go depends on the phone: in Safari, the guide
+// (phoneReport); already a Home Screen app, away. It used to leave at once (Kevin,
+// 2026-12-02: the app was open and the Orb was still showing the code).
 void phoneOpened() {
-    if (!s_screen || s_setup || app_shell::index() != app_shell::APP_PHONE) return;
-    onPress();
+    if (!s_screen || s_setup || s_guide || app_shell::index() != app_shell::APP_PHONE) return;
+    s_codeScanned = true;
+    s_scannedAt = lv_tick_get();
+}
+
+void phoneReport(bool inApp) {
+    const bool scanned = s_codeScanned && app_shell::index() == app_shell::APP_PHONE;
+    s_codeScanned = false;
+    if (inApp) {
+        set_no_guide();
+        if (s_guide && app_shell::index() == app_shell::APP_PHONE) {
+            s_step = GUIDE_ALL_SET;
+            s_stepAt = lv_tick_get();
+            app_shell::setCaptured(false);
+            refresh();
+        } else if (s_guide) {
+            s_guide = false;
+        } else if (scanned) {
+            leave();
+        }
+        return;
+    }
+    if (s_guide) return;                 // already showing: it keeps its place
+    if (!scanned) {
+        // Not straight after a scan: by itself, only until the app is on a Home Screen, and
+        // never over setup, a ringing alarm or a ringing timer.
+        if (no_guide() || s_setup || orb_alarm::ringing() || orb_timer::ringing()) return;
+        s_fromSettings = false;
+    }
+    start_guide();
 }
 
 void onExit() {
     s_pauseUntil = 0;   // coming back from the menu later shows the code straight away
+    s_codeScanned = false;
+    if (s_guide) { s_guide = false; s_stepDrawn = -1; }   // left some other way: the guide is over
     if (!s_screen) return;
     release_art();
     // The next screen takes the art again if it wears it; the ringing panel may be using it now.
@@ -363,5 +618,31 @@ bool takeRemembered() {
 void rememberToShow() {}
 bool takeRemembered() { return false; }
 #endif
+
+}  // namespace phone_qr
+
+namespace {
+#ifdef ARDUINO
+bool no_guide() {
+    if (s_noGuide < 0) {
+        Preferences p;
+        s_noGuide = 0;
+        if (p.begin("orbphone", true)) { s_noGuide = p.getBool("noguide", false) ? 1 : 0; p.end(); }
+    }
+    return s_noGuide == 1;
+}
+void set_no_guide() {
+    if (no_guide()) return;
+    s_noGuide = 1;
+    Preferences p;
+    if (p.begin("orbphone", false)) { p.putBool("noguide", true); p.end(); }
+}
+#else
+bool no_guide() { return s_noGuide == 1; }
+void set_no_guide() { s_noGuide = 1; }
+#endif
+}  // namespace
+
+namespace phone_qr {
 
 }  // namespace phone_qr

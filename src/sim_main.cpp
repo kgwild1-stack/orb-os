@@ -717,7 +717,7 @@ static void sim_register_apps(lv_obj_t *radarScreen) {
                        timer_view::onTurn, true, timer_view::onEnter, timer_view::onExit);
     // This fork: the phone control QR code (app_shell::APP_PHONE). Hidden from the knob's
     // rotation: Settings > Phone app opens it, and a press goes back.
-    app_shell::addLazy("Phone", phone_qr::build, phone_qr::destroy, phone_qr::onPress, nullptr, false,
+    app_shell::addLazy("Phone", phone_qr::build, phone_qr::destroy, phone_qr::onPress, phone_qr::onTurn, false,
                        phone_qr::onEnter, phone_qr::onExit, true);
     app_shell::add(settingsview::screen(), theme_style::names().settings,
                    settingsview::onPress, settingsview::onTurn, true, settingsview::onEnter, settingsview::onExit, false);

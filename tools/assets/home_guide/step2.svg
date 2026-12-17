@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="174" height="254" viewBox="0 0 174 254">
+<defs><radialGradient id="ob" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="#ffd9a0"/><stop offset=".45" stop-color="#e08a2e"/><stop offset="1" stop-color="#6b3410"/></radialGradient></defs>
+<g transform="translate(2 2)">
+  <rect x="0" y="0" width="170" height="250" rx="26" fill="#f4f1ec" stroke="#d9cdb6" stroke-width="3"/>
+  <rect x="18" y="26" width="100" height="9" rx="4.5" fill="#e6e1d9"/><rect x="18" y="44" width="134" height="9" rx="4.5" fill="#e6e1d9"/><rect x="18" y="62" width="80" height="9" rx="4.5" fill="#e6e1d9"/><path d="M2 196H168" stroke="#e6e1d9" stroke-width="1.5"/>
+  <circle cx="16" cy="217" r="11" fill="#e6e1d9"/><path d="M18 212l-5 5 5 5" fill="none" stroke="#77716a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="32" y="205" width="106" height="24" rx="12" fill="#e6e1d9"/>
+  <path d="M40 211h12M40 217h12M40 223h12" stroke="#22201c" stroke-width="2.4" stroke-linecap="round"/>
+  <rect x="60" y="213" width="52" height="8" rx="4" fill="#c9c1b4"/>
+  <path d="M129 214a4.5 4.5 0 1 0 1.5 3.5" fill="none" stroke="#77716a" stroke-width="1.8" stroke-linecap="round"/>
+  <rect x="146" y="209" width="11" height="11" rx="2.5" fill="none" stroke="#77716a" stroke-width="1.8"/><rect x="150" y="213" width="11" height="11" rx="2.5" fill="#f4f1ec" stroke="#77716a" stroke-width="1.8"/><rect x="0" y="0" width="170" height="250" rx="26" fill="rgba(34,32,28,.18)"/>
+  <rect x="34" y="70" width="128" height="120" rx="12" fill="#fff" stroke="#e6e1d9"/>
+  <rect x="48" y="84" width="60" height="8" rx="4" fill="#e6e1d9"/>
+  <path d="M34 100H162" stroke="#e6e1d9"/>
+  <path d="M52 106v12M48 110l4-4 4 4M45 114v8h14v-8" fill="none" stroke="#e0954f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="68" y="121" font-size="14" font-weight="700" fill="#22201c" font-family="-apple-system, system-ui, sans-serif">Share</text>
+  <path d="M34 130H162" stroke="#e6e1d9"/>
+  <rect x="48" y="142" width="50" height="8" rx="4" fill="#e6e1d9"/><path d="M34 160H162" stroke="#e6e1d9"/><rect x="48" y="172" width="70" height="8" rx="4" fill="#e6e1d9"/>
+  <rect x="30" y="98" width="136" height="34" rx="9" fill="none" stroke="#e0954f" stroke-width="4"/>
+</g>
+</svg>
