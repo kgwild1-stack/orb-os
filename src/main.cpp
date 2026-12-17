@@ -13,6 +13,7 @@
 #include "adsb_client.h"
 #include "tls_memory.h"
 #include "orb_update.h"        // this fork: Wi-Fi updates (ota-v1)
+#include "crash_report.h"       // this fork: the last saved crash, at theorb.local/crash
 #include "route.h"
 #include "route_client.h"
 #include "photo.h"
@@ -2796,6 +2797,7 @@ void setup() {
     theme_pull::begin();
     theme_pull::setSwitchHook(request_theme_switch);
     diag::boot();   // print + continue the RTC-memory event history across this reboot
+    crash_report::boot();   // this fork: say whether a crash is saved (theorb.local/crash)
 
     // RTC_NOINIT holds whatever was in it, including rubbish after a real power cycle, so it
     // is only trusted when the companion magic says we wrote it. Same guard diag_log uses.
@@ -3630,6 +3632,7 @@ void setup() {
         g_web.send(200, "application/json", b);
     });
     orb_update::register_web(g_web);   // this fork: theorb.local/ota
+    crash_report::register_web(g_web); // this fork: theorb.local/crash
     g_web.on("/sdput", HTTP_POST, handleSdPutDone, handleSdPutUpload);   // Launch Kit pushes theme files here
     // "I am done sending." Without it the install overlay has no way to tell the end of a
     // transfer from the death of one — see update_ui::installed().
