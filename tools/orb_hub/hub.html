@@ -50,7 +50,7 @@ aside{display:flex;flex-direction:column;gap:18px}
 .switch:last-child{border:0}
 .tog{width:44px;height:24px;border-radius:12px;background:#3a3428;position:relative;opacity:.5}
 .tog:after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#7a705c;top:3px;left:3px}
-input[type=text],input[type=password]{background:#0e0d0a;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:9px 10px;font:14px Inter;width:100%}
+input[type=text],input[type=password],input[type=date]{color-scheme:dark;background:#0e0d0a;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:9px 10px;font:14px Inter;width:100%}
 label{display:block;color:var(--dim);font-size:13px;margin:10px 0 4px}
 table{width:100%;border-collapse:collapse;font-size:14px}td{padding:8px 4px;border-bottom:1px solid var(--line)}
 .picker{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:20}
@@ -58,6 +58,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:8px 4px;bord
 .picker .inner{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;width:min(900px,92vw);max-height:84vh;overflow:auto}
 .spin{display:inline-block;width:12px;height:12px;border:2px solid var(--brass);border-right-color:transparent;border-radius:50%;animation:s 1s linear infinite;margin-right:6px;vertical-align:-1px}
 @keyframes s{to{transform:rotate(360deg)}}
+#orbtable tr.here td{background:#3a2f17}
+#orbtable tr.here td:first-child{box-shadow:inset 4px 0 0 var(--brass)}
+#orbtable tr.broken td,#orbtable tr.removed td{opacity:.45}#orbtable tr.broken td:last-child{opacity:1}
+.plugtag{display:inline-block;background:var(--brass);color:#1a1408;font-size:11px;font-weight:600;padding:2px 8px;border-radius:9px;margin-left:6px}
+#plugnote{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -69,7 +74,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:8px 4px;bord
     <button data-tab="features">Features</button>
     <button data-tab="orbs">Orbs</button>
   </nav>
+  <button class="b ghost" style="margin-left:auto;padding:7px 14px" onclick="quitHub()">Quit Orb Hub</button>
 </header>
+<div id="gone" style="display:none;background:#5a2a1f;color:#EDE6D6;padding:10px 18px;text-align:center;font-size:14px"><b>Orb Hub isn't running</b>, so this page can't change. Open the Orb Hub app (in your orb folder) to start it again.</div>
 <main>
 <div>
   <section class="tab on" id="t-looks">
@@ -99,7 +106,6 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:8px 4px;bord
     <div class="box">
       <div class="switch"><div><b>Walkie-talkie</b><p class="hint">Press and talk to another Orb.</p></div><div class="tog"></div></div>
       <div class="switch"><div><b>Voice messages</b><p class="hint">Leave a message that plays on someone's Orb.</p></div><div class="tog"></div></div>
-      <div class="switch"><div><b>Check-in</b><p class="hint">See which Orbs are online and up to date, from here.</p></div><div class="tog"></div></div>
     </div>
   </section>
 
@@ -110,10 +116,17 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:8px 4px;bord
       <h3>Make a gift Orb</h3>
       <p class="hint" id="giftinfo"></p>
       <p class="hint">Plug ONE Orb in by USB. This erases it and makes it a fresh gift Orb: the gift software, every look on the Looks page, no Wi-Fi saved, starting on Aviator. Your Wi-Fi is used only while loading; the password goes straight to the loader and is not kept.</p>
+      <label>Who is this Orb for? (you can add or change it later)</label><input type="text" id="grecip" placeholder="e.g. Mom and Dad">
       <label>Wi-Fi network for loading</label><input type="text" id="gssid">
       <label>Password</label><input type="password" id="gpw">
       <div style="margin-top:12px"><button class="b" id="btnGift" onclick="makeGift()">Make the Orb on the cable a gift Orb</button></div>
-      <p class="hint">Takes a few minutes (longer for a brand-new Orb). The check list appears on the right; it ends with READY TO BOX. Then plug in the next Orb and press the button again.</p>
+      <p class="hint">Takes a few minutes (longer for a brand-new Orb). The check list appears on the right; it ends with READY TO BOX and the Orb's number: write that number on a small sticker under the Orb. Then plug in the next Orb and press the button again.</p>
+    </div>
+    <div class="box" style="margin-bottom:18px">
+      <h3>Box insert: the owner's manual</h3>
+      <p class="hint">The printed sheet that goes in each gift Orb's box. One Letter sheet, front and back.</p>
+      <div style="margin-top:12px"><button class="b" onclick="window.open('/owners-manual.pdf','_blank')">Open the owner's manual to print</button></div>
+      <p class="hint">Print settings: Paper Letter, Margins None, Background graphics on, two-sided (flip on long edge).</p>
     </div>
     <div class="box">
       <h3>Test Orb</h3>
@@ -126,7 +139,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:8px 4px;bord
       <label>Password</label><input type="password" id="pw">
       <div style="margin-top:12px"><button class="b" onclick="usbWifi()">Put it on Wi-Fi</button></div>
     </div>
-    <div class="box" style="margin-top:18px"><h3>Made with Make Gift Orb</h3><table id="orbtable"></table></div>
+    <div class="box" style="margin-top:18px"><h3>Who has which Orb</h3>
+      <p class="hint">Every Orb you've made, numbered in the order you made them (a number never changes). The ID is the Orb's own built-in one, so later features (like the walkie-talkie) can tell them apart. Click Details to note who has it, how to reach them and when you gave it (kept only on this Mac).</p>
+      <p class="hint">To find out which Orb you're holding, plug it into this Mac by USB: its row lights up (this doesn't restart it).</p>
+      <div id="plugnote" class="hint"></div>
+      <table id="orbtable" style="margin-top:10px"></table></div>
   </section>
 </div>
 
@@ -156,6 +173,24 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:8px 4px;bord
   <div class="grid" id="pickgrid"></div>
 </div></div>
 
+<div class="picker" id="orbedit"><div class="inner" style="width:min(520px,92vw)">
+  <h2 id="oeTitle"></h2>
+  <p class="hint" id="oeMac"></p>
+  <!-- A real form with autocomplete hints, so picking a person from the browser's contacts
+       suggestions also fills their phone and town (2026-12-16). Enter saves. -->
+  <form id="oeForm" autocomplete="on" onsubmit="saveOrb(); return false" style="margin:0">
+  <label for="oeName">Who has it</label><input type="text" id="oeName" name="name" autocomplete="name" maxlength="80">
+  <label for="oeContact">Phone or email</label><input type="text" id="oeContact" name="tel" autocomplete="tel" maxlength="120">
+  <label for="oePlace">Where (town or address)</label><input type="text" id="oePlace" name="city" autocomplete="address-level2" maxlength="120">
+  <label for="oeGiven">Date given</label><input type="date" id="oeGiven" name="given" autocomplete="off">
+  <label for="oeNotes">Notes</label><textarea id="oeNotes" name="notes" autocomplete="off" rows="4" maxlength="2000" style="background:#0e0d0a;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:9px 10px;font:14px Inter;width:100%;resize:vertical"></textarea>
+  <div class="row" style="justify-content:flex-end;margin:16px 0 0">
+    <button type="button" class="b ghost" onclick="$('orbedit').classList.remove('on')">Cancel</button>
+    <button type="submit" class="b">Save</button>
+  </div>
+  </form>
+</div></div>
+
 <script>
 let S = null, sel = null, pollTimer = null;
 const $ = id => document.getElementById(id);
@@ -163,11 +198,14 @@ const name = slug => (S.looks.find(l => l.slug === slug) || {name: slug}).name;
 const thumb = slug => `/thumb/${slug}?v=${(S.looks.find(l => l.slug === slug) || {}).v || ''}`;
 // Only touch the page where something changed, so pictures don't reload (blink) on every refresh.
 const setHTML = (el, html) => { if (el._h !== html) { el.innerHTML = html; el._h = html; return true; } return false; };
+// "2026-12-25" (what the date picker saves) shown as "Dec 25, 2026"; anything else as typed
+const niceDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(d + 'T12:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}) : d;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('section.tab').forEach(t => t.classList.toggle('on', t.id === 't-' + b.dataset.tab));
+  if (b.dataset.tab === 'orbs') pollPlug();
 });
 
 async function api(path, body) {
@@ -177,9 +215,13 @@ async function api(path, body) {
   return j;
 }
 async function load() {
-  S = await (await fetch('/api/state')).json();
-  render();
   clearTimeout(pollTimer);
+  // If the Hub has stopped, say so (instead of a page that silently stops changing) and keep
+  // checking; the banner goes away by itself when the Orb Hub app is opened again.
+  try { S = await (await fetch('/api/state')).json(); }
+  catch (e) { $('gone').style.display = ''; pollTimer = setTimeout(load, 4000); return; }
+  $('gone').style.display = 'none';
+  render();
   pollTimer = setTimeout(load, S.job.running ? 2000 : 8000);
 }
 function card(slug, extra) {
@@ -220,7 +262,19 @@ function render() {
   if (!$('gssid').value && document.activeElement !== $('gssid')) $('gssid').value = g.wifi || '';
   $('btnGift').disabled = busy || !g.ready;
   if (document.activeElement !== $('addr')) $('addr').value = S.test_orb.address || '';
-  setHTML($('orbtable'), S.orbs.length ? S.orbs.map(o => `<tr><td>${esc(o.release)}</td><td>${esc(o.line)}</td></tr>`).join('') : '<tr><td class="none">None yet.</td></tr>');
+  setHTML($('orbtable'), S.orbs.length
+    ? '<tr class="hint"><td>No.</td><td>Who has it</td><td>Made</td><td>ID</td><td></td></tr>' +
+      shownOrbs().map(o => `<tr class="${PLUG.has(o.mac) ? 'here' : ''} ${o.broken ? 'broken' : ''} ${o.removed ? 'removed' : ''}"><td><span class="count">${o.no}</span></td>
+        <td>${o.name ? esc(o.name) : '<span class="none">not named yet</span>'}${[o.place, o.contact, o.given && 'given ' + niceDate(o.given)].filter(Boolean).length ? `<div class="hint" style="margin:2px 0 0;font-size:12px">${esc([o.place, o.contact, o.given && 'given ' + niceDate(o.given)].filter(Boolean).join(' · '))}</div>` : ''}${o.notes ? `<div class="hint" style="margin:2px 0 0;font-size:12px;white-space:pre-wrap">${esc(o.notes)}</div>` : ''}${o.broken ? ' <span class="bad">· broken</span>' : ''}${o.removed ? ' <span class="bad">· removed</span>' : ''}${PLUG.has(o.mac) ? '<span class="plugtag">plugged in now</span>' : ''}</td>
+        <td class="hint">${esc((o.last || '').slice(0, 10))}${o.release ? ' · ' + esc(o.release) : ''}${o.result && o.result !== 'PASSED' ? ' · <span class="bad">' + esc(o.result) + '</span>' : ''}</td>
+        <td class="hint" style="font-family:ui-monospace,Menlo,monospace;font-size:12px">${esc(o.mac)}</td>
+        <td style="text-align:right;white-space:nowrap"><button class="b ghost" style="padding:5px 10px" onclick="editOrb('${o.mac}')">Details</button>
+          ${o.removed
+            ? `<button class="b ghost" style="padding:5px 10px" onclick="removeOrb('${o.mac}', false)">Bring back</button>`
+            : `<button class="b red" style="padding:5px 10px" onclick="removeOrb('${o.mac}', true)">Remove</button>`}</td></tr>`).join('') +
+      (S.orbs.some(o => o.removed) ? `<tr><td colspan="5" class="hint" style="border:0;padding-top:12px"><a href="#" style="color:var(--dim)" onclick="SHOWREMOVED=!SHOWREMOVED;render();return false">${SHOWREMOVED ? 'Hide removed Orbs' : `Show removed Orbs (${S.orbs.filter(o => o.removed).length})`}</a></td></tr>` : '')
+    : '<tr><td class="none">None yet.</td></tr>');
+  renderPlug();
   // job
   if (S.job.title) {
     $('jobbox').style.display = '';
@@ -286,8 +340,66 @@ async function makeGift() {
   if (!ssid) return alert('Wi-Fi network name?');
   if (!password) return alert('Type the Wi-Fi password in the Password box first.');
   if (!confirm('This ERASES the Orb plugged in by USB and makes it a fresh gift Orb.\n\nOnly one Orb plugged in, and Make Gift Orb.command must NOT be running. Go ahead?')) return;
-  try { await api('make-gift', {ssid, password}); } catch (e) { alert(e.message); }
+  const recipient = $('grecip').value.trim();
+  try { await api('make-gift', {ssid, password, recipient}); $('grecip').value = ''; } catch (e) { alert(e.message); }
   load();
+}
+// Which Orb is on the USB cable: read from the Mac's USB list (no port opened, no restart)
+let PLUG = new Set(), PLUGRAW = [], plugTimer = null;
+async function pollPlug() {
+  clearTimeout(plugTimer);
+  try { PLUGRAW = await (await fetch('/api/plugged')).json(); } catch (e) { PLUGRAW = []; }
+  const next = new Set(PLUGRAW.map(p => p.mac).filter(Boolean));
+  const changed = next.size !== PLUG.size || [...next].some(m => !PLUG.has(m));
+  PLUG = next;
+  if (changed && S) render(); else renderPlug();
+  plugTimer = setTimeout(pollPlug, $('t-orbs').classList.contains('on') ? 2000 : 8000);
+}
+function renderPlug() {
+  if (!S) return;
+  const msgs = PLUGRAW.map(p => {
+    if (!p.mac) return "An Orb is plugged in, but the Mac can't read its ID from the cable.";
+    const o = S.orbs.find(x => x.mac === p.mac);
+    return o ? `Plugged in now: <b>Orb ${o.no}</b>, ${o.name ? esc(o.name) : 'not named yet'}${o.broken ? ' (marked broken)' : ''}${o.removed ? ' (removed from the list)' : ''}.`
+             : `Plugged in now: an Orb that isn't in this list yet (ID ${esc(p.mac)}). It gets a number once you make it a gift Orb.`;
+  });
+  const el = $('plugnote');
+  el.style.display = msgs.length ? '' : 'none';
+  setHTML(el, msgs.join('<br>'));
+}
+let SHOWREMOVED = false;
+const shownOrbs = () => S.orbs.filter(o => SHOWREMOVED || !o.removed || PLUG.has(o.mac));
+async function removeOrb(mac, removed) {
+  const o = S.orbs.find(x => x.mac === mac);
+  if (removed && !confirm(`Remove Orb ${o.no}${o.name ? ' (' + o.name + ')' : ''} from the list?\n\nIts number won't be given to another Orb. You can bring it back with "Show removed Orbs" at the bottom of the list.`)) return;
+  try { await api('owner', {mac, removed}); } catch (e) { alert(e.message); }
+  load();
+}
+let EDITMAC = null;
+function editOrb(mac) {
+  const o = S.orbs.find(x => x.mac === mac);
+  EDITMAC = mac;
+  $('oeTitle').textContent = `Orb ${o.no}`;
+  $('oeMac').textContent = `ID ${o.mac} · made ${(o.first || '').slice(0, 10)}`;
+  $('oeName').value = o.name || ''; $('oeContact').value = o.contact || ''; $('oePlace').value = o.place || '';
+  $('oeGiven').value = o.given || ''; $('oeNotes').value = o.notes || '';
+  $('orbedit').classList.add('on');
+  $('oeName').focus();
+}
+async function saveOrb() {
+  try {
+    await api('owner', {mac: EDITMAC, name: $('oeName').value, contact: $('oeContact').value, place: $('oePlace').value,
+                        given: $('oeGiven').value, notes: $('oeNotes').value});
+    $('orbedit').classList.remove('on');
+  } catch (e) { alert(e.message); }
+  load();
+}
+async function quitHub() {
+  if (S && S.job.running) return alert('Orb Hub is busy (' + S.job.title + '). Wait for it to finish, then quit.');
+  if (!confirm('Quit Orb Hub? It stops running on this Mac until you open the Orb Hub app again.')) return;
+  try { await api('quit'); } catch (e) { return alert(e.message); }
+  clearTimeout(pollTimer); clearTimeout(plugTimer);
+  document.body.innerHTML = '<div style="max-width:520px;margin:18vh auto;text-align:center;font:16px/1.5 Inter,system-ui,sans-serif;color:#EDE6D6"><h1 style="font:600 30px Fraunces,Georgia,serif;color:#D4A85A;margin:0 0 10px">Orb Hub has stopped</h1><p style="color:#A39A86">You can close this tab. To use it again, open the Orb Hub app (in your orb folder).</p></div>';
 }
 async function saveAddr() { await api('test-orb', {address: $('addr').value}); load(); }
 async function usbWifi() {
@@ -316,7 +428,7 @@ $('file').onchange = async e => {
   e.target.value = '';
   load();
 };
-load();
+load().then(pollPlug);
 </script>
 </body>
 </html>

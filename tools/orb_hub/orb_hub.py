@@ -70,9 +70,10 @@ PORT = 8770
 MAX_LOOKS = 32
 CABLE_DIR = os.path.join(DATA, "cable load")  # scratch copy of the set for "Load onto my Orb by cable"
 PY_GIFT = os.path.join(MAIN, ".venv-gift", "bin", "python")
-GIFT_RELEASE = os.path.join(WORK, "releases", "gift-v5")   # what Make a gift Orb loads (same as Make Gift Orb.command)
+GIFT_RELEASE = os.path.join(WORK, "releases", "gift-v7")   # what Make a gift Orb loads (same as Make Gift Orb.command)
 GIFT_WIFI_NAME = os.path.join(MAIN, ".gift-wifi-name")       # the loading network last used (shared with the command)
 TEST_MAC = "C4:9E:7E:0A:FD:E0"
+MANUAL_PDF = os.path.join(WORK, "docs", "gift-insert", "the-orb-owners-manual.pdf")  # the box insert
 sys.path.insert(0, os.path.join(WORK, "tools"))
 
 # ---- small helpers --------------------------------------------------------------------------
@@ -668,10 +669,79 @@ def gift_release_info():
     return {"release": os.path.basename(GIFT_RELEASE), "version": ver,
             "ready": os.path.exists(os.path.join(GIFT_RELEASE, "SHA256SUMS")), "wifi": wifi}
 
-def job_make_gift(ssid, password):
+# ---- who has which Orb ----------------------------------------------------------------------------------
+def made_orbs():
+    """Every Orb Make Gift Orb has made, from releases/*/log/<MAC>.txt, one entry per MAC:
+    first and latest load, the latest release and whether it passed."""
+    out = {}
+    rels = os.path.join(WORK, "releases")
+    for rel in sorted(os.listdir(rels)):
+        ld = os.path.join(rels, rel, "log")
+        if not os.path.isdir(ld):
+            continue
+        for fn in sorted(os.listdir(ld)):
+            if not fn.endswith(".txt"):
+                continue
+            first = open(os.path.join(ld, fn)).readline().strip()
+            m = re.match(r"Gift Orb ([0-9a-fA-F:]{17}), loaded (\d{4}-\d\d-\d\d \d\d:\d\d).*?(PASSED|FAILED)?$", first)
+            if not m:
+                continue
+            mac, when, result = m.group(1).lower(), m.group(2), m.group(3) or "?"
+            e = out.setdefault(mac, {"mac": mac, "first": when, "last": when, "release": rel, "result": result})
+            e["first"] = min(e["first"], when)
+            if when >= e["last"]:
+                e.update(last=when, release=rel, result=result)
+    return out
+
+def registry(s):
+    """Who has which Orb. Each Orb gets a number the first time the Hub sees it (in the order
+    they were made); numbers never change or get reused. Names are Kevin's, kept in hub.json
+    under "owners" by MAC (the Orb's own built-in ID, which later features can use to find it).
+    Adds numbers for new Orbs to s; returns True if it did, so the caller saves."""
+    owners = s.setdefault("owners", {})
+    made = made_orbs()
+    changed = False
+    nxt = max([o.get("no", 0) for o in owners.values()] + [0]) + 1
+    for mac in sorted(made, key=lambda m: made[m]["first"]):
+        if mac not in owners:
+            owners[mac] = {"no": nxt, "name": "Kevin (test Orb)" if mac == TEST_MAC.lower() else ""}
+            nxt += 1
+            changed = True
+    return changed
+
+def plugged_orbs():
+    """Orbs on a USB cable right now, WITHOUT opening the port (opening it restarts the Orb).
+    The Orb uses the chip's own USB (ARDUINO_USB_MODE=1), which tells the Mac its MAC as the
+    USB serial number, so macOS lists it and we only read that list."""
+    from serial.tools import list_ports
+    out = []
+    for p in list_ports.comports():
+        if "usbmodem" not in p.device:
+            continue
+        sn = (p.serial_number or "").strip().lower()
+        out.append({"port": p.device, "mac": sn if re.fullmatch(r"([0-9a-f]{2}:){5}[0-9a-f]{2}", sn) else None})
+    return out
+
+def registry_rows(s):
+    made = made_orbs()
+    rows = []
+    for mac, o in s.get("owners", {}).items():
+        m = made.get(mac, {})
+        rows.append({"no": o["no"], "name": o.get("name", ""), "mac": mac, "test": mac == TEST_MAC.lower(),
+                     "contact": o.get("contact", ""), "place": o.get("place", ""),
+                     "given": o.get("given", ""), "notes": o.get("notes", ""),
+                     "broken": bool(o.get("broken")),
+                     # Removed from the list by Kevin; it shows again if he makes it a gift Orb after that
+                     "removed": bool(o.get("removed")) and m.get("last", "") <= o.get("removed", ""),
+                     "first": m.get("first", ""), "last": m.get("last", ""), "release": m.get("release", ""),
+                     "result": m.get("result", "")})
+    return sorted(rows, key=lambda r: r["no"])
+
+def job_make_gift(ssid, password, recipient=""):
     """Make Gift Orb, from the Hub: the same tools/make_gift_orb.py the command file runs, with
     the same release and the same looks ("on every Orb"). Erases the Orb on the cable. The
-    password goes to the loader in its environment, as the command file does; never saved."""
+    password goes to the loader in its environment, as the command file does; never saved.
+    recipient (optional) goes into the who-has-which-Orb list under this Orb's MAC."""
     def fn(say):
         if not os.path.exists(os.path.join(GIFT_RELEASE, "SHA256SUMS")):
             raise RuntimeError(f"The gift release is missing ({GIFT_RELEASE}).")
@@ -687,16 +757,35 @@ def job_make_gift(ssid, password):
                               "--release", GIFT_RELEASE, "--looks", looks, "--port", port],
                              cwd=WORK, env=env, stdin=subprocess.DEVNULL,
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        ready = False
+        ready, mac = False, None
         for line in p.stdout:
             line = line.rstrip()
             if line:
                 say(line)
                 if line.startswith("READY TO BOX"): ready = True
+                m = re.search(r"\bMAC ([0-9a-fA-F:]{17})\b", line)
+                if m: mac = m.group(1).lower()
         p.wait()
         if not ready:
             raise RuntimeError("NOT READY: see the FAIL lines above. Fix what they say, then make it again.")
-        say("Done: this Orb is ready to box. Plug in the next one and press the button again.")
+        no = None
+        if mac:
+            with LOCK:
+                s = load_state()
+                registry(s)
+                o = s["owners"].get(mac)
+                if o:
+                    if recipient:
+                        o["name"] = recipient
+                    no = o["no"]
+                save_state(s)
+        if no:
+            who = f" for {o['name']}" if o.get("name") else " (no name yet: add one in Who has which Orb)"
+            say(f"Done: this is Orb number {no}{who}. Write {no} on a small sticker under it, then box it. "
+                "Plug in the next one and press the button again.")
+        else:
+            say("Done: this Orb is ready to box. (Couldn't read its ID, so it isn't numbered yet: it will be "
+                "the next time the Hub opens.) Plug in the next one and press the button again.")
     return fn
 
 def job_usb_wifi(ssid, password):
@@ -750,13 +839,9 @@ def page_state():
     if is_new:
         changes.append(f"firmware {fw['version']}")
     test = s.get("test")
-    orbs = []
-    for rel in sorted(os.listdir(os.path.join(WORK, "releases"))):
-        ld = os.path.join(WORK, "releases", rel, "log")
-        if os.path.isdir(ld):
-            for fn in sorted(os.listdir(ld)):
-                first = open(os.path.join(ld, fn)).readline().strip()
-                orbs.append({"release": rel, "line": first, "mac": fn[:-4]})
+    if registry(s):          # a newly made Orb gets its number
+        with LOCK:
+            s2 = load_state(); registry(s2); save_state(s2)
     return {
         "looks": [{"slug": k, "name": v["name"], "kb": v["kb"], "v": v["check"][:10]} for k, v in sorted(lib.items(), key=lambda kv: kv[1]["name"].lower())],
         "set": s["set"], "replaces": s["replaces"], "max": MAX_LOOKS,
@@ -769,7 +854,7 @@ def page_state():
         "firmware": {"site_seq": (site_manifest_local() or {}).get("seq"), "site_version": (site_manifest_local() or {}).get("version"),
                      "new": {k: new[k] for k in ("seq", "version")} if new else None,
                      "use_new": s.get("use_new_firmware", False)},
-        "orbs": orbs,
+        "orbs": registry_rows(s),
         "gift": gift_release_info(),
         "job": {k: JOB[k] for k in ("running", "title", "lines", "result", "done_at")},
     }
@@ -803,11 +888,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.send(200, open(os.path.join(HERE, "hub.html"), "rb").read(), "text/html; charset=utf-8")
         if u.path == "/api/state":
             return self.send(200, page_state())
+        if u.path == "/api/plugged":
+            return self.send(200, plugged_orbs())
         if u.path.startswith("/thumb/"):
             e = library().get(u.path[7:])
             if e and e["thumb"]:
                 return self.send(200, e["thumb"], "image/png", cache=True)
             return self.send(404, "no thumbnail", "text/plain")
+        if u.path == "/owners-manual.pdf":
+            # The printed sheet that goes in each gift Orb's box (docs/gift-insert)
+            if os.path.isfile(MANUAL_PDF):
+                return self.send(200, open(MANUAL_PDF, "rb").read(), "application/pdf")
+            return self.send(404, "the owner's manual PDF is missing", "text/plain")
         self.send(404, "not found", "text/plain")
 
     def do_POST(self):
@@ -851,6 +943,26 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 with LOCK:
                     s = load_state(); s["use_new_firmware"] = bool(j.get("use_new")); save_state(s)
                 return self.send(200, {"ok": True})
+            if u.path == "/api/owner":
+                mac = (j.get("mac") or "").lower()
+                with LOCK:
+                    s = load_state()
+                    if mac not in s.get("owners", {}):
+                        return self.send(400, {"error": "no Orb with that ID in the list"})
+                    o = s["owners"][mac]
+                    for k, n in (("name", 80), ("contact", 120), ("place", 120), ("given", 20), ("notes", 2000)):
+                        if k in j:      # Kevin's own notes, kept only on this Mac (hub.json)
+                            o[k] = (j.get(k) or "").strip()[:n]
+                    if "broken" in j:          # kept in the list, never renumbered or reused
+                        o["broken"] = bool(j["broken"])
+                    if "removed" in j:         # hidden, not deleted: the number stays taken
+                        if j["removed"]:
+                            o["removed"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+                        else:
+                            o.pop("removed", None)
+                    save_state(s)
+                log(f"Orb {o['no']} ({mac}) is now {o['name']!r}{' (broken)' if o.get('broken') else ''}{' (removed from the list)' if o.get('removed') else ''}")
+                return self.send(200, {"ok": True})
             if u.path == "/api/test-orb":
                 with LOCK:
                     s = load_state(); s["test_orb"]["address"] = j["address"].strip(); save_state(s)
@@ -860,6 +972,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 addr, _ = find_test_orb(s, lambda m: None)
                 orb_get(addr, "/theme?slug=" + urllib.parse.quote(j["slug"]), 10)
                 return self.send(200, {"ok": True})
+            if u.path == "/api/quit":
+                # The Orb Hub app runs the Hub in the background (no Terminal window), so this
+                # is how it stops: the page's Quit button, or the app restarting it for new code.
+                # Never in the middle of a job (Make a gift Orb, a send, a cable load).
+                if JOB["running"]:
+                    return self.send(409, {"error": f"Busy: {JOB['title']}. Wait for it to finish, then quit."})
+                log("quit (from the page or the Orb Hub app)")
+                self.send(200, {"ok": True})
+                threading.Thread(target=SERVER.shutdown, daemon=True).start()
+                return
             jobs = {"/api/try-test": ("Try on the test Orb", job_try_test),
                     "/api/send-everyone": ("Send to everyone", job_send_everyone),
                     "/api/put-back": ("Put the test Orb back", job_put_back),
@@ -873,12 +995,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self.send(400, {"error": "network name?"})
                 if not j.get("password"):
                     return self.send(400, {"error": f"Type the password for {ssid} in the Password box first."})
-                return self.send(200 if start_job("Make a gift Orb", job_make_gift(ssid, j.get("password") or "")) else 409, {"ok": True})
+                return self.send(200 if start_job("Make a gift Orb", job_make_gift(ssid, j.get("password") or "", (j.get("recipient") or "").strip()[:80])) else 409, {"ok": True})
             if u.path == "/api/usb-wifi":
                 return self.send(200 if start_job("Put the test Orb on Wi-Fi", job_usb_wifi(j["ssid"], j["password"])) else 409, {"ok": True})
         except Exception as e:
             return self.send(400, {"error": str(e)})
         self.send(404, {"error": "not found"})
+
+SERVER = None   # set in main(); /api/quit shuts it down
 
 class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
@@ -891,11 +1015,14 @@ def main():
         s["gift_set"] = list(s["ever"]); save_state(s)
     if not os.path.isdir(ON_EVERY):
         mirror_on_every((s.get("everyone") or {}).get("looks") or s["gift_set"], print)
-    srv = Server(("127.0.0.1", PORT), Handler)
+    global SERVER
+    SERVER = srv = Server(("127.0.0.1", PORT), Handler)
     url = f"http://127.0.0.1:{PORT}/"
-    print(f"Orb Hub is running: {url}\nLeave this window open while you use it; close it to stop.")
-    subprocess.Popen(["open", url])
+    print(f"Orb Hub is running: {url}\nQuit it with the Quit button on the page (or close this window, if it has one).", flush=True)
+    if "--no-open" not in sys.argv:
+        subprocess.Popen(["open", url])
     srv.serve_forever()
+    print("Orb Hub stopped.", flush=True)
 
 if __name__ == "__main__":
     main()
