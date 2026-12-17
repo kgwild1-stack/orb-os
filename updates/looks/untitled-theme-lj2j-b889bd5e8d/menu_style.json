@@ -1,0 +1,45 @@
+{
+  "current": {
+    "show": true,
+    "x": 233,
+    "y": 233,
+    "color": 13672276,
+    "opa": 255,
+    "glow": 5,
+    "glowColor": 2894892,
+    "fmt": "{name}",
+    "upper": false,
+    "align": 1,
+    "wrapWidth": 0,
+    "lineGap": 0,
+    "lineStep": 48
+  },
+  "prev": {
+    "show": true,
+    "x": 233,
+    "y": 167,
+    "color": 13672276,
+    "opa": 255,
+    "glow": 0,
+    "glowColor": 13672276,
+    "fmt": "{name}",
+    "upper": false,
+    "align": 1,
+    "lineGap": 0,
+    "lineStep": 31
+  },
+  "next": {
+    "show": true,
+    "x": 233,
+    "y": 299,
+    "color": 13672276,
+    "opa": 255,
+    "glow": 0,
+    "glowColor": 13672276,
+    "fmt": "{name}",
+    "upper": false,
+    "align": 1,
+    "lineGap": 0,
+    "lineStep": 31
+  }
+}

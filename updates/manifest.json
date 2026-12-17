@@ -1,11 +1,11 @@
 {
  "format": 1,
- "seq": 7,
- "version": "2.18.01-gift5",
+ "seq": 8,
+ "version": "2.18.01-gift6",
  "firmware": {
-  "url": "fw-7.bin",
-  "size": 4377536,
-  "sha256": "e6cce3e2e02ce918a7b8fbb16c1a74baea58abb15256f8bc6a2ce0f8ec9b54d0"
+  "url": "fw-8.bin",
+  "size": 4873264,
+  "sha256": "676763fb38c7e4b55868ccb95e9a2e04377123304e005ec5593f430239b1a9d1"
  },
  "files": [
   {
@@ -53,12 +53,12 @@
    "index_sha256": "f12bc3ddb6c0f78c07e7fa44a8e91f940c39cf68c98e21e65559baf8f5ea71b2"
   },
   {
-   "slug": "untitled-theme-xgyc",
-   "name": "Clock 1",
-   "check": "9cf3d3d45c7aab9f51923af4dd26c4640771b38cfa907061712b6e0fd36949cf",
-   "index": "looks/untitled-theme-xgyc-9cf3d3d45c/files.json",
-   "index_size": 5185,
-   "index_sha256": "0b0b9c877644d7cd99ad63e4883518504e88acdcf26cc0589310fb13b1b33635"
+   "slug": "untitled-theme-lj2j",
+   "name": "PCB",
+   "check": "b889bd5e8d525d77d9fefe66b6751bd462132e0a2ca3a35e5e7f27854f45b3c0",
+   "index": "looks/untitled-theme-lj2j-b889bd5e8d/files.json",
+   "index_size": 3866,
+   "index_sha256": "299b99966f323d9295f0043bec28c952ae284272c4f032a7397f12851aae621e"
   },
   {
    "slug": "untitled-theme-p0l9",
@@ -93,12 +93,12 @@
    "index_sha256": "064784919e8baef8be84729ef605d86cc99837f2323e634524d18bbe9fb3a049"
   },
   {
-   "slug": "untitled-theme-dibe",
-   "name": "Leonardorb",
-   "check": "a450d7162ad7ba04317118902a280b990eca728ba876f353a9365f0b47077d53",
-   "index": "looks/untitled-theme-dibe-a450d7162a/files.json",
-   "index_size": 5521,
-   "index_sha256": "32f5459390bd7d68c30819ccb7e0ac4fa5e9612c3913751cd26da0ba01d80549"
+   "slug": "untitled-theme-1p5o",
+   "name": "Nixie",
+   "check": "dc31f194632605d66a6c9aedce6bb219eddcbd6ed9d929ea3d17394f2395390d",
+   "index": "looks/untitled-theme-1p5o-dc31f19463/files.json",
+   "index_size": 5058,
+   "index_sha256": "34700dbf064fe95428aa137d34b8c4518bb5acb3d6743ff15e0bb7c12a95cd6d"
   },
   {
    "slug": "untitled-theme-82d9",
@@ -261,12 +261,12 @@
    "index_sha256": "842f732a547d2f40b8ad64aa1128038257738534327ad18f8014dc25a161f04f"
   },
   {
-   "slug": "my-first-theme-qs0y",
-   "name": "Trench",
-   "check": "c8e90f1b020ebfc7f4b17c7734e1795ebf41ce82dd15dc64be5e3f19cc7454e2",
-   "index": "looks/my-first-theme-qs0y-c8e90f1b02/files.json",
-   "index_size": 4935,
-   "index_sha256": "d06e65f8847916a3c0fab53c605046881236f0a5b6378ffe15f9c51184ba8cfb"
+   "slug": "untitled-theme-rl8a",
+   "name": "Black Knight",
+   "check": "20cb4ba163fcdb0ce167e2cb957180cd00892ddd0a410a9752620dd315655579",
+   "index": "looks/untitled-theme-rl8a-20cb4ba163/files.json",
+   "index_size": 4459,
+   "index_sha256": "10ba84fed5382a7aea12e01a758f5feb51f1f60b5fc3a3295707460e1eb7cfe4"
   },
   {
    "slug": "untitled-theme-6yuf",
@@ -286,10 +286,20 @@
   }
  ],
  "remove": [
+  "my-first-theme-qs0y",
   "untitled-theme-2ni8",
-  "untitled-theme-f8uy"
+  "untitled-theme-dibe",
+  "untitled-theme-f8uy",
+  "untitled-theme-xgyc"
  ],
- "replaces": {},
+ "replaces": {
+  "untitled-theme-xgyc": "untitled-theme-lj2j",
+  "untitled-theme-dibe": "untitled-theme-1p5o",
+  "my-first-theme-qs0y": "untitled-theme-rl8a"
+ },
  "published_by": "Orb Hub",
- "at": "2026-12-12 18:53:09"
+ "at": "2026-12-16 21:28:23",
+ "only": [
+  "C4:9E:7E:0A:FD:E0"
+ ]
 }
