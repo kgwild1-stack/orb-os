@@ -7,6 +7,7 @@
 #include <WebServer.h>
 #include <ArduinoJson.h>
 #include "esp_app_desc.h"
+#include "esp_partition.h"
 #include "sdkconfig.h"
 
 // The Arduino core's prebuilt ESP-IDF (pioarduino 53.03.13, IDF 5.3) saves crashes to flash
@@ -51,6 +52,21 @@ const char *cause_text(uint32_t c) {
     }
 }
 
+#if ORB_HAVE_COREDUMP
+// IDF 5.3 answers ESP_ERR_INVALID_SIZE both for an empty (erased or never used) crash area
+// and for a cut-off dump, so look at the dump's length word ourselves first: all ones means
+// nothing is saved. Found on 2026-12-17: after /crash/clear the Orb said "damaged", and an
+// Orb that had never crashed would have said a crash was saved.
+esp_err_t check_image() {
+    const esp_partition_t *p = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_COREDUMP, nullptr);
+    if (!p) return ESP_ERR_NOT_FOUND;
+    uint32_t len = 0;
+    if (esp_partition_read(p, 0, &len, sizeof(len)) == ESP_OK && len == 0xFFFFFFFFu) return ESP_ERR_NOT_FOUND;
+    return esp_core_dump_image_check();
+}
+
+#endif
+
 void fill(JsonDocument &d) {
     d["running_version"] = FW_VERSION;
     d["running_elf"] = running_elf();
@@ -59,7 +75,7 @@ void fill(JsonDocument &d) {
     d["saved"] = false;
 #else
     d["supported"] = true;
-    const esp_err_t chk = esp_core_dump_image_check();
+    const esp_err_t chk = check_image();
     if (chk == ESP_ERR_NOT_FOUND) { d["saved"] = false; return; }
     if (chk != ESP_OK) {          // something was written but is not readable (too big? cut off?)
         d["saved"] = true;
@@ -98,7 +114,7 @@ void fill(JsonDocument &d) {
 
 void boot() {
 #if ORB_HAVE_COREDUMP
-    s_saved = esp_core_dump_image_check() != ESP_ERR_NOT_FOUND;
+    s_saved = check_image() != ESP_ERR_NOT_FOUND;
 #endif
     Serial.printf("[crash] %s\n", s_saved ? "a crash is saved: theorb.local/crash" : "no crash saved");
     if (s_saved) diag::log("crash saved (theorb.local/crash)");

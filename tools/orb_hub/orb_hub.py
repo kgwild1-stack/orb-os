@@ -918,6 +918,8 @@ def decode_crash(c):
         return {"text": f"A crash was saved, but it can't be read ({c['damaged']}): it may have been too big for its space."}
     lines = []
     what = c.get("cause_text") or (f"exception {c['cause']}" if "cause" in c else "")
+    if "abort()" in (c.get("reason") or ""):   # abort() stops the chip with a deliberate bad write
+        what = "the software stopped itself (abort), see the lines below for where"
     lines.append(f"Crashed in the {c.get('task', '?')!r} task" + (f": {what}" if what else "") + ".")
     if c.get("reason"):
         lines.append(f"Reason the chip gave: {c['reason']}")
