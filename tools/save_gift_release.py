@@ -64,6 +64,17 @@ def main():
             shutil.copyfile(src, dst)
             sums.append(f"{hashlib.sha256(open(dst, 'rb').read()).hexdigest()}  card/{relp}")
     open(os.path.join(rel, "SHA256SUMS"), "w").write("\n".join(sums) + "\n")
+    # 2026-12-17: the program map (firmware.elf) of this exact build, so a crash report from any
+    # Orb running it can be turned into source lines (Orb Hub, Crash reports). Kept outside git
+    # (about 30 MB), in Orb Hub Data/firmware-maps, named by version.
+    elf = os.path.join(BUILD, "firmware.elf")
+    maps = os.path.join(os.path.dirname(ROOT), "Orb Hub Data", "firmware-maps")   # ~/orb/Orb Hub Data
+    if os.path.exists(elf):
+        os.makedirs(maps, exist_ok=True)
+        shutil.copyfile(elf, os.path.join(maps, f"{ver}.elf"))
+        print(f"Program map saved: Orb Hub Data/firmware-maps/{ver}.elf")
+    else:
+        print("WARNING: no firmware.elf beside the build; crash reports from this release cannot be decoded.")
     try:
         commit = subprocess.run(["git", "-C", ROOT, "rev-parse", "--short", "HEAD"],
                                 capture_output=True, text=True).stdout.strip()

@@ -17,6 +17,9 @@ SEQ=$(grep -m1 '#define FW_UPDATE_SEQ' src/config.h | awk '{print $3}')
 VER=$(grep -m1 '#define FW_VERSION' src/config.h | cut -d\" -f2)
 mkdir -p updates
 cp .pio/build/esp32-s3-amoled-175/firmware.bin "updates/fw-$SEQ.bin" || fail "copy"
+# The program map of this exact build, for decoding crash reports (Orb Hub, Crash reports).
+mkdir -p "../Orb Hub Data/firmware-maps"
+cp .pio/build/esp32-s3-amoled-175/firmware.elf "../Orb Hub Data/firmware-maps/$VER-seq$SEQ.elf" || fail "saving the program map"
 rsync -a card-files/ updates/card/ || fail "card files"
 "$PY" - "$SEQ" "$VER" "${ONLY:-}" > updates/manifest.json <<'PYEOF' || fail "manifest"
 import hashlib, json, os, sys

@@ -131,14 +131,20 @@ def orb_press(addr, path, timeout=20):
         c.close()
 
 def orb_status(addr, minutes=3):
-    """/ota/status, waiting while the Orb is busy (a check holds its web server for a while)."""
+    """/ota/status once the Orb's check has finished. Older firmware ran the check on the
+    thread that serves its pages, so it simply did not answer until done; since 2026-12-17
+    (gift8) the check runs on its own task, the Orb answers at once, and "checking" says
+    whether the check is still going. Waits out either kind."""
     t0, last = time.time(), None
     while time.time() - t0 < minutes * 60:
         try:
-            return orb_json(addr, "/ota/status", 10)
+            st = orb_json(addr, "/ota/status", 10)
+            if not st.get("checking"):
+                return st
+            last = "still checking its update site"
         except Exception as e:
             last = e
-            time.sleep(5)
+        time.sleep(5)
     raise RuntimeError(f"the test Orb stopped answering ({last})")
 
 # ---- looks library ----------------------------------------------------------------------------
@@ -539,8 +545,9 @@ def ready_to_send(s):
     return bool(s.get("wifi_proven") and c and c.get("verified") and c["looks"] == s["set"])
 
 def free_cable_port():
-    """The Orb's USB port, refusing while another program has it (opening it restarts the Orb:
-    2026-12-12 a Wi-Fi step mid-way broke a Make Gift Orb run)."""
+    """The Orb's USB port, refusing while another program has it (2026-12-12: a Wi-Fi step
+    mid-way broke a Make Gift Orb run; opening the port restarted the Orb until orb_usb's
+    open_quietly, 2026-12-17, and two programs on one port still confuse each other)."""
     import orb_usb
     try:
         port = orb_usb.find_port(None)
@@ -572,7 +579,7 @@ def job_cable_load(say):
             os.remove(os.path.join(CABLE_DIR, fn))
     for x in looks:
         shutil.copyfile(lib[x]["path"], os.path.join(CABLE_DIR, x + ".orb"))
-    say(f"Opening the USB cable on {port} (this restarts the Orb; settings are kept)...")
+    say(f"Opening the USB cable on {port} (settings are kept)...")
     orb = orb_usb.Orb(port)
     try:
         try:
@@ -710,7 +717,7 @@ def registry(s):
     return changed
 
 def plugged_orbs():
-    """Orbs on a USB cable right now, WITHOUT opening the port (opening it restarts the Orb).
+    """Orbs on a USB cable right now, WITHOUT opening the port (cheap, and never disturbs it).
     The Orb uses the chip's own USB (ARDUINO_USB_MODE=1), which tells the Mac its MAC as the
     USB serial number, so macOS lists it and we only read that list."""
     from serial.tools import list_ports
@@ -793,7 +800,7 @@ def job_usb_wifi(ssid, password):
         import orb_usb
         import make_gift_orb
         port = free_cable_port()
-        say("Opening the USB cable (this restarts the Orb)...")
+        say("Opening the USB cable...")
         orb = orb_usb.Orb(port)
         try:
             orb.wait_up("the Orb", 120)
@@ -858,6 +865,80 @@ def page_state():
         "gift": gift_release_info(),
         "job": {k: JOB[k] for k in ("running", "title", "lines", "result", "done_at")},
     }
+
+# ---- crash reports (2026-12-17) ------------------------------------------------------------------
+# An Orb keeps its last crash (src/crash_report.h): the task, the program address and the chain
+# of calls that led there, as numbers. Only the exact build that crashed can turn those numbers
+# into function names and source lines: its firmware.elf, kept for every release in
+# "Orb Hub Data/firmware-maps" (save_gift_release.py, Make Update Release.command). Every build
+# carries the start of its own firmware.elf's SHA-256 inside itself, and the crash names it,
+# so the right file is found by that.
+MAPS = os.path.join(DATA, "firmware-maps")
+WORK_ELF = os.path.join(WORK, ".pio", "build", "esp32-s3-amoled-175", "firmware.elf")
+MAP_SHAS = {}   # path -> (mtime, sha256)
+
+def find_map(elf_prefix):
+    """The firmware.elf whose SHA-256 starts with elf_prefix, or None."""
+    p = (elf_prefix or "").lower()
+    if len(p) < 6:
+        return None
+    cands = [os.path.join(MAPS, f) for f in sorted(os.listdir(MAPS))] if os.path.isdir(MAPS) else []
+    cands.append(WORK_ELF)       # the latest build (a test build on the test Orb)
+    for path in cands:
+        if not (path.endswith(".elf") and os.path.isfile(path)):
+            continue
+        mt = os.path.getmtime(path)
+        if MAP_SHAS.get(path, (None,))[0] != mt:
+            h = hashlib.sha256()
+            with open(path, "rb") as f:
+                for chunk in iter(lambda: f.read(1 << 20), b""):
+                    h.update(chunk)
+            MAP_SHAS[path] = (mt, h.hexdigest())
+        if MAP_SHAS[path][1].startswith(p):
+            return path
+    return None
+
+def addr2line_tool():
+    import glob
+    for pat in ("~/.platformio/packages/toolchain-xtensa-esp-elf/bin/xtensa-esp32s3-elf-addr2line",
+                "~/.platformio/packages/toolchain-xtensa-esp32s3/bin/xtensa-esp32s3-elf-addr2line",
+                "~/.platformio/packages/toolchain-xtensa*/bin/xtensa-esp32s3-elf-addr2line"):
+        hits = sorted(glob.glob(os.path.expanduser(pat)))
+        if hits:
+            return hits[0]
+    return None
+
+def decode_crash(c):
+    """A crash report (the Orb's /crash JSON) in words, with source lines where the build is known."""
+    if not c.get("supported", True):
+        return {"text": "This Orb's software cannot keep crash reports."}
+    if not c.get("saved"):
+        return {"text": f"No crash saved on this Orb (it runs {c.get('running_version', '?')})."}
+    if c.get("damaged"):
+        return {"text": f"A crash was saved, but it can't be read ({c['damaged']}): it may have been too big for its space."}
+    lines = []
+    what = c.get("cause_text") or (f"exception {c['cause']}" if "cause" in c else "")
+    lines.append(f"Crashed in the {c.get('task', '?')!r} task" + (f": {what}" if what else "") + ".")
+    if c.get("reason"):
+        lines.append(f"Reason the chip gave: {c['reason']}")
+    addrs = [c.get("pc")] + [a for a in c.get("backtrace", []) if a != c.get("pc")]
+    addrs = [a for a in addrs if a and a != "0x00000000"]
+    elf = find_map(c.get("elf"))
+    tool = addr2line_tool()
+    if not elf:
+        lines.append(f"The program map for this build ({c.get('elf')}) is not in Orb Hub Data/firmware-maps, "
+                     "so only the raw addresses can be shown: " + " ".join(addrs))
+    elif not tool:
+        lines.append("PlatformIO's addr2line tool was not found on this Mac. Raw addresses: " + " ".join(addrs))
+    else:
+        r = run([tool, "-pfiaC", "-e", elf, *addrs], check=False)
+        lines.append(f"Where (program map {os.path.basename(elf)}), most recent call first:")
+        for ln in (r.stdout or "").splitlines():
+            ln = ln.replace(WORK + os.sep, "")
+            lines.append("  " + ln)
+    if c.get("backtrace_damaged"):
+        lines.append("(The chain of calls was damaged, so the end of the list may be wrong.)")
+    return {"text": "\n".join(lines), "crash": c, "map": os.path.basename(elf) if elf else None}
 
 # ---- web server -------------------------------------------------------------------------------------------
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -962,6 +1043,26 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             o.pop("removed", None)
                     save_state(s)
                 log(f"Orb {o['no']} ({mac}) is now {o['name']!r}{' (broken)' if o.get('broken') else ''}{' (removed from the list)' if o.get('removed') else ''}")
+                return self.send(200, {"ok": True})
+            if u.path == "/api/crash":
+                # {"address": "..."} reads the crash from an Orb on this Wi-Fi (default: the test
+                # Orb); {"report": "..."} decodes one pasted from an owner's theorb.local/crash.
+                if j.get("report"):
+                    c = json.loads(j["report"])
+                else:
+                    addr = (j.get("address") or "").strip()
+                    if not addr:
+                        addr, _ = find_test_orb(load_state(), lambda m: None)
+                    c = orb_json(addr, "/crash", 15)
+                out = decode_crash(c)
+                if c.get("saved"):
+                    log(f"crash report read: task {c.get('task')}, pc {c.get('pc')}, build {c.get('elf')}")
+                return self.send(200, out)
+            if u.path == "/api/crash-clear":
+                addr = (j.get("address") or "").strip()
+                if not addr:
+                    addr, _ = find_test_orb(load_state(), lambda m: None)
+                orb_get(addr, "/crash/clear", 10, data=b"")
                 return self.send(200, {"ok": True})
             if u.path == "/api/test-orb":
                 with LOCK:

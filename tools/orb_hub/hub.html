@@ -139,6 +139,13 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:8px 4px;bord
       <label>Password</label><input type="password" id="pw">
       <div style="margin-top:12px"><button class="b" onclick="usbWifi()">Put it on Wi-Fi</button></div>
     </div>
+    <div class="box" style="margin-top:18px"><h3>Crash reports</h3>
+      <p class="hint">Every Orb keeps its last crash until it is cleared. Read it from the test Orb (or any Orb on your Wi-Fi, by its address), or paste one an owner copied from <b>theorb.local/crash</b> on their phone. The Hub shows where in the code it happened, using the program map saved with each release.</p>
+      <label>Orb address (empty: the test Orb)</label><input type="text" id="craddr" placeholder="theorb.local or 192.168.x.x">
+      <label>Or paste a crash report</label><textarea id="crpaste" rows="3" style="background:#0e0d0a;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:9px 10px;font:13px ui-monospace,monospace;width:100%;resize:vertical"></textarea>
+      <div class="row" style="margin-top:12px"><button class="b" onclick="readCrash()">Read crash report</button><button class="b red" onclick="clearCrash()">Clear it on the Orb</button></div>
+      <pre id="crout" style="white-space:pre-wrap;font:12px ui-monospace,monospace;color:var(--ink);margin-top:12px"></pre>
+    </div>
     <div class="box" style="margin-top:18px"><h3>Who has which Orb</h3>
       <p class="hint">Every Orb you've made, numbered in the order you made them (a number never changes). The ID is the Orb's own built-in one, so later features (like the walkie-talkie) can tell them apart. Click Details to note who has it, how to reach them and when you gave it (kept only on this Mac).</p>
       <p class="hint">To find out which Orb you're holding, plug it into this Mac by USB: its row lights up (this doesn't restart it).</p>
@@ -213,6 +220,17 @@ async function api(path, body) {
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || ('error ' + r.status));
   return j;
+}
+async function readCrash() {
+  const out = $('crout'); out.textContent = 'Reading...';
+  const report = $('crpaste').value.trim(), address = $('craddr').value.trim();
+  try { out.textContent = (await api('crash', report ? {report} : {address})).text; }
+  catch (e) { out.textContent = 'Could not read it: ' + e.message; }
+}
+async function clearCrash() {
+  if (!confirm('Clear the saved crash on this Orb? Read it first: it cannot be read again afterwards.')) return;
+  try { await api('crash-clear', {address: $('craddr').value.trim()}); $('crout').textContent = 'Cleared.'; }
+  catch (e) { $('crout').textContent = 'Could not clear it: ' + e.message; }
 }
 async function load() {
   clearTimeout(pollTimer);

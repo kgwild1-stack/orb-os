@@ -180,8 +180,15 @@ def update_status(base, check=False):
         if check:
             load_looks.request(base + "/ota/check", b"", timeout=20)
             time.sleep(15)
-        _, raw = load_looks.request(base + "/ota/status", timeout=20)
-        return json.loads(raw)
+        # gift8 on: the check runs on its own task and "checking" says it is still going
+        # (older firmware just answered late). Wait up to 3 minutes for it to finish.
+        for _ in range(36):
+            _, raw = load_looks.request(base + "/ota/status", timeout=20)
+            st = json.loads(raw)
+            if not st.get("checking"):
+                return st
+            time.sleep(5)
+        return st
     except Exception as e:
         return {"error": str(e)}
 
