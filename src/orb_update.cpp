@@ -8,6 +8,7 @@
 #include "orb_timer.h"
 #include "theme_select.h"
 #include "theme_sd.h"
+#include "crash_report.h"
 
 #include <Arduino.h>
 #include <WiFi.h>
@@ -25,6 +26,8 @@
 #include "esp_heap_caps.h"
 #include "mbedtls/pk.h"
 #include "mbedtls/sha256.h"
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
 
 // The Arduino core marks a new firmware good the moment it starts unless this says "later".
 // Later: we confirm it ourselves once it has proved itself (confirm_if_due below).
@@ -102,7 +105,14 @@ String base() {
 
 // ---- runtime state --------------------------------------------------------------------
 char     s_status[160] = "not checked yet";
-uint32_t s_nextCheckMs = BOOT_CHECK_MS;
+// 2026-12-17: checks run on their own task (see start_check), so the status line is written
+// there and read by the web pages on the loop task. It is formatted aside and copied in under
+// this lock, so a page never reads half of one line and half of the next.
+portMUX_TYPE s_statusMux = portMUX_INITIALIZER_UNLOCKED;
+volatile uint32_t s_nextCheckMs = BOOT_CHECK_MS;
+volatile bool s_checking = false;          // a check is running on its own task right now
+volatile bool s_restartPending = false;    // a check decided to restart into update mode...
+volatile uint32_t s_restartAtMs = 0;       // ...which the loop task does, at this time
 bool     s_checkNow = false, s_installNow = false;
 bool     s_reachedSite = false;      // a signed manifest was fetched and verified this boot
 uint32_t s_seenSeq = 0;              // seq of the last verified manifest
@@ -111,10 +121,20 @@ bool     s_seenWantsFw = false, s_seenWantsFiles = false, s_seenWantsLooks = fal
 bool     s_proving = false;          // running a new build not yet confirmed (read once at boot)
 
 void setStatus(const char *fmt, ...) {
+    char line[sizeof(s_status)];
     va_list ap; va_start(ap, fmt);
-    vsnprintf(s_status, sizeof(s_status), fmt, ap);
+    vsnprintf(line, sizeof(line), fmt, ap);
     va_end(ap);
-    Serial.printf("[update] %s\n", s_status);
+    portENTER_CRITICAL(&s_statusMux);
+    memcpy(s_status, line, sizeof(s_status));
+    portEXIT_CRITICAL(&s_statusMux);
+    Serial.printf("[update] %s\n", line);
+}
+// A copy of the status line, safe to read while a check is writing it.
+void status_copy(char *out, size_t n) {
+    portENTER_CRITICAL(&s_statusMux);
+    strlcpy(out, s_status, n);
+    portEXIT_CRITICAL(&s_statusMux);
 }
 
 // Update mode's own log, on the card, readable at theorb.local/ota/log. Update mode runs
@@ -671,7 +691,9 @@ void check(bool manual, bool installNow) {
     s_seenWantsFiles = wants_files(m);
     s_seenWantsLooks = wants_looks(m);
     theme_sd::unlock();
-    confirm_if_due();
+    // confirm_if_due() is the loop task's job (tick), not this task's: it writes the chip's
+    // update state, and two tasks must not do that at once. It runs within a moment of this
+    // check reaching the site, so a new build is kept just as soon as before.
     if (pending_verify()) { setStatus("new build still proving itself; no install yet"); return; }
     if (!s_seenWantsFw && !s_seenWantsFiles && !s_seenWantsLooks) {
         setStatus("up to date (this %s seq %u; site seq %u%s)", FW_VERSION, (unsigned)FW_UPDATE_SEQ, (unsigned)s_seenSeq,
@@ -689,8 +711,45 @@ void check(bool manual, bool installNow) {
     setStatus("installing %s: restarting into update mode", s_seenWantsFw ? s_seenVersion.c_str() : s_seenWantsLooks ? "looks" : "card files");
     g.pending = 1;
     save();
-    delay(500);
-    ESP.restart();
+    // The restart itself happens on the loop task (tick), so it never cuts off a screen or a
+    // card write half done on that task.
+    s_restartAtMs = millis() + 500;
+    s_restartPending = true;
+}
+
+// ---- running a check without holding the screen (2026-12-17) ---------------------------
+// A check fetches the manifest from GitHub over HTTPS. On the loop task that froze the
+// screen, the knob and every web page for as long as it took (seconds; much longer when the
+// internet is slow), which the Orb Hub had to wait out. It now runs on a short-lived task of
+// its own. Same stack as the loop task (8 KB of internal memory), taken only while the check
+// runs and given back when it ends. If even that cannot be had, the check runs on the loop
+// task the old way: an update that is a little slower beats one that never happens.
+constexpr uint32_t CHECK_STACK = 8192;
+struct CheckJob { bool manual, install, dayRetry; };
+CheckJob s_job;
+
+void run_job(const CheckJob &j) {
+    check(j.manual, j.install);
+    // By day an unreachable site is retried only every six hours (the check used to hold the
+    // screen; it still costs memory and a TLS connection). Decided here, after the check,
+    // because only now is it known whether the site was reached.
+    if (j.dayRetry && !s_reachedSite) s_nextCheckMs = millis() + DAY_RETRY_MS;
+}
+void check_task(void *) {
+    run_job(s_job);
+    Serial.printf("[update] check finished; its task used %u of %u bytes of stack\n",
+                  (unsigned)(CHECK_STACK - uxTaskGetStackHighWaterMark(nullptr)), (unsigned)CHECK_STACK);
+    s_checking = false;
+    vTaskDelete(nullptr);
+}
+void start_check(bool manual, bool install, bool dayRetry) {
+    s_job = {manual, install, dayRetry};
+    s_checking = true;
+    // Core 0 with the Wi-Fi stack and the flights task; the screen and knob are on core 1.
+    if (xTaskCreatePinnedToCore(check_task, "updcheck", CHECK_STACK, nullptr, 1, nullptr, 0) == pdPASS) return;
+    Serial.println("[update] no memory for the check task; checking on the loop task");
+    run_job(s_job);
+    s_checking = false;
 }
 
 }  // namespace
@@ -725,12 +784,14 @@ void tick() {
     // TEST BUILDS ONLY: a deliberately broken release, to prove the rollback. Never in a real one.
     if (now > ORB_TEST_CRASH_AFTER_MS) { Serial.println("[update] TEST: crashing on purpose"); Serial.flush(); abort(); }
 #endif
+    if (s_restartPending && (int32_t)(now - s_restartAtMs) >= 0) ESP.restart();   // asked for by a check
     confirm_if_due();
+    if (s_checking || s_restartPending) return;    // one check at a time; a button press waits its turn
     if (s_checkNow || s_installNow) {
         const bool inst = s_installNow;
         s_checkNow = s_installNow = false;
-        if (WiFi.status() == WL_CONNECTED) check(true, inst); else setStatus("no Wi-Fi");
         s_nextCheckMs = now + RECHECK_MS;
+        if (WiFi.status() == WL_CONNECTED) start_check(true, inst, false); else setStatus("no Wi-Fi");
         return;
     }
     if ((int32_t)(now - s_nextCheckMs) < 0) return;
@@ -740,18 +801,19 @@ void tick() {
     // what is waiting). Inside it: once a night.
     // Inside it: every hour (three tries a night, so one that had to wait for an alarm or a
     // dropped connection gets another chance).
-    // A check runs on the UI thread and can hold the screen for a few seconds when the site
-    // is slow or the internet is down, so by day an unreachable site is retried only every
-    // six hours. At night nobody is watching the clock.
+    // By day an unreachable site is retried only every six hours (run_job). At night nobody
+    // is watching the clock.
     struct tm t;
     const bool night = local_now(t) && t.tm_hour >= NIGHT_FROM && t.tm_hour < NIGHT_TO;
-    if (night || !s_reachedSite) {
-        check(false, false);
-        if (!night && !s_reachedSite) s_nextCheckMs = millis() + DAY_RETRY_MS;
-    }
+    if (night || !s_reachedSite) start_check(false, false, !night);
 }
 
-const char *status_line() { return s_status; }
+// Called from the loop task only (settings page, logs): a stable copy.
+const char *status_line() {
+    static char copy[sizeof(s_status)];
+    status_copy(copy, sizeof(copy));
+    return copy;
+}
 
 void register_web(WebServer &web) {
     web.on("/ota", HTTP_GET, [&web]() {
@@ -765,7 +827,9 @@ void register_web(WebServer &web) {
         h += "<tr><td>This Orb</td><td><code>" + WiFi.macAddress() + "</code></td></tr>";
         h += "<tr><td>Running</td><td>" FW_VERSION " (seq " + String(FW_UPDATE_SEQ) + ") in slot " + String(run ? run->label : "?");
         h += pending_verify() ? " &mdash; new, proving itself" : "";
-        h += "</td></tr><tr><td>Status</td><td>" + String(s_status) + "</td></tr>";
+        char st[sizeof(s_status)];
+        status_copy(st, sizeof(st));
+        h += "</td></tr><tr><td>Status</td><td>" + String(st) + (s_checking ? " (checking now&hellip;)" : "") + "</td></tr>";
         h += "<tr><td>Last update</td><td>" + (g.lastResult.length() ? g.lastResult : String("none")) + "</td></tr>";
         h += "<tr><td>Update site</td><td><code>" + base() + "</code></td></tr></table>";
         h += F("<form method=post action=/ota/check><button>Check now</button></form>"
@@ -783,7 +847,11 @@ void register_web(WebServer &web) {
         d["seq"] = FW_UPDATE_SEQ;
         d["slot"] = run ? run->label : "?";
         d["proving"] = pending_verify();
-        d["status"] = s_status;
+        char st[sizeof(s_status)];
+        status_copy(st, sizeof(st));
+        d["status"] = st;
+        d["checking"] = (bool)s_checking;          // 2026-12-17: tools wait until this is false
+        d["crash_saved"] = crash_report::saved();  // 2026-12-17: theorb.local/crash has one
         d["last"] = g.lastResult;
         d["site"] = base();
         d["site_seq"] = s_seenSeq;
@@ -813,6 +881,7 @@ void register_web(WebServer &web) {
     // Testing: point this Orb at another update site (e.g. the Mac). Signed manifests only,
     // wherever they come from. An empty url goes back to the default.
     web.on("/ota/site", HTTP_POST, [&web]() {
+        if (s_checking) { web.send(409, "text/plain", "a check is running; try again in a minute"); return; }
         String u = web.arg("url");
         u.trim();
         if (u.length() && !(u.startsWith("http://") || u.startsWith("https://"))) { web.send(400, "text/plain", "url must start with http:// or https://"); return; }
